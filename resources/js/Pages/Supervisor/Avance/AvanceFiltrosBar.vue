@@ -193,15 +193,6 @@
         <span>{{ store.cargandoCumplimiento ? 'Consultando...' : 'Consultar' }}</span>
       </button>
     </div>
-
-    <!-- Días Hábiles -->
-    <div class="sm:ml-auto text-[10px] font-medium text-[#6E6E73] apple-control-pill px-2.5 py-1 rounded-[10px] flex items-center gap-1.5 font-mono">
-      <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3] animate-pulse"></span>
-      <span>Días hábiles:</span>
-      <span class="font-bold text-[#1D1D1F] tabular-nums text-[11px]">
-        {{ textoDiasHabiles }}
-      </span>
-    </div>
   </div>
 </template>
 
@@ -331,15 +322,6 @@ function seleccionarTodas() {
 function deseleccionarTodas() {
   store.rutasSeleccionadas = ['__NINGUNA__']
 }
-
-const textoDiasHabiles = computed(() => {
-  const d = store.diasCalendario
-  if (!d) return '-'
-  const trans = d.transcurridos ?? 0
-  const tot = d.totales ?? 0
-  const rest = d.restantes ?? 0
-  return `${trans} trans / ${tot} tot (${rest} rest)`
-})
 
 function onFechaCorteChange() {
   if (store.fechaCorte && typeof store.fechaCorte === 'string' && store.fechaCorte.length >= 7) {
