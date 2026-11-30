@@ -993,10 +993,10 @@
                                   class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/70"
                                   :class="sortClientesCol === 'total_sugerido' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('total_sugerido')"
-                                  title="Ordenar por Total Hábito Sugerido de Compra (Bs)"
+                                  title="Ordenar por Total Sugerido a Comprar (Bs)"
                                 >
                                   <div class="flex items-center justify-end gap-1">
-                                    <span>Hábito (Bs)</span>
+                                    <span>Sugerido a Comprar (Bs)</span>
                                     <span v-if="sortClientesCol === 'total_sugerido'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
                                 </th>
@@ -1015,7 +1015,7 @@
                                   class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-amber-50/50"
                                   :class="sortClientesCol === 'brecha' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('brecha')"
-                                  title="Brecha a Cubrir = Objetivo - Hábito Sugerido (Bs)"
+                                  title="Diferencia entre Objetivo y Sugerido a Comprar (Bs)"
                                 >
                                   <div class="flex items-center justify-end gap-1">
                                     <span>Brecha (Bs)</span>
@@ -1085,10 +1085,10 @@
                                   class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/70"
                                   :class="sortClientesCol === 'total_sugerido' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('total_sugerido')"
-                                  title="Ordenar por Total Hábito Sugerido de Compra (Bs)"
+                                  title="Ordenar por Total Sugerido a Comprar (Bs)"
                                 >
                                   <div class="flex items-center justify-end gap-1">
-                                    <span>Hábito (Bs)</span>
+                                    <span>Sugerido a Comprar (Bs)</span>
                                     <span v-if="sortClientesCol === 'total_sugerido'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
                                 </th>
@@ -1535,7 +1535,7 @@
                                               </th>
                                               <th class="py-2 px-3 text-right bg-purple-50/60 font-sans cursor-pointer hover:bg-purple-100/60" @click="ordenarProductos('monto_sugerido')">
                                                 <div class="flex items-center justify-end gap-1">
-                                                  <span class="text-purple-900 font-bold">Hábito Sugerido</span>
+                                                  <span class="text-purple-900 font-bold">Sugerido a Comprar</span>
                                                   <span v-if="sortProdCol === 'monto_sugerido'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
                                                 </div>
                                               </th>

@@ -492,6 +492,8 @@ class GetAvanceClientesRutaAction
                     DB::raw("COALESCE(nro_factura, '') as nro_factura"),
                 ])
                 ->orderBy('fecha_norm', 'desc')
+                ->orderBy('nro_factura', 'asc')
+                ->orderBy('monto_final', 'desc')
                 ->get();
 
             $clienteProdsMap = [];

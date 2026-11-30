@@ -354,7 +354,7 @@ class GetAvanceClienteDetalleFechasAction
                 $esHabitual = ($mesesDistintos3m >= $frecuenciaMinima && $cant3m >= $cantidadMinima && $pUlt > 0.0);
                 if ($esHabitual) {
                     $indicesHabituales[] = $idx;
-                    $p['total_bs_3m'] = round($cant3m * $pUlt, 2);
+                    $p['_monto_habitual_3m'] = round($cant3m * $pUlt, 2);
                 }
                 $cantSugerida = 0;
             } elseif ($kpiClave === 'cob_general') {
@@ -384,24 +384,32 @@ class GetAvanceClienteDetalleFechasAction
         $productosResultado = array_values($productosResultado);
 
         // MOTOR DE OPTIMIZACIÓN: COMPRA SUGERIDA NIVELADA PARA COBERTURA CORE
+        // Alineado 100% con GetAvanceClientesRutaAction para garantizar coincidencia exacta al centavo
         if ($kpiClave === 'cob_core') {
             $cuotaCliente = ($cuotaObjetivo !== null && $cuotaObjetivo > 0)
-                ? max(150.0, (float) $cuotaObjetivo)
+                ? (float) $cuotaObjetivo
                 : 150.0;
 
             $estadoDesarrollo = 'consolidado';
             $subtotalActual = 0.0;
             $totalUnidadesBase = 0;
 
+            // Ordenar habituales por monto habitual 3M descendente (igual que GetAvanceClientesRutaAction)
+            usort($indicesHabituales, function ($idxA, $idxB) use ($productosResultado) {
+                $vA = (float) ($productosResultado[$idxA]['_monto_habitual_3m'] ?? $productosResultado[$idxA]['total_bs_3m'] ?? 0.0);
+                $vB = (float) ($productosResultado[$idxB]['_monto_habitual_3m'] ?? $productosResultado[$idxB]['total_bs_3m'] ?? 0.0);
+                return $vB <=> $vA;
+            });
+
             // PASO 1 y 2: Participación histórica dentro de la tienda (Mix Propio) para habituales
             $ventaTotalHabitual = 0.0;
             foreach ($indicesHabituales as $idx) {
-                $ventaTotalHabitual += (float) $productosResultado[$idx]['total_bs_3m'];
+                $ventaTotalHabitual += (float) ($productosResultado[$idx]['_monto_habitual_3m'] ?? $productosResultado[$idx]['total_bs_3m'] ?? 0.0);
             }
 
             // PASO 3: Asignación base respetando TECHO HISTÓRICO estricto
             foreach ($indicesHabituales as $idx) {
-                $vj = (float) $productosResultado[$idx]['total_bs_3m'];
+                $vj = (float) ($productosResultado[$idx]['_monto_habitual_3m'] ?? $productosResultado[$idx]['total_bs_3m'] ?? 0.0);
                 $mix_j = $ventaTotalHabitual > 0 ? ($vj / $ventaTotalHabitual) : (1.0 / count($indicesHabituales));
                 $presupuestoTeorico_j = $cuotaCliente * $mix_j;
                 $pj = (float) $productosResultado[$idx]['precio_ultima_compra'];
@@ -425,23 +433,20 @@ class GetAvanceClienteDetalleFechasAction
             }
 
             // PASO 4: Si subtotalActual < cuotaCliente (queda brecha residual):
-            // Prioridad 1: Productos que el cliente ya conoce (historial no habitual del cliente, a 4 unidades)
+            // Prioridad 1: Productos que el cliente ya conoce en los 3 meses cerrados (a 4 unidades)
             if ($subtotalActual < $cuotaCliente) {
                 $candidatosHistorial = [];
                 foreach ($productosResultado as $idx => $pItem) {
                     if (($pItem['cant_sugerida'] ?? 0) === 0) {
                         $c3m = (int) ($pItem['total_cantidad_3m'] ?? 0);
-                        $cTotal = (int) ($pItem['total_cantidad'] ?? 0);
-                        if ($c3m > 0 || $cTotal > 0) {
-                            $pUlt = (float) ($pItem['precio_ultima_compra'] ?? 0.0);
-                            if ($pUlt > 0.0) {
-                                $candidatosHistorial[] = [
-                                    'idx' => $idx,
-                                    'rotacion' => max($c3m, $cTotal),
-                                    'monto_3m' => (float) ($pItem['total_bs_3m'] ?? 0.0),
-                                    'precio' => $pUlt,
-                                ];
-                            }
+                        $pUlt = (float) ($pItem['precio_ultima_compra'] ?? 0.0);
+                        if ($c3m > 0 && $pUlt > 0.0) {
+                            $candidatosHistorial[] = [
+                                'idx' => $idx,
+                                'rotacion' => $c3m,
+                                'monto_3m' => round($c3m * $pUlt, 2),
+                                'precio' => $pUlt,
+                            ];
                         }
                     }
                 }
@@ -475,6 +480,11 @@ class GetAvanceClienteDetalleFechasAction
                 $allCidsRuta = DB::connection('supervisor')->table('pan_ruteo')
                     ->where(DB::raw("TRIM(UPPER(ruta))"), $rutaClean)
                     ->where('cliente_id', '>', 0)
+                    ->where(function ($q): void {
+                        $q->whereNull('estado')
+                          ->orWhereIn(DB::raw("UPPER(TRIM(estado))"), ['ACTIVO', 'ACTIVA', 'VIGENTE']);
+                    })
+                    ->distinct()
                     ->pluck('cliente_id')
                     ->map(fn ($id) => (int) $id)
                     ->all();
@@ -489,6 +499,9 @@ class GetAvanceClienteDetalleFechasAction
                             $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
                         })
                         ->select([
+                            'cliente_id',
+                            DB::raw("CAST(fecha_norm AS CHAR) as fecha"),
+                            DB::raw("COALESCE(nro_factura, '') as nro_factura"),
                             DB::raw("TRIM(codigo) as codigo"),
                             DB::raw("COALESCE(producto, 'Sin descripción') as producto"),
                             DB::raw("COALESCE(categoria, '') as categoria"),
@@ -497,6 +510,9 @@ class GetAvanceClienteDetalleFechasAction
                             DB::raw("COALESCE(monto_final, 0.0) as monto_final"),
                             DB::raw("COALESCE(cantidad, 0) as cantidad"),
                         ])
+                        ->orderBy('fecha_norm', 'desc')
+                        ->orderBy('nro_factura', 'asc')
+                        ->orderBy('monto_final', 'desc')
                         ->get();
 
                     foreach ($paretoRows as $pRow) {
@@ -520,12 +536,28 @@ class GetAvanceClienteDetalleFechasAction
                                 'total_monto' => 0.0,
                                 'total_cantidad' => 0,
                                 'precio_ref' => 0.0,
+                                'fechas' => [],
+                                'facturas' => [],
+                                'clientes' => [],
                             ];
                         }
                         $c = (int) $pRow->cantidad;
                         $m = (float) $pRow->monto_final;
+                        $f = (string) ($pRow->fecha ?? '');
+                        $fact = (string) ($pRow->nro_factura ?? '');
+                        $cidP = (int) ($pRow->cliente_id ?? 0);
+
                         $paretoAgrupado[$pk]['total_monto'] += $m;
                         $paretoAgrupado[$pk]['total_cantidad'] += $c;
+                        if ($f !== '') {
+                            $paretoAgrupado[$pk]['fechas'][$f] = true;
+                        }
+                        if ($fact !== '' && $fact !== 'S/F') {
+                            $paretoAgrupado[$pk]['facturas'][$fact] = true;
+                        }
+                        if ($cidP > 0) {
+                            $paretoAgrupado[$pk]['clientes'][$cidP] = true;
+                        }
                         if ($c > 0 && $m > 0 && $paretoAgrupado[$pk]['precio_ref'] === 0.0) {
                             $paretoAgrupado[$pk]['precio_ref'] = round($m / $c, 2);
                         }
@@ -535,10 +567,20 @@ class GetAvanceClienteDetalleFechasAction
                         if ($pItem['precio_ref'] <= 0 && $pItem['total_cantidad'] > 0 && $pItem['total_monto'] > 0) {
                             $pItem['precio_ref'] = round($pItem['total_monto'] / $pItem['total_cantidad'], 2);
                         }
+                        $pItem['frecuencia'] = max(count($pItem['fechas'] ?? []), count($pItem['facturas'] ?? []));
+                        $pItem['clientes_count'] = count($pItem['clientes'] ?? []);
                     }
                     unset($pItem);
 
-                    uasort($paretoAgrupado, fn ($a, $b) => $b['total_cantidad'] <=> $a['total_cantidad']);
+                    uasort($paretoAgrupado, function ($a, $b) {
+                        if ($a['total_cantidad'] !== $b['total_cantidad']) {
+                            return $b['total_cantidad'] <=> $a['total_cantidad'];
+                        }
+                        if ($a['frecuencia'] !== $b['frecuencia']) {
+                            return $b['frecuencia'] <=> $a['frecuencia'];
+                        }
+                        return ($b['clientes_count'] ?? 0) <=> ($a['clientes_count'] ?? 0);
+                    });
                 }
 
                 $prodKeyToIndex = [];
@@ -559,11 +601,9 @@ class GetAvanceClienteDetalleFechasAction
                         continue;
                     }
 
-                    $pUnit = 0.0;
-                    if ($idx !== null && ($productosResultado[$idx]['precio_ultima_compra'] ?? 0.0) > 0) {
+                    $pUnit = (float) ($pInfo['precio_ref'] ?? 0.0);
+                    if ($pUnit <= 0.0 && $idx !== null && ($productosResultado[$idx]['precio_ultima_compra'] ?? 0.0) > 0) {
                         $pUnit = (float) $productosResultado[$idx]['precio_ultima_compra'];
-                    } elseif (($pInfo['precio_ref'] ?? 0.0) > 0) {
-                        $pUnit = (float) $pInfo['precio_ref'];
                     }
 
                     if ($pUnit <= 0.0) {
