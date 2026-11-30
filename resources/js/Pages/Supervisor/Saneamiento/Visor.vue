@@ -300,28 +300,20 @@
 
           <div class="h-5 w-px bg-slate-200 shrink-0 hidden sm:block"></div>
 
-          <!-- 5. DÍAS DE VISITA (Segmented Buttons) -->
-          <div class="flex items-center bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/80 shrink-0 shadow-2xs">
-            <button
-              v-for="d in diasSemana"
-              :key="d.key"
-              type="button"
-              @click="toggleDia(d.key)"
-              class="px-2 py-1 text-[11px] font-medium rounded-md transition-all flex items-center gap-1 cursor-pointer select-none"
-              :class="filtroDias.includes(d.key) ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-500 hover:text-slate-900'"
-              :title="d.label"
-            >
-              <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: d.color }"></span>
-              <span>{{ d.corto }}</span>
-            </button>
-            <button
-              type="button"
-              @click="toggleTodosDias"
-              class="px-1.5 py-1 text-[10px] text-slate-500 hover:text-slate-900 font-mono border-l border-slate-200 ml-0.5 cursor-pointer font-semibold"
-            >
-              {{ filtroDias.length === diasSemana.length ? 'Reset' : 'Todos' }}
-            </button>
-          </div>
+          <!-- 5. DÍAS DE VISITA (Dropdown) -->
+          <button
+            type="button"
+            @click.stop="toggleMenu('dias', $event)"
+            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
+            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'dias' || (filtroDias.length > 0 && filtroDias.length < diasSemana.length) }"
+            title="Filtrar clientes por día de visita"
+          >
+            <span class="text-slate-400 font-normal">Días:</span>
+            <span class="font-bold text-slate-900">{{ labelDias }}</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
 
           <!-- 6. VARIOS DÍAS (CHECKBOX EXPLÍCITO) -->
           <label
@@ -347,71 +339,39 @@
 
           <div class="h-5 w-px bg-slate-200 shrink-0 hidden md:block"></div>
 
-          <!-- 7. COLOR POR: [ Ruta | Día | Canal ] -->
-          <div class="flex items-center bg-slate-100/90 p-0.5 rounded-lg border border-slate-200/80 shrink-0 shadow-2xs">
-            <span class="text-[10px] font-mono text-slate-400 px-1.5 font-medium">Color:</span>
-            <button
-              type="button"
-              @click="setModoColor('ruta')"
-              class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all cursor-pointer"
-              :class="modoColor === 'ruta' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900'"
-              title="Colorear puntos y marcadores por Ruta"
-            >
-              Ruta
-            </button>
-            <button
-              type="button"
-              @click="setModoColor('dia')"
-              class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all cursor-pointer"
-              :class="modoColor === 'dia' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900'"
-              title="Colorear puntos y marcadores por Día de visita"
-            >
-              Día
-            </button>
-            <button
-              type="button"
-              @click="setModoColor('canal')"
-              class="px-2 py-0.5 text-[11px] font-medium rounded-md transition-all cursor-pointer"
-              :class="modoColor === 'canal' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900'"
-              title="Colorear puntos y marcadores por Canal comercial"
-            >
-              Canal
-            </button>
-          </div>
+          <!-- 7. COLOR POR (Dropdown) -->
+          <button
+            type="button"
+            @click.stop="toggleMenu('color', $event)"
+            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
+            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'color' }"
+            title="Seleccionar criterio de coloración de puntos en el mapa"
+          >
+            <span class="text-slate-400 font-normal">Color:</span>
+            <span class="font-bold text-slate-900">{{ labelModoColor }}</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
 
-          <!-- 8. ESTADO: [ Activos | Inactivos | Todos ] -->
-          <div class="inline-flex p-0.5 bg-slate-100/90 border border-slate-200/80 rounded-lg shrink-0 text-xs font-semibold select-none shadow-2xs">
-            <button
-              type="button"
-              @click="setFiltroEstadoCliente('activos')"
-              class="px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1.5"
-              :class="filtroEstadoCliente === 'activos' ? 'bg-white text-emerald-800 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
-              title="Mostrar únicamente clientes Activos"
-            >
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>Activos</span>
-            </button>
-            <button
-              type="button"
-              @click="setFiltroEstadoCliente('inactivos')"
-              class="px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1.5"
-              :class="filtroEstadoCliente === 'inactivos' ? 'bg-white text-rose-700 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
-              title="Mostrar únicamente clientes Inactivos"
-            >
-              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-              <span>Inactivos</span>
-            </button>
-            <button
-              type="button"
-              @click="setFiltroEstadoCliente('todos')"
-              class="px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1.5"
-              :class="filtroEstadoCliente === 'todos' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
-              title="Mostrar todos los clientes (activos e inactivos)"
-            >
-              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span>Todos</span>
-            </button>
-          </div>
+          <!-- 8. ESTADO CLIENTES (Dropdown) -->
+          <button
+            type="button"
+            @click.stop="toggleMenu('estado', $event)"
+            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
+            :class="menuAbierto === 'estado' ? 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs' : (filtroEstadoCliente === 'inactivos' ? 'bg-rose-50/80 border-rose-300 text-rose-900' : (filtroEstadoCliente === 'activos' ? 'border-emerald-300/80 bg-emerald-50/40' : ''))"
+            title="Filtrar clientes por estado (Activos, Inactivos o Todos)"
+          >
+            <span
+              class="w-2 h-2 rounded-full shrink-0"
+              :class="filtroEstadoCliente === 'activos' ? 'bg-emerald-500' : (filtroEstadoCliente === 'inactivos' ? 'bg-rose-500' : 'bg-slate-400')"
+            ></span>
+            <span class="text-slate-400 font-normal">Estado:</span>
+            <span class="font-bold text-slate-900">{{ labelEstadoCliente }}</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
 
           <!-- 9. CANTIDAD DE MESES EVALUADOS (Dropdown) -->
           <button
@@ -813,6 +773,86 @@
               class="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-[11px] font-bold cursor-pointer transition-colors shadow-2xs"
             >
               Listo
+            </button>
+          </div>
+        </div>
+
+        <!-- Menú Desplegable: Color por (Ruta / Día / Canal) -->
+        <div
+          v-if="menuAbierto === 'color'"
+          @click.stop
+          :style="{ top: `${posicionMenu.top}px`, left: `${posicionMenu.left}px` }"
+          class="fixed w-48 bg-white border border-slate-200 rounded-xl shadow-2xl p-2 z-[99999] text-xs font-sans"
+        >
+          <div class="px-2 pb-1.5 mb-1 border-b border-slate-100 text-[11px] font-bold text-slate-700 uppercase tracking-tight">
+            Color de Puntos
+          </div>
+          <div class="space-y-1">
+            <button
+              v-for="opt in [
+                { key: 'ruta', label: 'Por Ruta', desc: 'Color según ruta comercial' },
+                { key: 'dia', label: 'Por Día', desc: 'Color según día de visita' },
+                { key: 'canal', label: 'Por Canal', desc: 'Color según canal' }
+              ]"
+              :key="opt.key"
+              type="button"
+              @click="setModoColor(opt.key); menuAbierto = null"
+              class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer"
+              :class="modoColor === opt.key ? 'bg-sky-50 text-sky-900 font-bold border border-sky-200/80' : 'hover:bg-slate-50 text-slate-700 font-medium'"
+              :title="opt.desc"
+            >
+              <span>{{ opt.label }}</span>
+              <span v-if="modoColor === opt.key" class="w-1.5 h-1.5 rounded-full bg-sky-600 shrink-0"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Menú Desplegable: Estado del Cliente (Activos / Inactivos / Todos) -->
+        <div
+          v-if="menuAbierto === 'estado'"
+          @click.stop
+          :style="{ top: `${posicionMenu.top}px`, left: `${posicionMenu.left}px` }"
+          class="fixed w-48 bg-white border border-slate-200 rounded-xl shadow-2xl p-2 z-[99999] text-xs font-sans"
+        >
+          <div class="px-2 pb-1.5 mb-1 border-b border-slate-100 text-[11px] font-bold text-slate-700 uppercase tracking-tight">
+            Estado de Clientes
+          </div>
+          <div class="space-y-1">
+            <button
+              type="button"
+              @click="setFiltroEstadoCliente('activos'); menuAbierto = null"
+              class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer"
+              :class="filtroEstadoCliente === 'activos' ? 'bg-emerald-50 text-emerald-900 font-bold border border-emerald-200' : 'hover:bg-slate-50 text-slate-700 font-medium'"
+            >
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Activos</span>
+              </span>
+              <span v-if="filtroEstadoCliente === 'activos'" class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+            </button>
+            <button
+              type="button"
+              @click="setFiltroEstadoCliente('inactivos'); menuAbierto = null"
+              class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer"
+              :class="filtroEstadoCliente === 'inactivos' ? 'bg-rose-50 text-rose-900 font-bold border border-rose-200' : 'hover:bg-slate-50 text-slate-700 font-medium'"
+            >
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <span>Inactivos</span>
+              </span>
+              <span v-if="filtroEstadoCliente === 'inactivos'" class="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
+            </button>
+            <button
+              type="button"
+              @click="setFiltroEstadoCliente('todos'); menuAbierto = null"
+              class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer"
+              :class="filtroEstadoCliente === 'todos' ? 'bg-slate-100 text-slate-900 font-bold border border-slate-300' : 'hover:bg-slate-50 text-slate-700 font-medium'"
+            >
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                <span>Todos</span>
+              </span>
+              <span v-if="filtroEstadoCliente === 'todos'" class="w-1.5 h-1.5 rounded-full bg-slate-700 shrink-0"></span>
             </button>
           </div>
         </div>
@@ -5541,6 +5581,18 @@ const tieneFronteraRutaActual = computed(() => {
   return fronterasRutas.value.some(fr => fr.ruta.toUpperCase() === rutaParaAjustarFrontera.value.toUpperCase());
 });
 
+const labelModoColor = computed(() => {
+  if (modoColor.value === 'dia') return 'Día';
+  if (modoColor.value === 'canal') return 'Canal';
+  return 'Ruta';
+});
+
+const labelEstadoCliente = computed(() => {
+  if (filtroEstadoCliente.value === 'inactivos') return 'Inactivos';
+  if (filtroEstadoCliente.value === 'todos') return 'Todos';
+  return 'Activos';
+});
+
 function setModoColor(modo) {
   modoColor.value = modo;
   renderizarEnMapa(true);
@@ -5552,8 +5604,8 @@ function toggleMenu(nombre, e) {
     return;
   }
   const rect = e.currentTarget.getBoundingClientRect();
-  const menuWidth = (nombre === 'meses_historicos') ? 288 : 260;
-  const menuEstHeight = 300;
+  const menuWidth = (nombre === 'meses_historicos') ? 288 : ((nombre === 'color' || nombre === 'estado') ? 192 : 260);
+  const menuEstHeight = (nombre === 'color' || nombre === 'estado') ? 170 : 300;
   let top = rect.bottom + 6;
   if (top + menuEstHeight > window.innerHeight && rect.top > menuEstHeight) {
     top = Math.max(10, rect.top - menuEstHeight - 6);
