@@ -627,8 +627,8 @@ class GetAvanceCumplimientoDataAction
                 $meta = $objetivoMesRuta;
                 $ventaMtdRuta = (float) ($ventaMtdRutasMap[$ruta] ?? 0.0);
                 $brecha = round(max(0.0, $objetivoMesRuta - $ventaMtdRuta), 2);
-                $baseCobCore = $objetivoMesRuta > 0 ? $objetivoMesRuta : $sugeridoRuta;
-                $pctAvanceCobCore = $baseCobCore > 0 ? round(($ventaMtdRuta / $baseCobCore) * 100.0, 1) : 0.0;
+                $baseCobCore = $sugeridoRuta > 0 ? $sugeridoRuta : $objetivoMesRuta;
+                $pctAvanceCobCore = $baseCobCore > 0 ? round(($ventaMtdRuta / $baseCobCore) * 100.0, 2) : 0.0;
             }
 
             // Desglose de Esfuerzo Útil: Venta de Apertura vs Venta de Repetición (Coberturas)
@@ -763,8 +763,8 @@ class GetAvanceCumplimientoDataAction
         $totObjetivoMes = array_sum(array_column($filas, 'objetivo_mes'));
         $totVentaMtd = array_sum(array_column($filas, 'venta_mtd'));
 
-        $totBaseCobCore = $totObjetivoMes > 0 ? $totObjetivoMes : $totSugerido;
-        $totPctCobCore = $totBaseCobCore > 0 ? round(($totVentaMtd / $totBaseCobCore) * 100.0, 1) : 0.0;
+        $totBaseCobCore = $totSugerido > 0 ? $totSugerido : $totObjetivoMes;
+        $totPctCobCore = $totBaseCobCore > 0 ? round(($totVentaMtd / $totBaseCobCore) * 100.0, 2) : 0.0;
 
         $totPctProy = ($totMeta > 0) ? $this->calcPct((float) $totProyCalc, (float) $totMeta) : 0.0;
 
