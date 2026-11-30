@@ -483,7 +483,7 @@
                     <div class="bg-white/95 backdrop-blur-xl rounded-[12px] border border-black/[0.08] p-3 shadow-md space-y-2.5">
                       <!-- Cabecera del Desglose de Ruta con Switch Principal -->
                       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-                        <div v-if="!esVolumenKpi" class="flex items-center gap-2">
+                        <div v-if="modoActivo === 'cob_core'" class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3]"></span>
                           <div>
                             <div class="text-[12px] font-bold text-[#1D1D1F] flex items-center gap-1.5 flex-wrap">
@@ -491,29 +491,12 @@
                               <span class="text-[10px] text-[#86868B] font-normal">({{ r.vendedor || 'Preventista no asignado' }})</span>
                             </div>
                             <div class="text-[10px] text-[#6E6E73]">
-                              <template v-if="modoActivo === 'cob_core'">
-                                {{ carteraClientes.length }} clientes registrados · 
-                                <strong class="text-blue-600 font-bold">{{ clientesConHistorico.length }} con histórico 3M</strong> ·
-                                <strong class="text-emerald-600 font-bold">{{ clientesConCompra.length }} compradores MTD</strong> ·
-                                Acumulado 3M: <strong class="text-[#0071E3] font-bold">Bs {{ formatNum(totales3mRuta.total_3m, 2) }}</strong> ·
-                                Objetivo Mes: <strong class="text-purple-700 font-bold">Bs {{ formatNum(totales3mRuta.objetivo_mes, 2) }}</strong> ·
-                                Venta MTD: <strong class="text-emerald-700 font-bold">Bs {{ formatNum(totalVentaCartera, 2) }}</strong>
-                              </template>
-                              <template v-else-if="esCobertura">
-                                {{ carteraClientes.length }} clientes en cartera · 
-                                <strong class="text-emerald-600 font-bold">{{ clientesCubiertos.length }} cubiertos</strong>
-                                <template v-if="clientesBajoUmbral.length > 0">
-                                  · <strong class="text-amber-600 font-bold">{{ clientesBajoUmbral.length }} bajo umbral</strong>
-                                </template>
-                                · <strong class="text-[#86868B] font-bold">{{ clientesSinCompra.length }} sin compra</strong> · 
-                                Cobertura: <strong class="text-[#0071E3] font-bold">{{ carteraClientes.length > 0 ? formatPct((clientesCubiertos.length / carteraClientes.length) * 100) : '0.0%' }}</strong> · 
-                                Total Facturado: <strong class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalVentaCartera, 2) }}</strong>
-                                <template v-if="reglaCoberturaRuta && reglaCoberturaRuta.min > 0">
-                                  <span class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-200" :title="reglaCoberturaRuta.descripcion">
-                                    {{ reglaCoberturaRuta.descripcion || `Canal ${canalRutaActual}: Umbral ${reglaCoberturaRuta.operador} Bs ${reglaCoberturaRuta.min}` }}
-                                  </span>
-                                </template>
-                              </template>
+                              {{ carteraClientes.length }} clientes registrados · 
+                              <strong class="text-blue-600 font-bold">{{ clientesConHistorico.length }} con histórico 3M</strong> ·
+                              <strong class="text-emerald-600 font-bold">{{ clientesConCompra.length }} compradores MTD</strong> ·
+                              Acumulado 3M: <strong class="text-[#0071E3] font-bold">Bs {{ formatNum(totales3mRuta.total_3m, 2) }}</strong> ·
+                              Objetivo Mes: <strong class="text-purple-700 font-bold">Bs {{ formatNum(totales3mRuta.objetivo_mes, 2) }}</strong> ·
+                              Venta MTD: <strong class="text-emerald-700 font-bold">Bs {{ formatNum(totalVentaCartera, 2) }}</strong>
                             </div>
                           </div>
                         </div>
@@ -911,17 +894,6 @@
                               </template>
                               <template v-else-if="esCobertura">
                                 <th
-                                  class="py-1.5 px-2.5 text-center w-28 cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'tiene_logro' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('tiene_logro')"
-                                  title="Ordenar por Cobertura (¿Compró en el período?)"
-                                >
-                                  <div class="flex items-center justify-center gap-1">
-                                    <span>Cobertura</span>
-                                    <span v-if="sortClientesCol === 'tiene_logro'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
                                   class="py-1.5 px-2.5 text-right w-28 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
                                   :class="sortClientesCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('monto_bs')"
@@ -1093,31 +1065,6 @@
                                   </td>
                                 </template>
                                 <template v-else-if="esCobertura">
-                                  <td class="py-1.5 px-2.5 text-center">
-                                    <span
-                                      v-if="cli.tiene_logro"
-                                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                      title="Cliente cubierto: cumple el umbral mínimo de compra para su canal"
-                                    >
-                                      <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                      </svg>
-                                      <span>COMPRÓ</span>
-                                    </span>
-                                    <span
-                                      v-else-if="(cli.monto_bs || 0) > 0"
-                                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold text-[8.5px] bg-amber-50 text-amber-800 border border-amber-200"
-                                      :title="`Compró Bs ${formatNum(cli.monto_bs, 2)}, pero no alcanza el umbral de ${cli.umbral_operador || reglaCoberturaRuta?.operador || '>='} Bs ${cli.umbral_minimo ?? reglaCoberturaRuta?.min ?? 0} para el canal ${cli.canal || canalRutaActual}`"
-                                    >
-                                      <span>BAJO UMBRAL</span>
-                                    </span>
-                                    <span
-                                      v-else
-                                      class="inline-block px-2 py-0.5 rounded font-medium text-[9px] bg-black/[0.04] text-[#86868B]"
-                                    >
-                                      SIN COMPRA
-                                    </span>
-                                  </td>
                                   <td class="py-1.5 px-2.5 text-right font-bold" :class="cli.monto_bs > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
                                     {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                   </td>
@@ -1139,7 +1086,7 @@
                               </tr>
                               <!-- Detalle acordeón de productos, sugeridos y compras del cliente -->
                               <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-blue-50/20">
-                                <td :colspan="modoActivo === 'cob_core' ? 15 : (esCobertura ? 9 : 7)" class="p-3 border-y border-black/[0.05]">
+                                <td :colspan="modoActivo === 'cob_core' ? 15 : (esCobertura ? 8 : 7)" class="p-3 border-y border-black/[0.05]">
                                   <div class="apple-glass-card rounded-[12px] p-3 space-y-3 bg-white/95 border border-black/[0.06] shadow-sm">
                                     <!-- Indicador de carga -->
                                     <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="py-6 text-center text-[11px] text-[#86868B] flex items-center justify-center gap-2 font-sans font-medium">
@@ -1606,14 +1553,6 @@
                             <tr>
                               <td colspan="5" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
                                 TOTAL CARTERA RUTA {{ r.ruta }} ({{ carteraClientes.length }} Clientes)
-                              </td>
-                              <td class="py-2 px-2.5 text-center">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                  {{ clientesCubiertos.length }} CUBIERTOS ({{ carteraClientes.length > 0 ? Math.round((clientesCubiertos.length / carteraClientes.length) * 100) : 0 }}%)
-                                </span>
-                                <span v-if="clientesBajoUmbral.length > 0" class="ml-1 text-[9px] text-amber-700 font-semibold" :title="`${clientesBajoUmbral.length} clientes compraron pero no alcanzaron el umbral mínimo del canal`">
-                                  ({{ clientesBajoUmbral.length }} bajo umbral)
-                                </span>
                               </td>
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
@@ -3150,7 +3089,7 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
     } else if (esCobertura.value) {
       modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
-      sortClientesCol.value = 'tiene_logro'
+      sortClientesCol.value = 'monto_bs'
       sortClientesDir.value = 'desc'
       sortProdCol.value = 'total_bs_mes_actual'
     } else {
