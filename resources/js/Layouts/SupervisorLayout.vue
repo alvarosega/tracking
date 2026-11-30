@@ -103,11 +103,14 @@
             <div class="truncate">
               <div class="flex items-center space-x-1.5">
                 <span class="text-xs font-bold tracking-tight text-ink font-mono">{{ navigationConfig.appName }}</span>
-                <span class="text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                <span
+                  v-if="navigationConfig.badge"
+                  class="text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded bg-sky-50 text-sky-700 border border-sky-200"
+                >
                   {{ navigationConfig.badge }}
                 </span>
               </div>
-              <p class="text-[10px] text-ink-tertiary font-mono">Panel Central v2.0</p>
+              <p v-if="navigationConfig.subtitle" class="text-[10px] text-ink-tertiary font-mono">{{ navigationConfig.subtitle }}</p>
             </div>
           </div>
 

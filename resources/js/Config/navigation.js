@@ -3,8 +3,9 @@
  * Define la estructura de menú, rutas, iconos y submódulos.
  */
 export const navigationConfig = {
-  appName: 'SUPERVISIÓN',
-  badge: 'GPS PRO',
+  appName: 'MARHDIMACEA',
+  badge: '',
+  subtitle: 'Alvaro Sega',
   defaultRoute: 'supervisor.index',
 
   // Menú Principal de la Barra Lateral
@@ -101,7 +102,7 @@ export const navigationConfig = {
       submodules: [
         {
           id: 'cumplimiento',
-          name: 'Cumplimiento KPIs',
+          name: 'NEXO',
           route: 'supervisor.avance.cumplimiento',
           component: 'Supervisor/Avance/Cumplimiento',
           icon: 'ChartBarIcon'
