@@ -1306,9 +1306,9 @@
                                     </div>
 
                                     <template v-else-if="detalleClienteFechasMap[cli.cliente_id]">
-                                      <!-- Barra Compacta para Cobertura Core: sin cliente/ID/ruta redundantes -->
+                                      <!-- Barra Compacta para Cobertura Core: en Clientes el buscador va integrado en la cabecera de Producto -->
                                       <div
-                                        v-if="modoActivo === 'cob_core'"
+                                        v-if="modoActivo === 'cob_core' && (vistaCobCore === 'historico' || detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.estado_desarrollo === 'pendiente_desarrollo' || totalClienteSugeridoBs(cli.cliente_id) === 0)"
                                         class="flex flex-wrap items-center justify-between gap-2"
                                       >
                                         <div class="flex items-center gap-2">
@@ -1320,8 +1320,8 @@
                                           </div>
                                         </div>
 
-                                        <!-- Buscador interno de productos (Cobertura Core) -->
-                                        <div class="relative">
+                                        <!-- Buscador interno de productos (solo en Histórico Clientes) -->
+                                        <div v-if="vistaCobCore === 'historico'" class="relative">
                                           <input
                                             v-model="busquedaHistorialCliente"
                                             type="text"
@@ -1468,12 +1468,28 @@
                                           <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
                                             <!-- Headers Cobertura Core: Clientes (Sugerido vs Compra MTD) -->
                                             <tr v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
-                                              <!-- Columna 1: Producto -->
-                                              <th class="py-2 px-3 text-left font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('producto')">
-                                                <div class="flex items-center gap-1.5">
-                                                  <span class="text-[#1D1D1F] font-bold">Producto</span>
-                                                  <span v-if="sortProdCol === 'producto'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
-                                                  <span class="text-[8px] text-[#86868B] lowercase font-normal">(clic fila para fechas MTD)</span>
+                                              <!-- Columna 1: Producto + Buscador inline -->
+                                              <th class="py-1.5 px-3 text-left font-sans">
+                                                <div class="flex items-center gap-2.5">
+                                                  <button
+                                                    type="button"
+                                                    @click="ordenarProductos('producto')"
+                                                    class="inline-flex items-center gap-1 cursor-pointer hover:text-[#0071E3] transition-colors uppercase"
+                                                  >
+                                                    <span class="text-[#1D1D1F] font-bold">Producto</span>
+                                                    <span v-if="sortProdCol === 'producto'" class="text-[8px] text-[#0071E3]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
+                                                  </button>
+                                                  <div class="relative normal-case font-normal" @click.stop>
+                                                    <input
+                                                      v-model="busquedaHistorialCliente"
+                                                      type="text"
+                                                      placeholder="Buscar producto..."
+                                                      class="apple-control-pill rounded-[7px] pl-6 pr-2 py-0.5 text-[10px] w-48 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-sans"
+                                                    />
+                                                    <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                                    </svg>
+                                                  </div>
                                                 </div>
                                               </th>
 
@@ -1558,14 +1574,20 @@
                                           <tbody class="divide-y divide-black/[0.03] bg-white">
                                             <template v-for="(prod, pidx) in productosHistorialFiltrados(cli.cliente_id)" :key="prod.producto || prod.codigo || pidx">
                                               <!-- Fila Principal del Producto -->
-                                              <tr 
-                                                @click="toggleProductoExpandido(prod.producto || prod.codigo)"
-                                                class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
-                                                :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : ''"
+                                              <tr
+                                                @click="!(modoActivo === 'cob_core' && vistaCobCore === 'clientes') && toggleProductoExpandido(prod.producto || prod.codigo)"
+                                                class="hover:bg-blue-50/30 transition-colors select-none"
+                                                :class="[
+                                                  !(modoActivo === 'cob_core' && vistaCobCore === 'clientes') ? 'cursor-pointer' : '',
+                                                  !(modoActivo === 'cob_core' && vistaCobCore === 'clientes') && productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : ''
+                                                ]"
                                               >
                                                 <!-- 1. Producto -->
                                                 <td class="py-2 px-3 font-sans">
-                                                  <div class="flex items-center gap-2">
+                                                  <div v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'" class="font-medium text-[#1D1D1F]">
+                                                    {{ prod.producto }}
+                                                  </div>
+                                                  <div v-else class="flex items-center gap-2">
                                                     <button
                                                       type="button"
                                                       class="w-4 h-4 inline-flex items-center justify-center rounded hover:bg-black/10 text-[#6E6E73] transition-transform duration-150"
@@ -1589,50 +1611,36 @@
                                                 </td>
 
                                                 <template v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
-                                                  <!-- 2. Sugerido a Comprar -->
+                                                  <!-- 2. Sugerido a Comprar: monto y (cantidad u) -->
                                                   <td class="py-2 px-3 text-right bg-purple-50/20">
-                                                    <div class="font-bold text-purple-900">
-                                                      {{ (prod.monto_sugerido || 0) > 0 ? `Bs ${formatNum(prod.monto_sugerido, 2)}` : '-' }}
-                                                    </div>
-                                                    <div class="text-[9px] text-purple-700 flex items-center justify-end gap-1.5">
-                                                      <span v-if="prod.cant_sugerida > 0" class="font-bold">{{ prod.cant_sugerida }} u</span>
-                                                      <span v-else-if="prod.cant_sugerida === 0" class="text-[8px] text-[#86868B] italic">No califica</span>
-                                                      <span v-if="prod.precio_ultima_compra > 0" class="text-[#86868B]">(P. Últ: Bs {{ formatNum(prod.precio_ultima_compra, 2) }})</span>
-                                                    </div>
+                                                    <template v-if="(prod.monto_sugerido || 0) > 0">
+                                                      <span class="font-bold text-purple-900">Bs {{ formatNum(prod.monto_sugerido, 2) }}</span>
+                                                      <span v-if="prod.cant_sugerida > 0" class="ml-1 text-[9.5px] font-semibold text-purple-700">({{ prod.cant_sugerida }} u)</span>
+                                                    </template>
+                                                    <span v-else class="text-[9px] text-[#86868B] italic">-</span>
                                                   </td>
 
-                                                  <!-- 3. Compra MTD (Match Sugerido para Cobertura Core) -->
+                                                  <!-- 3. Compra MTD: estado (Compró / Sin compra) y monto (u) -->
                                                   <td class="py-2 px-3 text-right bg-emerald-50/20">
-                                                    <div class="flex items-center justify-end gap-2">
-                                                      <span 
-                                                        class="text-[8px] px-1.5 py-0.2 rounded font-sans font-bold"
+                                                    <div class="inline-flex items-center justify-end gap-2">
+                                                      <span
+                                                        class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-bold"
                                                         :class="(prod.total_cantidad_mes_actual || 0) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-[#86868B]'"
                                                       >
                                                         {{ (prod.total_cantidad_mes_actual || 0) > 0 ? 'Compró' : 'Sin compra' }}
                                                       </span>
-                                                      <div class="text-right">
-                                                        <template v-if="(prod.monto_sugerido || 0) > 0">
-                                                          <div class="font-bold" :class="(prod.monto_match_mtd !== undefined ? prod.monto_match_mtd : Math.min(prod.total_bs_mes_actual || 0, prod.monto_sugerido || 0)) > 0 ? 'text-emerald-700' : 'text-[#86868B]'">
-                                                            {{ (prod.monto_match_mtd !== undefined ? prod.monto_match_mtd : Math.min(prod.total_bs_mes_actual || 0, prod.monto_sugerido || 0)) > 0 
-                                                              ? `Bs ${formatNum(prod.monto_match_mtd !== undefined ? prod.monto_match_mtd : Math.min(prod.total_bs_mes_actual || 0, prod.monto_sugerido || 0), 2)}` 
-                                                              : '-' }}
-                                                          </div>
-                                                          <div v-if="(prod.total_cantidad_mes_actual || 0) > 0" class="text-[9px] text-emerald-600">
-                                                            {{ prod.cant_match_mtd !== undefined ? prod.cant_match_mtd : Math.min(prod.total_cantidad_mes_actual || 0, prod.cant_sugerida || 0) }} u
-                                                            <span v-if="(prod.total_cantidad_mes_actual || 0) > (prod.cant_sugerida || 0)" class="text-[8px] text-[#86868B] ml-0.5" title="Topado al pedido sugerido">
-                                                              (Tope / Real: {{ prod.total_cantidad_mes_actual }} u)
-                                                            </span>
-                                                          </div>
-                                                        </template>
-                                                        <template v-else>
-                                                          <div class="text-[9px] text-[#86868B] italic">
-                                                            {{ (prod.total_bs_mes_actual || 0) > 0 ? 'Bs 0.00' : '-' }}
-                                                          </div>
-                                                          <div v-if="(prod.total_cantidad_mes_actual || 0) > 0" class="text-[8px] text-[#86868B]">
-                                                            (No computa / Real: {{ prod.total_cantidad_mes_actual }} u)
-                                                          </div>
-                                                        </template>
-                                                      </div>
+                                                      <template v-if="(prod.total_cantidad_mes_actual || 0) > 0">
+                                                        <span
+                                                          v-if="(prod.monto_sugerido || 0) > 0"
+                                                          class="font-bold text-emerald-700"
+                                                        >
+                                                          Bs {{ formatNum(prod.monto_match_mtd !== undefined ? prod.monto_match_mtd : Math.min(prod.total_bs_mes_actual || 0, prod.monto_sugerido || 0), 2) }}
+                                                          <span class="font-normal text-[9.5px] text-emerald-600">({{ prod.cant_match_mtd !== undefined ? prod.cant_match_mtd : Math.min(prod.total_cantidad_mes_actual || 0, prod.cant_sugerida || 0) }} u)</span>
+                                                        </span>
+                                                        <span v-else class="text-[9.5px] text-[#86868B]">
+                                                          Bs 0.00 ({{ prod.total_cantidad_mes_actual }} u)
+                                                        </span>
+                                                      </template>
                                                     </div>
                                                   </td>
                                                 </template>
@@ -1686,8 +1694,8 @@
                                                 </template>
                                               </tr>
 
-                                              <!-- Sub-fila de Detalle de Fechas -->
-                                              <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/60">
+                                              <!-- Sub-fila de Detalle de Fechas (deshabilitada en Cobertura Core > Clientes) -->
+                                              <tr v-if="!(modoActivo === 'cob_core' && vistaCobCore === 'clientes') && productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/60">
                                                 <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (3 + mesesCerradosRuta.length) : 3) : 4" class="p-3 border-y border-black/[0.06]">
                                                   <div>
                                                     <!-- TABLA 1: Compras 3 Meses Cerrados (solo en Cobertura Core > Histórico Clientes) -->
