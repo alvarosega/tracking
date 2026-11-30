@@ -297,7 +297,10 @@
         v-else-if="modoActivo !== 'resumen' && modoActivo !== 'pizarra_unilever' && itemsMonograficoFiltrados.length > 0"
         class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
-        <div class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3">
+        <div
+          v-if="modoActivo !== 'vol_general'"
+          class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3"
+        >
           <div class="flex items-center gap-2.5 flex-wrap">
             <div class="flex items-center gap-2">
               <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
