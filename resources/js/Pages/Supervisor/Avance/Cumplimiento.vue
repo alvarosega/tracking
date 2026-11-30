@@ -1725,9 +1725,7 @@
                                                           <thead class="bg-purple-50/30 text-purple-950 uppercase text-[8px] sticky top-0 border-b border-purple-100">
                                                             <tr>
                                                               <th class="py-1 px-2">Fecha</th>
-                                                              <th class="py-1 px-2">Factura</th>
                                                               <th class="py-1 px-2 text-right">Cant</th>
-                                                              <th class="py-1 px-2 text-right">P. Unit</th>
                                                               <th class="py-1 px-2 text-right">Total Bs</th>
                                                               <th class="py-1 px-2 font-sans">Preventista</th>
                                                             </tr>
@@ -1735,14 +1733,12 @@
                                                           <tbody class="divide-y divide-black/[0.02]">
                                                             <tr v-for="(it, itidx) in (prod.compras_3m || [])" :key="itidx" class="hover:bg-purple-50/20">
                                                               <td class="py-1 px-2 font-bold text-purple-950">{{ it.fecha }}</td>
-                                                              <td class="py-1 px-2 text-[#6E6E73]">{{ it.nro_factura }}</td>
                                                               <td class="py-1 px-2 text-right font-bold text-[#0071E3]">{{ it.cantidad }} u</td>
-                                                              <td class="py-1 px-2 text-right text-[#48484A]">Bs {{ formatNum(it.precio_unitario, 2) }}</td>
                                                               <td class="py-1 px-2 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(it.monto_bs, 2) }}</td>
                                                               <td class="py-1 px-2 font-sans text-[#6E6E73] truncate max-w-[140px]">{{ it.vendedor }}</td>
                                                             </tr>
                                                             <tr v-if="!(prod.compras_3m && prod.compras_3m.length > 0)">
-                                                              <td colspan="6" class="py-3 text-center text-[#86868B] font-sans">
+                                                              <td colspan="4" class="py-3 text-center text-[#86868B] font-sans">
                                                                 {{ prod.es_core_pareto ? 'Sin compras propias en los últimos 3 meses cerrados (sugerido por Core Pareto de la ruta).' : 'Sin compras registradas en los últimos 3 meses cerrados.' }}
                                                               </td>
                                                             </tr>
@@ -1767,9 +1763,7 @@
                                                           <thead class="bg-emerald-50/30 text-emerald-900 uppercase text-[8px] sticky top-0 border-b border-emerald-100">
                                                             <tr>
                                                               <th class="py-1 px-2">Fecha</th>
-                                                              <th class="py-1 px-2">Factura</th>
                                                               <th class="py-1 px-2 text-right">Cant</th>
-                                                              <th class="py-1 px-2 text-right">P. Unit</th>
                                                               <th class="py-1 px-2 text-right">Total Bs</th>
                                                               <th class="py-1 px-2 font-sans">Preventista</th>
                                                             </tr>
@@ -1777,9 +1771,7 @@
                                                           <tbody class="divide-y divide-black/[0.02]">
                                                             <tr v-for="(it, itidx) in (prod.compras_mes_actual || [])" :key="itidx" class="hover:bg-emerald-50/20">
                                                               <td class="py-1 px-2 font-bold text-emerald-900">{{ it.fecha }}</td>
-                                                              <td class="py-1 px-2 text-[#6E6E73]">{{ it.nro_factura }}</td>
                                                               <td class="py-1 px-2 text-right font-bold text-emerald-700">{{ it.cantidad }} u</td>
-                                                              <td class="py-1 px-2 text-right text-[#48484A]">Bs {{ formatNum(it.precio_unitario, 2) }}</td>
                                                               <td class="py-1 px-2 text-right font-bold text-emerald-900">Bs {{ formatNum(it.monto_bs, 2) }}</td>
                                                               <td class="py-1 px-2 font-sans text-[#6E6E73] truncate max-w-[140px]">{{ it.vendedor }}</td>
                                                             </tr>
