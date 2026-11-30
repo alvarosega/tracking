@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Acumulado Covers">
     <div class="space-y-2.5 font-sans select-none">
-      <!-- ── Subnavegación de Módulo Avance ── -->
-      <div class="flex items-center justify-between gap-2">
-        <SubNavTabs :tabs="avanceTabs" />
-      </div>
-
       <!-- ── Barra Superior de Filtros Transversales ── -->
       <AvanceFiltrosBar @consultar="consultarCovers" />
 
@@ -645,9 +640,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
-import SubNavTabs from '@/Components/UI/SubNavTabs.vue'
 import AvanceFiltrosBar from '@/Pages/Supervisor/Avance/AvanceFiltrosBar.vue'
-import { navigationConfig } from '@/Config/navigation'
 import { useAvanceStore } from '@/Stores/avanceStore'
 import { descargarExcelXlsx } from '@/Utils/exportExcel'
 
@@ -662,10 +655,6 @@ const props = defineProps({
 })
 
 const store = useAvanceStore()
-
-// Tabs del módulo Avance
-const avanceMenu = navigationConfig.mainMenu.find(m => m.id === 'avance')
-const avanceTabs = avanceMenu ? avanceMenu.submodules : []
 
 // Estados principales
 const cargando = ref(false)

@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Paretos & Scoring Multicriterio">
     <div class="space-y-2.5 font-sans select-none">
-      <!-- ── Subnavegación de Módulo Avance ── -->
-      <div class="flex items-center justify-between gap-2">
-        <SubNavTabs :tabs="avanceTabs" />
-      </div>
-
       <!-- ── Barra de Filtros Centralizada (Fechas, Canales, Rutas, Clientes, Búsqueda) ── -->
       <AvanceFiltrosBar :menu-extra-abierto="menuClientesAbierto" @consultar="ejecutarConsulta">
         <template #after-rutas>
@@ -217,7 +212,7 @@
       <div
         v-show="!cargando"
         id="paretoSplitContainer"
-        class="relative z-10 flex flex-col lg:flex-row items-stretch w-full min-h-[640px] h-[calc(100vh-210px)] max-h-[calc(100vh-200px)] rounded-[14px] border border-black/[0.08] shadow-xs overflow-hidden bg-white/95"
+        class="relative z-10 flex flex-col lg:flex-row items-stretch w-full min-h-[640px] h-[calc(100vh-165px)] max-h-[calc(100vh-155px)] rounded-[14px] border border-black/[0.08] shadow-xs overflow-hidden bg-white/95"
       >
         <!-- PANEL IZQUIERDO: GRID MULTICRITERIO DE CARTERA -->
         <section
@@ -1046,10 +1041,8 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue';
 import axios from 'axios';
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue';
-import SubNavTabs from '@/Components/UI/SubNavTabs.vue';
 import AvanceFiltrosBar from './AvanceFiltrosBar.vue';
 import ClienteFotosModal from '@/Pages/Supervisor/Preventas/ClienteFotosModal.vue';
-import { navigationConfig } from '@/Config/navigation.js';
 import { useAvanceStore } from '@/Stores/avanceStore';
 import { mapsConfig } from '@/Config/maps.js';
 
@@ -1067,10 +1060,6 @@ const props = defineProps({
   mes_default: { type: String, default: '' },
   dias_calendario: { type: Object, default: null },
 });
-
-// Subnavegación de Módulo Avance
-const avanceMenu = navigationConfig.mainMenu.find(m => m.id === 'avance');
-const avanceTabs = avanceMenu ? avanceMenu.submodules : [];
 
 const store = useAvanceStore();
 

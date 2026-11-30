@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Cluster vs LY">
     <div class="space-y-2.5 font-sans select-none">
-      <!-- ── Subnavegación de Módulo Avance ── -->
-      <div class="flex items-center justify-between gap-2">
-        <SubNavTabs :tabs="avanceTabs" />
-      </div>
-
       <!-- ── BARRA SUPERIOR DE FILTROS Y CONFIGURACIÓN (Apple Glass) ── -->
       <section
         class="apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-black/[0.06] shadow-xs relative transition-all"
@@ -1209,9 +1204,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
-import SubNavTabs from '@/Components/UI/SubNavTabs.vue'
 import AuditoriaFotosModal from '@/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue'
-import { navigationConfig } from '@/Config/navigation.js'
 
 const fotosModalRef = ref(null)
 
@@ -1237,10 +1230,6 @@ const props = defineProps({
     })
   }
 })
-
-// Subnavegación de Módulo Avance
-const avanceMenu = navigationConfig.mainMenu.find(m => m.id === 'avance')
-const avanceTabs = avanceMenu ? avanceMenu.submodules : []
 
 // Estado de Filtros
 const agrupacion = ref('cluster_jerarquia') // 'cluster_jerarquia' | 'cluster_ruta_jerarquia' | 'ruta_jerarquia' | 'cluster_cliente' | 'cluster'

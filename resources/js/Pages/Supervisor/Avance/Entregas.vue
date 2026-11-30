@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Entregas (Cruce Preventa vs Facturación)">
     <div class="space-y-2.5 font-sans select-none text-slate-800">
-      <!-- ── Subnavegación de Módulo Avance ── -->
-      <div class="flex items-center justify-between gap-2">
-        <SubNavTabs :tabs="avanceTabs" />
-      </div>
-
       <!-- ── Barra de Filtros Centralizada ── -->
       <AvanceFiltrosBar @consultar="ejecutarConsulta" />
 
@@ -105,7 +100,7 @@
         <!-- VISTA 1: CONSOLIDADO POR RUTAS (CON DESGLOSE EN MATRIZ AL EXPANDIR)       -->
         <!-- ══════════════════════════════════════════════════════════════════════════ -->
         <div v-if="vistaActiva === 'rutas'" class="flex flex-col">
-          <div class="overflow-x-auto h-[calc(100vh-210px)] min-h-[460px] custom-scroll relative">
+          <div class="overflow-x-auto h-[calc(100vh-165px)] min-h-[460px] custom-scroll relative">
             <table class="w-full text-left text-[11px] sm:text-[12px] text-slate-800 border-separate border-spacing-0 font-sans">
               <thead class="bg-slate-100 text-slate-600 font-semibold text-[10px] uppercase tracking-wider sticky top-0 z-20 select-none border-b border-slate-200">
                 <tr>
@@ -722,7 +717,7 @@
           </div>
 
           <!-- Tabla Matriz General -->
-          <div class="overflow-x-auto h-[calc(100vh-250px)] min-h-[460px] custom-scroll relative">
+          <div class="overflow-x-auto h-[calc(100vh-205px)] min-h-[460px] custom-scroll relative">
             <table class="w-full text-left font-sans text-[11px] sm:text-[12px] border-separate border-spacing-0">
               <thead class="bg-slate-100 text-slate-600 font-semibold text-[10px] uppercase tracking-wider sticky top-0 border-b border-slate-200 z-20">
                 <tr>
@@ -1053,9 +1048,7 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import axios from 'axios';
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue';
-import SubNavTabs from '@/Components/UI/SubNavTabs.vue';
 import AvanceFiltrosBar from './AvanceFiltrosBar.vue';
-import { navigationConfig } from '@/Config/navigation.js';
 import { useAvanceStore } from '@/Stores/avanceStore';
 
 const props = defineProps({
@@ -1068,9 +1061,6 @@ const props = defineProps({
   dias_calendario: { type: Object, default: null },
 });
 
-// Navegación
-const avanceMenu = navigationConfig.mainMenu.find(m => m.id === 'avance');
-const avanceTabs = avanceMenu ? avanceMenu.submodules : [];
 const store = useAvanceStore();
 
 // Modos de Visualización

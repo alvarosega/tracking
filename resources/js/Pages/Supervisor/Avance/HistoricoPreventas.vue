@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Preventas Históricas">
     <div class="space-y-2.5 font-sans">
-      <!-- Subnavegación de Módulo Avance -->
-      <div class="flex items-center justify-between gap-2">
-        <SubNavTabs :tabs="avanceTabs" />
-      </div>
-
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="consultarHistorico" />
 
@@ -118,7 +113,7 @@
         v-else
         class="apple-glass-card rounded-[14px] shadow-float overflow-hidden border border-white/60"
       >
-        <div class="overflow-x-auto custom-scroll max-h-[calc(100dvh-12rem)] sm:max-h-[calc(100dvh-11.5rem)] overflow-y-auto">
+        <div class="overflow-x-auto custom-scroll max-h-[calc(100dvh-9.5rem)] sm:max-h-[calc(100dvh-9rem)] overflow-y-auto">
           <table class="w-full text-left text-xs border-collapse font-num">
             <!-- THEAD MULTI-NIVEL (CON STICKY VERTICAL Y SIN COLISIONES HORIZONTALES) -->
             <thead class="bg-[#F5F5F7] text-[#1D1D1F] font-bold uppercase text-[10px] tracking-tight sticky top-0 z-20 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
@@ -532,10 +527,8 @@
 import { ref, computed, reactive, onMounted } from 'vue'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
-import SubNavTabs from '@/Components/UI/SubNavTabs.vue'
 import AvanceFiltrosBar from './AvanceFiltrosBar.vue'
 import { useAvanceStore } from '@/Stores/avanceStore'
-import { navigationConfig } from '@/Config/navigation'
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
@@ -548,10 +541,6 @@ const props = defineProps({
 })
 
 const store = useAvanceStore()
-
-// Pestañas del submódulo Avance
-const avanceMenu = navigationConfig.mainMenu.find(m => m.id === 'avance')
-const avanceTabs = avanceMenu ? avanceMenu.submodules : []
 
 // Estado local
 const cargando = ref(false)

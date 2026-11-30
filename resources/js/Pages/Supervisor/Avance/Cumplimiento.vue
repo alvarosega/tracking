@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Cumplimiento MTD">
     <div class="space-y-2.5 font-sans select-none">
-      <!-- Subnavegación de Módulo Avance -->
-      <div class="flex items-center justify-between gap-2">
-        <SubNavTabs :tabs="avanceTabs" />
-      </div>
-
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="ejecutarConsulta">
         <template #after-rutas>
@@ -96,7 +91,7 @@
       </div>
 
       <!-- SKELETON LOADER -->
-      <div v-if="store.cargandoCumplimiento" class="h-[calc(100vh-12rem)] apple-glass-card rounded-[16px] p-4 animate-pulse space-y-2 flex flex-col justify-between">
+      <div v-if="store.cargandoCumplimiento" class="h-[calc(100vh-9.5rem)] apple-glass-card rounded-[16px] p-4 animate-pulse space-y-2 flex flex-col justify-between">
         <div class="h-8 bg-black/[0.04] rounded-[8px]"></div>
         <div v-for="row in 12" :key="row" class="h-8 bg-black/[0.02] rounded-[8px] flex items-center px-3 gap-3">
           <div class="h-3 bg-black/[0.06] rounded w-6"></div>
@@ -114,7 +109,7 @@
       <!-- ── VISTA 1: RESUMEN MULTI-KPI ── -->
       <section
         v-else-if="modoActivo === 'resumen' && rutasFiltradas.length > 0"
-        class="h-[calc(100vh-12rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <!-- Sub-header de la tabla -->
         <div class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3">
@@ -300,7 +295,7 @@
       <!-- ── VISTA 2: DETALLE MONOGRÁFICO POR KPI (1 al 7) ── -->
       <section
         v-else-if="modoActivo !== 'resumen' && modoActivo !== 'pizarra_unilever' && itemsMonograficoFiltrados.length > 0"
-        class="h-[calc(100vh-12rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <div class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3">
           <div class="flex items-center gap-2.5 flex-wrap">
@@ -1877,7 +1872,7 @@
       <!-- ── VISTA 3: PIZARRA UNILEVER (ACUMULADO MTD) ── -->
       <section
         v-else-if="modoActivo === 'pizarra_unilever' && rutasFiltradas.length > 0"
-        class="h-[calc(100vh-12rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <!-- Cabecera de la sección -->
         <div class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3">
@@ -2342,14 +2337,9 @@
 import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
-import SubNavTabs from '@/Components/UI/SubNavTabs.vue'
 import AvanceFiltrosBar from './AvanceFiltrosBar.vue'
 import ClienteFotosModal from '@/Pages/Supervisor/Preventas/ClienteFotosModal.vue'
 import { useAvanceStore } from '@/Stores/avanceStore'
-import { navigationConfig } from '@/Config/navigation'
-
-const avanceMenu = navigationConfig.mainMenu.find(m => m.id === 'avance')
-const avanceTabs = avanceMenu ? avanceMenu.submodules : []
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
