@@ -960,7 +960,7 @@
                                   <button
                                     v-if="modoActivo === 'cob_core' ? (cli.tiene_logro || (cli.monto_bs || 0) > 0 || (cli.total_monto_3m || 0) > 0 || (cli.total_sugerido || 0) > 0) : (cli.tiene_logro || (cli.monto_bs || 0) > 0)"
                                     type="button"
-                                    @click="toggleClienteAccordion(cli, r.ruta)"
+                                    @click="toggleClienteAccordion(cli, r.ruta || cli.ruta || '')"
                                     class="inline-flex items-center justify-center w-4 h-4 mr-1 rounded hover:bg-black/10 transition-transform duration-200 cursor-pointer text-[#6E6E73] hover:text-[#0071E3]"
                                     :class="clienteExpandidoId === cli.cliente_id ? 'rotate-90 text-[#0071E3]' : ''"
                                     :title="modoActivo === 'cob_core' ? 'Desglosar historial de compras' : 'Ver productos y compras facturadas'"
@@ -1095,8 +1095,11 @@
                                     </div>
 
                                     <template v-else-if="detalleClienteFechasMap[cli.cliente_id]">
-                                      <!-- Barra Sobria Superior de Resumen y Contraste Clave -->
-                                      <div class="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-[10px] bg-[#F8F8FA] border border-black/[0.05]">
+                                      <!-- Barra de Resumen (solo para Cobertura Core) -->
+                                      <div
+                                        v-if="modoActivo === 'cob_core'"
+                                        class="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-[10px] bg-[#F8F8FA] border border-black/[0.05]"
+                                      >
                                         <div class="flex items-center gap-2">
                                           <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3] shrink-0"></span>
                                           <span class="font-sans font-bold text-[#1D1D1F] text-[12px]">{{ cli.cliente }}</span>
@@ -1104,8 +1107,7 @@
                                           <span class="text-[#86868B] font-sans text-[10px]">· Ruta {{ r.ruta }}</span>
                                         </div>
 
-                                        <!-- Métricas Clave Sobrias en línea -->
-                                        <div v-if="modoActivo === 'cob_core'" class="flex flex-wrap items-center gap-4 text-[10px] font-mono">
+                                        <div class="flex flex-wrap items-center gap-4 text-[10px] font-mono">
                                           <div>
                                             <span class="text-[#86868B] font-sans">Cuota Objetivo: </span>
                                             <strong class="text-[#6B21A8] font-bold">{{ cli.cuota_objetivo > 0 ? `Bs ${formatNum(cli.cuota_objetivo, 2)}` : '-' }}</strong>
@@ -1143,53 +1145,7 @@
                                           </div>
                                         </div>
 
-                                        <!-- Métricas Clave Reales para Cobertura (100% sin compra sugerida) -->
-                                        <div v-else class="flex flex-wrap items-center gap-3 text-[10px] font-mono">
-                                          <div class="flex items-center gap-1.5">
-                                            <span class="text-[#86868B] font-sans">Cobertura:</span>
-                                            <span
-                                              v-if="cli.tiene_logro"
-                                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold font-sans text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-200"
-                                            >
-                                              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                              </svg>
-                                              <span>CUBIERTO (COMPRÓ)</span>
-                                            </span>
-                                            <span
-                                              v-else-if="(cli.monto_bs || 0) > 0"
-                                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-bold font-sans text-[10px] bg-amber-100 text-amber-800 border border-amber-200"
-                                            >
-                                              <span>BAJO UMBRAL (No computa cobertura: exige {{ cli.umbral_operador || reglaCoberturaRuta?.operador || '>=' }} Bs {{ cli.umbral_minimo ?? reglaCoberturaRuta?.min ?? 0 }})</span>
-                                            </span>
-                                            <span
-                                              v-else
-                                              class="px-2 py-0.5 rounded font-medium font-sans text-[10px] bg-black/[0.04] text-[#86868B]"
-                                            >
-                                              SIN COMPRA (PENDIENTE)
-                                            </span>
-                                          </div>
-                                          <div>
-                                            <span class="text-[#86868B] font-sans">Comprado MTD: </span>
-                                            <strong :class="totalClienteMtdBs(cli.cliente_id) > 0 ? 'text-emerald-700 font-bold' : 'text-[#86868B]'">
-                                              Bs {{ formatNum(totalClienteMtdBs(cli.cliente_id), 2) }}
-                                            </strong>
-                                          </div>
-                                          <div>
-                                            <span class="text-[#86868B] font-sans">Unidades: </span>
-                                            <strong :class="totalClienteMtdCant(cli.cliente_id) > 0 ? 'text-[#1D1D1F] font-bold' : 'text-[#86868B]'">
-                                              {{ totalClienteMtdCant(cli.cliente_id) }} u
-                                            </strong>
-                                          </div>
-                                          <div>
-                                            <span class="text-[#86868B] font-sans">SKUs: </span>
-                                            <strong class="text-[#1D1D1F] font-bold">
-                                              {{ productosHistorialFiltrados(cli.cliente_id).length }}
-                                            </strong>
-                                          </div>
-                                        </div>
-
-                                        <!-- Buscador interno de productos -->
+                                        <!-- Buscador interno de productos (Cobertura Core) -->
                                         <div class="relative">
                                           <input
                                             v-model="busquedaHistorialCliente"
@@ -1203,8 +1159,136 @@
                                         </div>
                                       </div>
 
+                                      <!-- Barra Compacta para Volumen General y Cobertura 100%: solo Switch Por Producto / Por Fecha + Buscador -->
+                                      <div
+                                        v-else
+                                        class="flex flex-wrap items-center justify-between gap-2"
+                                      >
+                                        <div class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px] font-sans">
+                                          <button
+                                            type="button"
+                                            @click="modoHistorialCliente = 'productos'"
+                                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                            :class="modoHistorialCliente === 'productos' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                                          >
+                                            Por Producto
+                                          </button>
+                                          <button
+                                            type="button"
+                                            @click="modoHistorialCliente = 'fechas'"
+                                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                            :class="modoHistorialCliente === 'fechas' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                                          >
+                                            Por Fecha
+                                          </button>
+                                        </div>
+
+                                        <div class="relative">
+                                          <input
+                                            v-model="busquedaHistorialCliente"
+                                            type="text"
+                                            :placeholder="modoHistorialCliente === 'fechas' ? 'Buscar fecha, factura o producto...' : 'Buscar producto o código...'"
+                                            class="apple-control-pill rounded-[8px] pl-6 pr-2.5 py-1 text-[10px] w-52 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-sans"
+                                          />
+                                          <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                          </svg>
+                                        </div>
+                                      </div>
+
+                                      <!-- TABLA POR FECHA DEL CLIENTE (Volumen General y Cobertura 100%) -->
+                                      <div
+                                        v-if="modoActivo !== 'cob_core' && modoHistorialCliente === 'fechas'"
+                                        class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]"
+                                      >
+                                        <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
+                                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
+                                            <tr>
+                                              <th class="py-2 px-3 text-left font-sans text-[#1D1D1F] font-bold">Fecha</th>
+                                              <th class="py-2 px-3 text-left font-sans text-[#1D1D1F] font-bold">Factura(s)</th>
+                                              <th class="py-2 px-3 text-right font-sans text-[#1D1D1F] font-bold">SKUs</th>
+                                              <th class="py-2 px-3 text-right font-sans text-[#1D1D1F] font-bold">Cantidad (u)</th>
+                                              <th class="py-2 px-3 text-right font-sans text-emerald-900 font-bold bg-emerald-50/40">Total Facturado (Bs)</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody class="divide-y divide-black/[0.03] bg-white">
+                                            <template v-for="fItem in fechasHistorialFiltradas(cli.cliente_id)" :key="fItem.fecha">
+                                              <tr
+                                                @click="toggleFechaClienteExpandida(fItem.fecha)"
+                                                class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                                :class="fechaClienteExpandida === fItem.fecha ? 'bg-blue-50/25' : ''"
+                                              >
+                                                <td class="py-2 px-3 font-bold text-[#1D1D1F]">
+                                                  <div class="flex items-center gap-1.5">
+                                                    <span
+                                                      class="w-4 h-4 inline-flex items-center justify-center rounded text-[#6E6E73] transition-transform duration-150"
+                                                      :class="fechaClienteExpandida === fItem.fecha ? 'rotate-90 text-[#0071E3]' : ''"
+                                                    >
+                                                      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                      </svg>
+                                                    </span>
+                                                    <span>{{ fItem.fecha }}</span>
+                                                  </div>
+                                                </td>
+                                                <td class="py-2 px-3 text-[#6E6E73]">{{ fItem.facturas || 'S/F' }}</td>
+                                                <td class="py-2 px-3 text-right text-[#6E6E73]">{{ (fItem.items || []).length }}</td>
+                                                <td class="py-2 px-3 text-right font-bold text-[#1D1D1F]">{{ fItem.total_cantidad || 0 }} u</td>
+                                                <td class="py-2 px-3 text-right font-bold text-emerald-700 bg-emerald-50/20">Bs {{ formatNum(fItem.total_bs, 2) }}</td>
+                                              </tr>
+                                              <tr v-if="fechaClienteExpandida === fItem.fecha" class="bg-[#F8F8FA]/60">
+                                                <td colspan="5" class="p-2.5 border-y border-black/[0.06]">
+                                                  <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden">
+                                                    <table class="w-full text-left text-[9.5px] font-mono">
+                                                      <thead class="bg-[#FAFAFA] text-[#86868B] uppercase text-[8.5px] border-b border-black/[0.04]">
+                                                        <tr>
+                                                          <th class="py-1.5 px-2.5 font-sans">Producto</th>
+                                                          <th class="py-1.5 px-2.5">Factura</th>
+                                                          <th class="py-1.5 px-2.5 text-right">Cant</th>
+                                                          <th class="py-1.5 px-2.5 text-right">Total Bs</th>
+                                                        </tr>
+                                                      </thead>
+                                                      <tbody class="divide-y divide-black/[0.02]">
+                                                        <tr v-for="(it, itIdx) in (fItem.items || [])" :key="itIdx" class="hover:bg-blue-50/20">
+                                                          <td class="py-1.5 px-2.5 font-sans">
+                                                            <span class="font-mono font-bold text-[#6E6E73] text-[9px] mr-1">[{{ it.codigo }}]</span>
+                                                            <span class="font-medium text-[#1D1D1F]">{{ it.producto }}</span>
+                                                          </td>
+                                                          <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ it.nro_factura || 'S/F' }}</td>
+                                                          <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ it.cantidad }} u</td>
+                                                          <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(it.monto_bs, 2) }}</td>
+                                                        </tr>
+                                                      </tbody>
+                                                    </table>
+                                                  </div>
+                                                </td>
+                                              </tr>
+                                            </template>
+                                          </tbody>
+                                          <tfoot v-if="fechasHistorialFiltradas(cli.cliente_id).length > 0" class="bg-[#F8F8FA] border-t-2 border-black/[0.08] text-[10px] font-mono font-bold">
+                                            <tr>
+                                              <td colspan="3" class="py-2 px-3 font-sans text-[#1D1D1F]">
+                                                TOTAL ({{ fechasHistorialFiltradas(cli.cliente_id).length }} fecha(s))
+                                              </td>
+                                              <td class="py-2 px-3 text-right text-[#1D1D1F]">
+                                                {{ totalClienteFechasCant(cli.cliente_id) }} u
+                                              </td>
+                                              <td class="py-2 px-3 text-right text-emerald-700 bg-emerald-50/30">
+                                                Bs {{ formatNum(totalClienteFechasBs(cli.cliente_id), 2) }}
+                                              </td>
+                                            </tr>
+                                          </tfoot>
+                                        </table>
+                                        <div v-if="fechasHistorialFiltradas(cli.cliente_id).length === 0" class="text-center py-6 text-[11px] text-[#86868B] font-sans">
+                                          El cliente no registra compras facturadas en el período seleccionado.
+                                        </div>
+                                      </div>
+
                                       <!-- TABLA PRINCIPAL DEL CLIENTE: DETALLE DE PRODUCTOS COMPRADOS -->
-                                      <div class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]">
+                                      <div
+                                        v-else
+                                        class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]"
+                                      >
                                         <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
                                           <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
                                             <!-- Headers Cobertura Core -->
@@ -2372,11 +2456,19 @@ function totalClienteMtdBs(clienteId) {
   return lista.reduce((sum, p) => sum + (Number(p.total_bs_mes_actual) || 0), 0)
 }
 const detalleClienteFechasMap = reactive({})
-const modoHistorialCliente = ref('fechas') // 'fechas' | 'productos'
+const modoHistorialCliente = ref('productos') // 'productos' | 'fechas'
+const fechaClienteExpandida = ref(null)
 const busquedaHistorialCliente = ref('')
 
+function toggleFechaClienteExpandida(fecha) {
+  fechaClienteExpandida.value = fechaClienteExpandida.value === fecha ? null : fecha
+}
+
 function fechasHistorialFiltradas(clienteId) {
-  const datos = detalleClienteFechasMap[clienteId]?.fechas || []
+  let datos = detalleClienteFechasMap[clienteId]?.fechas || []
+  if (modoActivo.value !== 'cob_core') {
+    datos = datos.filter(d => d.es_mes_actual)
+  }
   if (!busquedaHistorialCliente.value.trim()) {
     return datos
   }
@@ -2391,6 +2483,14 @@ function fechasHistorialFiltradas(clienteId) {
       (item.categoria || '').toLowerCase().includes(q)
     )
   })
+}
+
+function totalClienteFechasCant(clienteId) {
+  return fechasHistorialFiltradas(clienteId).reduce((sum, f) => sum + (Number(f.total_cantidad) || 0), 0)
+}
+
+function totalClienteFechasBs(clienteId) {
+  return fechasHistorialFiltradas(clienteId).reduce((sum, f) => sum + (Number(f.total_bs) || 0), 0)
 }
 
 const sortProdCol = ref('monto_sugerido')
@@ -2421,8 +2521,8 @@ function productosHistorialFiltrados(clienteId) {
       const frec = Number(p.meses_distintos_3m ?? p.frecuencia_compra) || 0
       return (cHist >= minCant && frec >= minFrec)
     })
-  } else if (esCobertura.value) {
-    // Cobertura 100%: solo productos efectivamente facturados en el período
+  } else {
+    // Volumen General y Cobertura 100%: solo productos efectivamente facturados en el período
     lista = lista.filter(p => (Number(p.total_cantidad_mes_actual) || 0) > 0 || (Number(p.total_bs_mes_actual) || 0) > 0)
   }
 
@@ -2478,6 +2578,13 @@ async function toggleClienteAccordion(cliente, ruta) {
 
   clienteExpandidoId.value = cliente.cliente_id
   busquedaHistorialCliente.value = ''
+  modoHistorialCliente.value = 'productos'
+  fechaClienteExpandida.value = null
+  productoExpandidoKey.value = null
+  if (modoActivo.value !== 'cob_core') {
+    sortProdCol.value = 'total_bs_mes_actual'
+    sortProdDir.value = 'desc'
+  }
 
   if (detalleClienteFechasMap[cliente.cliente_id]) {
     return
