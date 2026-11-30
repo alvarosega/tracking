@@ -990,7 +990,7 @@
 
                               <template v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
                                 <th
-                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/70"
+                                  class="py-1.5 px-2.5 text-right w-28 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/70"
                                   :class="sortClientesCol === 'total_sugerido' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('total_sugerido')"
                                   title="Ordenar por Total Sugerido a Comprar (Bs)"
@@ -1001,47 +1001,36 @@
                                   </div>
                                 </th>
                                 <th
-                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/40"
-                                  :class="sortClientesCol === 'cuota_objetivo' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('cuota_objetivo')"
-                                  title="Ordenar por Objetivo correspondiente al Cliente según su Peso (Bs)"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>Objetivo (Bs)</span>
-                                    <span v-if="sortClientesCol === 'cuota_objetivo'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
-                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-amber-50/50"
-                                  :class="sortClientesCol === 'brecha' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('brecha')"
-                                  title="Diferencia entre Objetivo y Sugerido a Comprar (Bs)"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>Brecha (Bs)</span>
-                                    <span v-if="sortClientesCol === 'brecha'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
                                   class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
                                   :class="sortClientesCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('monto_bs')"
-                                  title="Ordenar por Venta Mes Actual (MTD)"
+                                  title="Ordenar por Compra Repuesta Mes Actual (MTD)"
                                 >
                                   <div class="flex items-center justify-end gap-1">
-                                    <span>{{ nombreMesActualCorto }} (Bs)</span>
+                                    <span>MTD (Bs)</span>
                                     <span v-if="sortClientesCol === 'monto_bs'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
                                 </th>
                                 <th
-                                  class="py-1.5 px-2.5 text-center w-24 cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'tiene_logro' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('tiene_logro')"
-                                  title="Ordenar por Estado de Compra Mes Actual"
+                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                  :class="sortClientesCol === 'pct_avance_sugerido' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('pct_avance_sugerido')"
+                                  title="Avance parcial de la compra repuesta respecto al pedido sugerido del cliente"
                                 >
-                                  <div class="flex items-center justify-center gap-1">
-                                    <span>Estado</span>
-                                    <span v-if="sortClientesCol === 'tiene_logro'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  <div class="flex items-center justify-end gap-1">
+                                    <span>Avance</span>
+                                    <span v-if="sortClientesCol === 'pct_avance_sugerido'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  </div>
+                                </th>
+                                <th
+                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-emerald-50/40"
+                                  :class="sortClientesCol === 'pct_aporte_sugerido_ruta' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('pct_aporte_sugerido_ruta')"
+                                  title="Porcentaje que aporta la compra repuesta del cliente al total sugerido de la ruta"
+                                >
+                                  <div class="flex items-center justify-end gap-1">
+                                    <span>% Aporte Ruta</span>
+                                    <span v-if="sortClientesCol === 'pct_aporte_sugerido_ruta'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
                                 </th>
                               </template>
@@ -1223,44 +1212,40 @@
                                       Pendiente
                                     </span>
                                   </td>
-                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#6B21A8] bg-purple-50/20">
-                                    {{ cli.cuota_objetivo > 0 ? `Bs ${formatNum(cli.cuota_objetivo, 2)}` : '-' }}
-                                  </td>
-                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold bg-amber-50/20" :class="(cli.brecha || 0) > 0 ? 'text-amber-800' : 'text-emerald-700'">
-                                    <span v-if="(cli.total_sugerido || 0) > 0 && (cli.exceso || 0) > 0" class="text-emerald-700" title="Nivelado: cubre la cuota con exceso">
-                                      +Bs {{ formatNum(cli.exceso, 2) }}
-                                    </span>
-                                    <span v-else>
-                                      {{ cli.cuota_objetivo > 0 ? `Bs ${formatNum(cli.brecha !== undefined ? cli.brecha : (cli.cuota_objetivo - (cli.total_sugerido || 0)), 2)}` : '-' }}
-                                    </span>
-                                  </td>
                                   <td class="py-1.5 px-2.5 text-right font-mono font-medium" :class="cli.monto_bs > 0 ? 'text-emerald-700 font-bold' : 'text-[#86868B]'">
                                     {{ cli.monto_bs > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                   </td>
-                                  <td class="py-1.5 px-2.5 text-center">
+                                  <td class="py-1.5 px-2.5 text-right font-mono">
                                     <span
                                       v-if="cli.tiene_logro"
-                                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800"
+                                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-100 text-emerald-800"
                                       :title="`Completó todo su pedido sugerido (${cli.skus_cumplidos || 0}/${cli.skus_sugeridos || 0} productos)`"
                                     >
                                       <svg class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                       </svg>
-                                      <span>Compró</span>
+                                      <span>{{ formatPct(pctAvanceClienteSugerido(cli)) }}</span>
                                     </span>
                                     <span
                                       v-else-if="(cli.monto_bs || 0) > 0 || (cli.cantidad || 0) > 0"
-                                      class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800"
-                                      :title="`Compra parcial: ${cli.skus_cumplidos || 0}/${cli.skus_sugeridos || 0} productos del pedido sugerido completados`"
+                                      class="inline-block px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-amber-100 text-amber-800"
+                                      :title="`Avance parcial: ${cli.skus_cumplidos || 0}/${cli.skus_sugeridos || 0} productos sugeridos completos`"
                                     >
-                                      Parcial
+                                      {{ formatPct(pctAvanceClienteSugerido(cli)) }}
                                     </span>
                                     <span
                                       v-else
-                                      class="inline-block px-1.5 py-0.5 rounded text-[9px] font-medium bg-black/[0.04] text-[#86868B]"
+                                      class="text-[#86868B]"
                                     >
-                                      Sin compra
+                                      -
                                     </span>
+                                  </td>
+                                  <td
+                                    class="py-1.5 px-2.5 text-right font-mono bg-emerald-50/20"
+                                    :class="(cli.monto_bs || 0) > 0 ? 'font-bold text-emerald-700' : 'text-[#86868B]'"
+                                    :title="`Aporte de este cliente al total sugerido de la ruta`"
+                                  >
+                                    {{ (cli.monto_bs || 0) > 0 ? `${formatNum(pctAporteSugeridoRuta(cli), 2)}%` : '-' }}
                                   </td>
                                 </template>
                                 <template v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'">
@@ -1308,7 +1293,7 @@
                               </tr>
                               <!-- Detalle acordeón de productos, sugeridos y compras del cliente -->
                               <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-blue-50/20">
-                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 10) : (esCobertura ? 8 : 7)" class="p-3 border-y border-black/[0.05]">
+                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 9) : (esCobertura ? 8 : 7)" class="p-3 border-y border-black/[0.05]">
                                   <div class="apple-glass-card rounded-[12px] p-3 space-y-3 bg-white/95 border border-black/[0.06] shadow-sm">
                                     <!-- Indicador de carga -->
                                     <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="py-6 text-center text-[11px] text-[#86868B] flex items-center justify-center gap-2 font-sans font-medium">
@@ -1835,17 +1820,14 @@
                               <td class="py-1.5 px-2.5 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
                                 Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}
                               </td>
-                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#6B21A8] bg-purple-50/30">
-                                Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}
-                              </td>
-                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-amber-800 bg-amber-50/30">
-                                Bs {{ formatNum(Math.max(0, (totales3mRuta.objetivo_mes || totalObjetivoClientes) - (totales3mRuta.total_sugerido || totalSugeridoCartera)), 2) }}
-                              </td>
                               <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
                               </td>
-                              <td class="py-1.5 px-2.5 text-center text-[10px] text-emerald-800 font-sans">
-                                {{ clientesCubiertos.length }} comp.
+                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800">
+                                {{ formatPct(pctAvanceTotalRutaSugerido) }}
+                              </td>
+                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-800 bg-emerald-50/40">
+                                {{ formatNum(pctAvanceTotalRutaSugerido, 2) }}%
                               </td>
                             </tr>
                           </tfoot>
@@ -3750,10 +3732,40 @@ const clientesRutaFiltrados = computed(() => {
       const bB = b.brecha !== undefined ? Number(b.brecha) : (Number(b.cuota_objetivo || 0) - Number(b.total_sugerido || 0))
       return dir * (bA - bB)
     }
+    if (col === 'pct_avance_sugerido') {
+      return dir * (pctAvanceClienteSugerido(a) - pctAvanceClienteSugerido(b))
+    }
+    if (col === 'pct_aporte_sugerido_ruta') {
+      return dir * (pctAporteSugeridoRuta(a) - pctAporteSugeridoRuta(b))
+    }
     return 0
   })
 
   return copia
+})
+
+function pctAvanceClienteSugerido(cli) {
+  if (cli?.pct_avance_sugerido !== undefined && cli?.pct_avance_sugerido !== null) {
+    return Number(cli.pct_avance_sugerido) || 0
+  }
+  const sug = Number(cli?.total_sugerido) || 0
+  const mtd = Number(cli?.monto_bs) || 0
+  return sug > 0 ? Math.round((mtd / sug) * 1000) / 10 : 0
+}
+
+function pctAporteSugeridoRuta(cli) {
+  if (cli?.pct_aporte_sugerido_ruta !== undefined && cli?.pct_aporte_sugerido_ruta !== null) {
+    return Number(cli.pct_aporte_sugerido_ruta) || 0
+  }
+  const totSug = Number(totales3mRuta.value?.total_sugerido || totalSugeridoCartera.value) || 0
+  const mtd = Number(cli?.monto_bs) || 0
+  return totSug > 0 ? Math.round((mtd / totSug) * 10000) / 100 : 0
+}
+
+const pctAvanceTotalRutaSugerido = computed(() => {
+  const totSug = Number(totales3mRuta.value?.total_sugerido || totalSugeridoCartera.value) || 0
+  const totMtd = Number(totalVentaCartera.value) || 0
+  return totSug > 0 ? Math.round((totMtd / totSug) * 10000) / 100 : 0
 })
 
 const modalInfoKpiVisible = ref(false)

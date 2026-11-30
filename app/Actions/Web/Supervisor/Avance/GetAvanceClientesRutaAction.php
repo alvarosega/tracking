@@ -1026,8 +1026,15 @@ class GetAvanceClientesRutaAction
         }
 
         $totalVentaRuta = array_sum(array_column($clientesLista, 'monto_bs'));
+        $totalSugeridoRuta = round(array_sum($sugeridoClienteMap ?? []), 2);
         foreach ($clientesLista as &$cItem) {
             $cItem['pct_ruta'] = ($totalVentaRuta > 0) ? round(($cItem['monto_bs'] / $totalVentaRuta) * 100, 1) : 0.0;
+            $cItem['pct_avance_sugerido'] = ($cItem['total_sugerido'] > 0)
+                ? round(($cItem['monto_bs'] / $cItem['total_sugerido']) * 100, 1)
+                : 0.0;
+            $cItem['pct_aporte_sugerido_ruta'] = ($totalSugeridoRuta > 0)
+                ? round(($cItem['monto_bs'] / $totalSugeridoRuta) * 100, 2)
+                : 0.0;
         }
         unset($cItem);
 
@@ -1087,8 +1094,6 @@ class GetAvanceClientesRutaAction
                 'clientes' => $clientesDia,
             ];
         }
-
-        $totalSugeridoRuta = round(array_sum($sugeridoClienteMap), 2);
 
         $rutasFacturadasLista = array_keys($rutasFacturadasSet);
         sort($rutasFacturadasLista);
