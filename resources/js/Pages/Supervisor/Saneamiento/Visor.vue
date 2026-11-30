@@ -7666,6 +7666,7 @@ function renderizarEnMapa(mantenerVista = false) {
       else if (cambioDia) etiquetaCambio = 'CAMBIO DE DÍA';
 
       const esInactivo = (c.estado || '').toLowerCase() !== 'activo' && Boolean(c.estado);
+      const esMultipleAsignacion = Boolean(c.es_multidia || c.es_multiruta);
       let markerColor, markerBorder, markerWeight, markerDashArray, markerRadius;
 
       // Color único por pin tanto en Visualización como en Ajuste RTM (solo Ruta, Día o Canal según selector Color)
