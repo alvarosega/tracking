@@ -1276,6 +1276,12 @@ class GetAvanceCumplimientoDataAction
                 'campo_meta' => 'Histórico 3 Meses Cerrados',
                 'objetivo_comercial' => 'Análisis de recurrencia y cobertura histórica en base al comportamiento de los últimos 3 meses cerrados.',
                 'criterio_productos' => 'Historial de compras en fact_ventas de los clientes de la ruta en los 3 meses cerrados previos y su peso relativo.',
+                'parametros_predefinidos' => [
+                    ['etiqueta' => 'Cantidad mínima', 'valor' => '≥ 4 unidades acumuladas en la ventana histórica'],
+                    ['etiqueta' => 'Ventana histórica', 'valor' => '3 meses cerrados (L2M, L1M, LM)'],
+                    ['etiqueta' => 'Frecuencia mínima', 'valor' => '≥ 1 mes distinto con compras'],
+                    ['etiqueta' => 'Canal por defecto', 'valor' => 'TDB'],
+                ],
             ],
             [
                 'id' => 'pizarra_unilever',

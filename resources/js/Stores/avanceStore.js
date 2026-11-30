@@ -273,14 +273,11 @@ function inicializarDesdeStorage(props = {}) {
     if (guardado.vistaCumplimiento) vistaCumplimiento.value = guardado.vistaCumplimiento
     if (guardado.kpiActivo) kpiActivo.value = guardado.kpiActivo
     if (guardado.modoTemporalCumplimiento) modoTemporalCumplimiento.value = guardado.modoTemporalCumplimiento
-    if (guardado.omitirUnitarios3m !== undefined) omitirUnitarios3m.value = Boolean(guardado.omitirUnitarios3m)
-    if (guardado.mesesHistorico !== undefined) mesesHistorico.value = Math.max(1, Math.min(8, Number(guardado.mesesHistorico)))
-    if (guardado.frecuenciaMinima !== undefined) frecuenciaMinima.value = Math.max(1, Number(guardado.frecuenciaMinima) || 1)
-    if (guardado.cantidadMinima !== undefined) {
-      cantidadMinima.value = Math.max(1, Number(guardado.cantidadMinima) || 1)
-    } else if (guardado.omitirUnitarios3m) {
-      cantidadMinima.value = 2
-    }
+    // Parámetros predefinidos de Cobertura Core (fijos)
+    omitirUnitarios3m.value = false
+    mesesHistorico.value = 3
+    frecuenciaMinima.value = 1
+    cantidadMinima.value = 4
 
     if (Array.isArray(guardado.canalesSeleccionados)) {
       canalesSeleccionados.value = guardado.canalesSeleccionados

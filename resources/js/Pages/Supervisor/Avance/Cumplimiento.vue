@@ -278,87 +278,6 @@
         v-else-if="modoActivo !== 'resumen' && modoActivo !== 'pizarra_unilever' && itemsMonograficoFiltrados.length > 0"
         class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
-        <div
-          v-if="modoActivo === 'cob_core'"
-          class="shrink-0 px-4 py-2 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex items-center gap-2 flex-wrap"
-        >
-          <!-- Selector para elegir la cantidad mínima acumulada en el histórico -->
-          <div
-            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-purple-50/80 border border-purple-200 text-purple-900 font-sans shadow-2xs select-none"
-            title="Cantidad mínima de compra: exigir un mínimo de unidades acumuladas en la ventana histórica para incluir el producto en el sugerido"
-          >
-            <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-            <span class="text-[11px] font-bold">Cant. Mínima:</span>
-            <select
-              v-model.number="store.cantidadMinima"
-              @change="onCambioCantidadMinima"
-              class="text-[11px] font-bold text-purple-900 bg-white rounded-[6px] border border-purple-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500"
-            >
-              <option :value="1">≥ 1 unidad</option>
-              <option :value="2">≥ 2 unidades</option>
-              <option :value="3">≥ 3 unidades</option>
-              <option :value="4">≥ 4 unidades</option>
-              <option :value="5">≥ 5 unidades</option>
-              <option :value="6">≥ 6 unidades</option>
-              <option :value="10">≥ 10 unidades</option>
-              <option :value="12">≥ 12 unidades</option>
-              <option :value="24">≥ 24 unidades</option>
-            </select>
-          </div>
-
-          <!-- Selector para elegir los meses a evaluar (hasta 8 meses atrás) -->
-          <div
-            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-blue-50/80 border border-blue-200 text-blue-900 font-sans shadow-2xs select-none"
-            title="Seleccionar la cantidad de meses cerrados a evaluar en el histórico (hasta 8 meses atrás)"
-          >
-            <svg class="w-3.5 h-3.5 text-[#0071E3] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span class="text-[11px] font-bold">Ventana:</span>
-            <select
-              v-model.number="store.mesesHistorico"
-              @change="onCambioMesesHistorico"
-              class="text-[11px] font-bold text-[#0071E3] bg-white rounded-[6px] border border-blue-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
-            >
-              <option :value="1">1 mes (LM)</option>
-              <option :value="2">2 meses (L1M, LM)</option>
-              <option :value="3">3 meses (L2M, L1M, LM)</option>
-              <option :value="4">4 meses (L3M a LM)</option>
-              <option :value="5">5 meses (L4M a LM)</option>
-              <option :value="6">6 meses (L5M a LM)</option>
-              <option :value="7">7 meses (L6M a LM)</option>
-              <option :value="8">8 meses (L7M a LM)</option>
-            </select>
-          </div>
-
-          <!-- Selector para elegir la frecuencia temporal mínima de compra en el histórico -->
-          <div
-            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-amber-50/80 border border-amber-200 text-amber-900 font-sans shadow-2xs select-none"
-            title="Frecuencia temporal: exigir un número mínimo de meses distintos con compras en la ventana histórica para calificar como hábito"
-          >
-            <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span class="text-[11px] font-bold">Frecuencia:</span>
-            <select
-              v-model.number="store.frecuenciaMinima"
-              @change="onCambioFrecuenciaMinima"
-              class="text-[11px] font-bold text-amber-900 bg-white rounded-[6px] border border-amber-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-500"
-            >
-              <option :value="1">≥ 1 mes</option>
-              <option :value="2">≥ 2 meses</option>
-              <option :value="3">≥ 3 meses</option>
-              <option :value="4">≥ 4 meses</option>
-              <option :value="5">≥ 5 meses</option>
-              <option :value="6">≥ 6 meses</option>
-              <option :value="7">≥ 7 meses</option>
-              <option :value="8">≥ 8 meses</option>
-            </select>
-          </div>
-        </div>
-
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table class="w-full text-left border-separate border-spacing-0 text-[11px]">
             <thead class="text-[#1D1D1F] font-bold text-[10px] uppercase tracking-tight">
@@ -2244,6 +2163,22 @@
               <span class="font-bold text-[#86868B] uppercase text-[9px] block">Origen de Meta:</span>
               <span class="font-mono text-[#0071E3] font-bold">{{ kpiInfoActivo?.campo_meta || 'fact_metas / pan_ruteo' }}</span>
             </div>
+            <div
+              v-if="kpiInfoActivo?.id === 'cob_core' || kpiInfoActivo?.clave === 'cob_core'"
+              class="pt-2 border-t border-black/[0.06] space-y-1.5"
+            >
+              <span class="font-bold text-[#86868B] uppercase text-[9px] block">Parámetros Predefinidos:</span>
+              <div class="grid grid-cols-1 gap-1.5 bg-slate-50/90 border border-black/[0.06] rounded-[10px] p-2.5">
+                <div
+                  v-for="param in parametrosPredefinidosCobCore"
+                  :key="param.etiqueta"
+                  class="flex items-center justify-between gap-2 text-[11px]"
+                >
+                  <span class="text-[#6E6E73] font-medium">{{ param.etiqueta }}:</span>
+                  <span class="font-mono font-bold text-[#1D1D1F] text-right">{{ param.valor }}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -2259,7 +2194,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
 import AvanceFiltrosBar from './AvanceFiltrosBar.vue'
@@ -3073,13 +3008,69 @@ const totalesKpi = computed(() => {
   return store.datosCumplimiento?.totales || {}
 })
 
+const COB_CORE_CANALES_BACKUP_KEY = 'avance_canales_antes_cob_core'
+
+const parametrosPredefinidosCobCore = computed(() => {
+  if (Array.isArray(kpiInfoActivo.value?.parametros_predefinidos) && kpiInfoActivo.value.parametros_predefinidos.length > 0) {
+    return kpiInfoActivo.value.parametros_predefinidos
+  }
+  return [
+    { etiqueta: 'Cantidad mínima', valor: `≥ ${Number(store.cantidadMinima) || 4} unidades acumuladas en la ventana histórica` },
+    { etiqueta: 'Ventana histórica', valor: `${Number(store.mesesHistorico) || 3} meses cerrados (L2M, L1M, LM)` },
+    { etiqueta: 'Frecuencia mínima', valor: `≥ ${Number(store.frecuenciaMinima) || 1} mes distinto con compras` },
+    { etiqueta: 'Canal por defecto', valor: 'TDB' },
+  ]
+})
+
+function obtenerCanalTdb() {
+  const disponibles = store.canalesDisponibles || []
+  const encontrado = disponibles.find(c => String(c || '').trim().toUpperCase() === 'TDB')
+  return encontrado || 'TDB'
+}
+
+function aplicarCanalTdbParaCobCore() {
+  try {
+    if (typeof window !== 'undefined' && !sessionStorage.getItem(COB_CORE_CANALES_BACKUP_KEY)) {
+      const backup = {
+        canalesSeleccionados: Array.isArray(store.canalesSeleccionados) ? [...store.canalesSeleccionados] : [],
+        rutasSeleccionadas: Array.isArray(store.rutasSeleccionadas) ? [...store.rutasSeleccionadas] : [],
+      }
+      sessionStorage.setItem(COB_CORE_CANALES_BACKUP_KEY, JSON.stringify(backup))
+    }
+  } catch (e) {}
+
+  store.canalesSeleccionados = [obtenerCanalTdb()]
+  store.rutasSeleccionadas = []
+  store.aplicarFiltros()
+}
+
+function restaurarCanalesAntesDeCobCore() {
+  try {
+    if (typeof window === 'undefined') return
+    const raw = sessionStorage.getItem(COB_CORE_CANALES_BACKUP_KEY)
+    if (!raw) return
+    sessionStorage.removeItem(COB_CORE_CANALES_BACKUP_KEY)
+    const backup = JSON.parse(raw)
+    store.canalesSeleccionados = Array.isArray(backup.canalesSeleccionados) ? backup.canalesSeleccionados : []
+    store.rutasSeleccionadas = Array.isArray(backup.rutasSeleccionadas) ? backup.rutasSeleccionadas : []
+    store.aplicarFiltros()
+  } catch (e) {}
+}
+
 function cambiarModo(modo) {
   if (modoActivo.value === modo) return
+  const modoAnterior = modoActivo.value
   modoActivo.value = modo
   sessionStorage.setItem('avance_cumplimiento_submodo', modo)
   rutaExpandida.value = null
   diaSeleccionadoInline.value = null
   clienteExpandidoId.value = null
+
+  if (modo === 'cob_core') {
+    aplicarCanalTdbParaCobCore()
+  } else if (modoAnterior === 'cob_core') {
+    restaurarCanalesAntesDeCobCore()
+  }
 
   if (modo !== 'resumen') {
     if (modo === 'pizarra_unilever') {
@@ -3121,64 +3112,6 @@ function labelMesHistorico(idx, total) {
   const k = total - 1 - idx
   if (k === 0) return 'LM'
   return `L${k}M`
-}
-
-async function onCambioMesesHistorico() {
-  store.guardarEstado()
-  const cliId = clienteExpandidoId.value
-  const rExp = rutaExpandida.value
-  Object.keys(detalleClienteFechasMap).forEach(k => delete detalleClienteFechasMap[k])
-  await ejecutarConsulta()
-  if (rExp) {
-    rutaExpandida.value = null
-    await toggleDetalleRuta(rExp)
-    if (cliId) {
-      const cliObj = carteraClientes.value.find(c => c.cliente_id === cliId)
-      if (cliObj) {
-        await toggleClienteAccordion(cliObj, rExp)
-      }
-    }
-  }
-}
-
-async function onCambioCantidadMinima() {
-  store.guardarEstado()
-  const cliId = clienteExpandidoId.value
-  const rExp = rutaExpandida.value
-  Object.keys(detalleClienteFechasMap).forEach(k => delete detalleClienteFechasMap[k])
-  await ejecutarConsulta()
-  if (rExp) {
-    rutaExpandida.value = null
-    await toggleDetalleRuta(rExp)
-    if (cliId) {
-      const cliObj = carteraClientes.value.find(c => c.cliente_id === cliId)
-      if (cliObj) {
-        await toggleClienteAccordion(cliObj, rExp)
-      }
-    }
-  }
-}
-
-async function onToggleOmitirUnitarios() {
-  return onCambioCantidadMinima()
-}
-
-async function onCambioFrecuenciaMinima() {
-  store.guardarEstado()
-  const cliId = clienteExpandidoId.value
-  const rExp = rutaExpandida.value
-  Object.keys(detalleClienteFechasMap).forEach(k => delete detalleClienteFechasMap[k])
-  await ejecutarConsulta()
-  if (rExp) {
-    rutaExpandida.value = null
-    await toggleDetalleRuta(rExp)
-    if (cliId) {
-      const cliObj = carteraClientes.value.find(c => c.cliente_id === cliId)
-      if (cliObj) {
-        await toggleClienteAccordion(cliObj, rExp)
-      }
-    }
-  }
 }
 
 async function cargarDesgloseClientes(paramsExtra = {}) {
@@ -3393,6 +3326,9 @@ function colorScore(score) {
 
 onMounted(async () => {
   store.inicializarDesdeStorage(props)
+  if (modoActivo.value === 'cob_core') {
+    aplicarCanalTdbParaCobCore()
+  }
   if (esCobertura.value) {
     modoDetalleRuta.value = 'clientes'
   }
@@ -3403,6 +3339,12 @@ onMounted(async () => {
     store.kpiActivo = modoActivo.value
   }
   await store.cargarCumplimiento()
+})
+
+onBeforeUnmount(() => {
+  if (modoActivo.value === 'cob_core') {
+    restaurarCanalesAntesDeCobCore()
+  }
 })
 </script>
 
