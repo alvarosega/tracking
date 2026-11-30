@@ -85,11 +85,13 @@
 
             <button
               type="button"
-              @click="cargarDatos"
+              @click="cargarDatos(false)"
               :disabled="cargando"
-              class="h-8 w-8 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-50"
-              title="Consultar"
+              class="relative h-8 w-8 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-50"
+              :class="hayFiltrosPendientes ? 'ring-2 ring-sky-400/80' : ''"
+              :title="hayFiltrosPendientes ? 'Hay cambios en los filtros: clic para Consultar' : 'Consultar'"
             >
+              <span v-if="hayFiltrosPendientes && !cargando" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-white"></span>
               <span v-if="cargando" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -172,11 +174,13 @@
             <!-- BOTÓN CONSULTAR (Desktop) -->
             <button
               type="button"
-              @click="cargarDatos"
+              @click="cargarDatos(false)"
               :disabled="cargando"
-              class="h-8 px-4 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 select-none shrink-0"
-              title="Consultar puntos y fronteras de rutas seleccionadas"
+              class="relative h-8 px-4 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 select-none shrink-0"
+              :class="hayFiltrosPendientes ? 'ring-2 ring-sky-400/80' : ''"
+              :title="hayFiltrosPendientes ? 'Hay cambios pendientes en los filtros. Haz clic en Consultar para aplicarlos.' : 'Consultar puntos y fronteras de rutas seleccionadas'"
             >
+              <span v-if="hayFiltrosPendientes && !cargando" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
               <svg v-if="!cargando" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
               </svg>
@@ -464,10 +468,10 @@
           <div class="pt-2 mt-1.5 border-t border-slate-100 flex justify-end">
             <button
               type="button"
-              @click="menuAbierto = null; cargarDatos();"
-              class="w-full py-1 bg-sky-600 hover:bg-sky-500 text-white rounded text-[11px] font-bold cursor-pointer transition-colors shadow-2xs"
+              @click="menuAbierto = null"
+              class="w-full py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-[11px] font-bold cursor-pointer transition-colors shadow-2xs"
             >
-              Consultar
+              Listo
             </button>
           </div>
         </div>
@@ -482,8 +486,8 @@
           <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-100 shrink-0">
             <span class="font-bold text-[11px] text-slate-700 uppercase tracking-tight">Días de Visita</span>
             <div class="flex items-center gap-2">
-              <button type="button" @click="filtroDias = diasSemana.map(d => d.key); renderizarEnMapa(true)" class="text-[11px] text-sky-600 font-semibold hover:underline cursor-pointer">Todos</button>
-              <button type="button" @click="filtroDias = []; renderizarEnMapa(true)" class="text-[11px] text-slate-500 font-medium hover:underline cursor-pointer">Limpiar</button>
+              <button type="button" @click="filtroDias = diasSemana.map(d => d.key)" class="text-[11px] text-sky-600 font-semibold hover:underline cursor-pointer">Todos</button>
+              <button type="button" @click="filtroDias = []" class="text-[11px] text-slate-500 font-medium hover:underline cursor-pointer">Limpiar</button>
             </div>
           </div>
           <div class="overflow-y-auto space-y-1 py-0.5 custom-scroll flex-1">
@@ -497,7 +501,6 @@
                   type="checkbox"
                   :value="d.key"
                   v-model="filtroDias"
-                  @change="renderizarEnMapa(true)"
                   class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer"
                 />
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: d.color }"></span>
@@ -552,7 +555,6 @@
                   type="checkbox"
                   :value="r.ruta"
                   v-model="filtroRutas"
-                  @change="renderizarEnMapa(true)"
                   class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer"
                 />
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-slate-300" :style="{ backgroundColor: r.color }"></span>
@@ -604,7 +606,6 @@
                   type="checkbox"
                   :value="r.ruta"
                   v-model="filtroFronterasRutas"
-                  @change="renderizarEnMapa(true)"
                   class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer"
                 />
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-slate-300" :style="{ backgroundColor: r.color }"></span>
@@ -656,7 +657,6 @@
                   type="checkbox"
                   :value="r.ruta"
                   v-model="filtroFronterasDias"
-                  @change="renderizarEnMapa(true)"
                   class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer"
                 />
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-slate-300" :style="{ backgroundColor: r.color }"></span>
@@ -797,7 +797,6 @@
                   type="checkbox"
                   :value="cl.key"
                   v-model="filtroClusters"
-                  @change="renderizarEnMapa(true)"
                   class="rounded border-slate-300 text-purple-700 focus:ring-0 cursor-pointer"
                 />
                 <span class="font-mono font-semibold text-slate-800 truncate">{{ cl.label }}</span>
@@ -921,7 +920,7 @@
                   </label>
                   <div class="flex items-center gap-2">
                     <button type="button" @click="seleccionarTodasRutasPuntos" class="text-[11px] text-sky-600 font-semibold hover:underline cursor-pointer">Todas</button>
-                    <button type="button" @click="filtroRutas = []; renderizarEnMapa(true)" class="text-[11px] text-slate-500 font-medium hover:underline cursor-pointer">Ninguna</button>
+                    <button type="button" @click="filtroRutas = []" class="text-[11px] text-slate-500 font-medium hover:underline cursor-pointer">Ninguna</button>
                   </div>
                 </div>
                 <input
@@ -945,7 +944,6 @@
                         type="checkbox"
                         :value="r.ruta"
                         v-model="filtroRutas"
-                        @change="renderizarEnMapa(true)"
                         class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer"
                       />
                       <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-slate-300" :style="{ backgroundColor: getRutaColor(r.ruta) }"></span>
@@ -1036,7 +1034,6 @@
                           type="checkbox"
                           :value="r.ruta"
                           v-model="filtroFronterasRutas"
-                          @change="renderizarEnMapa(true)"
                           class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer"
                         />
                         <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: r.color }"></span>
@@ -3852,12 +3849,58 @@ const formReasignacionMasiva = ref({
 });
 const guardandoReasignacionMasiva = ref(false);
 
-// Estados de Filtros Reactivos (NO autoejecutan consulta)
+// Estados de Filtros en Borrador (NO son reactivos: solo se aplican al presionar Consultar)
 const filtroCanales = ref(props.canales?.includes('TDB') ? ['TDB'] : (props.canales?.[0] ? [props.canales[0]] : []));
 const filtroRutas = ref([]);
 const filtroDias = ref([]);
 const filtroClusters = ref([]);
 const SIN_CLUSTER_KEY = '__SIN_CLUSTER__';
+
+// Filtros granulares por ruta para polígonos de fronteras GIS (borrador)
+const filtroFronterasRutas = ref([]);
+const filtroFronterasDias = ref([]);
+const filtroSoloMultidia = ref(false);
+const filtroEstadoCliente = ref('activos'); // 'activos' | 'inactivos' | 'todos'
+
+// Snapshot oficial de filtros aplicados (solo se actualiza al consultar o al cambiar de pestaña/modo)
+const filtrosAplicados = ref({
+  canales: [...filtroCanales.value],
+  rutas: [],
+  fronterasRutas: [],
+  fronterasDias: [],
+  dias: [],
+  soloMultidia: false,
+  estadoCliente: filtroEstadoCliente.value,
+  clusters: [],
+});
+
+function aplicarSnapshotFiltros() {
+  filtrosAplicados.value = {
+    canales: [...filtroCanales.value],
+    rutas: [...filtroRutas.value],
+    fronterasRutas: [...filtroFronterasRutas.value],
+    fronterasDias: [...filtroFronterasDias.value],
+    dias: [...filtroDias.value],
+    soloMultidia: Boolean(filtroSoloMultidia.value),
+    estadoCliente: filtroEstadoCliente.value,
+    clusters: [...filtroClusters.value],
+  };
+}
+
+const hayFiltrosPendientes = computed(() => {
+  const normList = (arr) => [...(arr || [])].map(v => String(v || '').trim().toUpperCase()).sort().join('|');
+  const ap = filtrosAplicados.value;
+  return (
+    normList(filtroCanales.value) !== normList(ap.canales) ||
+    normList(filtroRutas.value) !== normList(ap.rutas) ||
+    normList(filtroFronterasRutas.value) !== normList(ap.fronterasRutas) ||
+    normList(filtroFronterasDias.value) !== normList(ap.fronterasDias) ||
+    normList(filtroDias.value) !== normList(ap.dias) ||
+    Boolean(filtroSoloMultidia.value) !== Boolean(ap.soloMultidia) ||
+    filtroEstadoCliente.value !== ap.estadoCliente ||
+    normList(filtroClusters.value) !== normList(ap.clusters)
+  );
+});
 
 function getClusterClaveCliente(c) {
   const val = String(c?.cluster_t || '').trim();
@@ -3865,21 +3908,21 @@ function getClusterClaveCliente(c) {
 }
 
 function cumpleFiltroCluster(c) {
-  if (filtroClusters.value.length === 0) return true;
-  return filtroClusters.value.includes(getClusterClaveCliente(c));
+  const activos = filtrosAplicados.value.clusters || [];
+  if (activos.length === 0) return true;
+  return activos.includes(getClusterClaveCliente(c));
 }
 
 const clustersDisponibles = computed(() => {
   const mapCounts = new Map();
-  const setRutasPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
-  if (setRutasPermitidas.size === 0) return [];
-  const setDiasPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
-    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
-    : null;
+  const baseClientes = clientes.value || [];
+  const setRutasBorrador = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  const filtradosPorRuta = setRutasBorrador.size > 0
+    ? baseClientes.filter(c => setRutasBorrador.has(normalizarRutaClave(c.ruta)))
+    : [];
+  const origen = filtradosPorRuta.length > 0 ? filtradosPorRuta : baseClientes;
 
-  (clientes.value || []).forEach(c => {
-    if (!setRutasPermitidas.has(normalizarRutaClave(c.ruta))) return;
-    if (setDiasPermitidos && !setDiasPermitidos.has(normalizarDiaClave(c.dia_norm))) return;
+  origen.forEach(c => {
     const key = getClusterClaveCliente(c);
     if (!mapCounts.has(key)) {
       mapCounts.set(key, {
@@ -3908,12 +3951,10 @@ const labelClusters = computed(() => {
 
 function seleccionarTodosClusters() {
   filtroClusters.value = clustersDisponibles.value.map(c => c.key);
-  renderizarEnMapa(true);
 }
 
 function limpiarClusters() {
   filtroClusters.value = [];
-  renderizarEnMapa(true);
 }
 
 function toggleClusterMovil(key) {
@@ -3922,38 +3963,27 @@ function toggleClusterMovil(key) {
   } else {
     filtroClusters.value.push(key);
   }
-  renderizarEnMapa(true);
 }
 const verFronteraRutas = ref(true);
 const verFronteraDias = ref(true);
 
-// Filtro especial para clientes multidía (más de un día de visita asignado en el padrón)
-const filtroSoloMultidia = ref(false);
+// Pestaña visual de la lista lateral (reactiva)
 const filtroSubListaLateral = ref('todos'); // 'todos' | 'multidia' | 'cambios'
 
 function onMultidiaCheckboxChange() {
-  filtroSubListaLateral.value = filtroSoloMultidia.value ? 'multidia' : 'todos';
-  renderizarEnMapa(true);
+  // Solo modifica el borrador; se aplica al presionar Consultar
 }
 
 function toggleFiltroMultidia() {
   filtroSoloMultidia.value = !filtroSoloMultidia.value;
-  filtroSubListaLateral.value = filtroSoloMultidia.value ? 'multidia' : 'todos';
-  renderizarEnMapa(true);
 }
 
 function setSubListaLateral(tab) {
   filtroSubListaLateral.value = tab;
-  filtroSoloMultidia.value = (tab === 'multidia');
-  renderizarEnMapa(true);
 }
 
-// Filtros granulares por ruta para polígonos de fronteras GIS
-const filtroFronterasRutas = ref([]);
-const filtroFronterasDias = ref([]);
 const busquedaFronteraRuta = ref('');
 const busquedaFronteraDia = ref('');
-const filtroEstadoCliente = ref('activos'); // 'activos' | 'inactivos' | 'todos'
 const soloActivos = computed({
   get: () => filtroEstadoCliente.value === 'activos',
   set: (val) => {
@@ -3964,7 +3994,6 @@ const soloActivos = computed({
 function setFiltroEstadoCliente(nuevoEstado) {
   if (filtroEstadoCliente.value === nuevoEstado) return;
   filtroEstadoCliente.value = nuevoEstado;
-  cargarDatos();
 }
 const cargando = ref(false);
 const vistaMovil = ref('mapa');
@@ -4205,12 +4234,10 @@ const rutasFiltradasEnDropdownPuntos = computed(() => {
 
 function seleccionarTodasRutasPuntos() {
   filtroRutas.value = rutasDisponiblesParaFronteras.value.map(r => r.ruta);
-  renderizarEnMapa(true);
 }
 
 function limpiarRutasPuntos() {
   filtroRutas.value = [];
-  renderizarEnMapa(true);
 }
 
 // Rutas con polígonos detectados
@@ -4264,22 +4291,18 @@ const labelFronterasDias = computed(() => {
 
 function seleccionarTodasFronterasRutas() {
   filtroFronterasRutas.value = rutasDisponiblesParaFronteras.value.map(r => r.ruta);
-  renderizarEnMapa(true);
 }
 
 function limpiarFronterasRutas() {
   filtroFronterasRutas.value = [];
-  renderizarEnMapa(true);
 }
 
 function seleccionarTodasFronterasDias() {
   filtroFronterasDias.value = rutasDisponiblesParaFronteras.value.map(r => r.ruta);
-  renderizarEnMapa(true);
 }
 
 function limpiarFronterasDias() {
   filtroFronterasDias.value = [];
-  renderizarEnMapa(true);
 }
 
 function sincronizarFiltrosConRutasDisponibles(forzarTodos = false) {
@@ -4287,27 +4310,24 @@ function sincronizarFiltrosConRutasDisponibles(forzarTodos = false) {
   const setTodas = new Set(todasRutasKeys.map(r => normalizarRutaClave(r)));
 
   // 1. Filtro Rutas (Puntos de clientes)
-  if (forzarTodos || filtroRutas.value.length === 0) {
+  if (forzarTodos) {
     filtroRutas.value = [...todasRutasKeys];
-  } else {
-    const validas = filtroRutas.value.filter(r => setTodas.has(normalizarRutaClave(r)));
-    filtroRutas.value = validas.length > 0 ? validas : [...todasRutasKeys];
+  } else if (filtroRutas.value.length > 0) {
+    filtroRutas.value = filtroRutas.value.filter(r => setTodas.has(normalizarRutaClave(r)));
   }
 
   // 2. Filtro Fronteras Rutas (Polígonos de rutas)
-  if (forzarTodos || filtroFronterasRutas.value.length === 0) {
+  if (forzarTodos) {
     filtroFronterasRutas.value = [...todasRutasKeys];
-  } else {
-    const validas = filtroFronterasRutas.value.filter(r => setTodas.has(normalizarRutaClave(r)));
-    filtroFronterasRutas.value = validas.length > 0 ? validas : [...todasRutasKeys];
+  } else if (filtroFronterasRutas.value.length > 0) {
+    filtroFronterasRutas.value = filtroFronterasRutas.value.filter(r => setTodas.has(normalizarRutaClave(r)));
   }
 
   // 3. Filtro Fronteras Días (Polígonos de días)
-  if (forzarTodos || filtroFronterasDias.value.length === 0) {
+  if (forzarTodos) {
     filtroFronterasDias.value = [...todasRutasKeys];
-  } else {
-    const validas = filtroFronterasDias.value.filter(r => setTodas.has(normalizarRutaClave(r)));
-    filtroFronterasDias.value = validas.length > 0 ? validas : [...todasRutasKeys];
+  } else if (filtroFronterasDias.value.length > 0) {
+    filtroFronterasDias.value = filtroFronterasDias.value.filter(r => setTodas.has(normalizarRutaClave(r)));
   }
 }
 
@@ -4316,13 +4336,15 @@ const rutasFiltradasParaAjuste = computed(() => {
 });
 
 const clientesBasePorFiltros = computed(() => {
-  const setRutasPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  const ap = filtrosAplicados.value;
+  const setRutasPermitidas = new Set((ap.rutas || []).map(r => normalizarRutaClave(r)));
   if (setRutasPermitidas.size === 0) {
     return [];
   }
 
-  const setDiasPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
-    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
+  const diasAp = ap.dias || [];
+  const setDiasPermitidos = (diasAp.length > 0 && diasAp.length < diasSemana.length)
+    ? new Set(diasAp.map(d => normalizarDiaClave(d)))
     : null;
 
   return clientes.value.filter(c => {
@@ -4332,7 +4354,7 @@ const clientesBasePorFiltros = computed(() => {
     if (setDiasPermitidos && !setDiasPermitidos.has(normalizarDiaClave(c.dia_norm))) {
       return false;
     }
-    if (filtroClusters.value.length > 0 && !cumpleFiltroCluster(c)) {
+    if ((ap.clusters || []).length > 0 && !cumpleFiltroCluster(c)) {
       return false;
     }
     return true;
@@ -4340,7 +4362,7 @@ const clientesBasePorFiltros = computed(() => {
 });
 
 const clientesFiltradosPorContexto = computed(() => {
-  if (filtroSoloMultidia.value) {
+  if (filtrosAplicados.value.soloMultidia) {
     return clientesBasePorFiltros.value.filter(c => Boolean(c.es_multidia));
   }
   return clientesBasePorFiltros.value;
@@ -4458,29 +4480,37 @@ function setSubModoVisualizacion(sub) {
   cargarDatos(true);
 }
 
-// Balance RTM agrupado por ruta y día
+// Balance RTM agrupado por ruta y día (usa estrictamente filtrosAplicados)
 const balanceRtmPorRuta = computed(() => {
   if (clientes.value.length === 0) return [];
+  const ap = filtrosAplicados.value;
+  const rutasAp = ap.rutas || [];
+  if (rutasAp.length === 0) return [];
+
+  const setRutasAp = new Set(rutasAp.map(r => normalizarRutaClave(r)));
+  const diasAp = ap.dias || [];
+  const setDiasAp = (diasAp.length > 0 && diasAp.length < diasSemana.length)
+    ? new Set(diasAp.map(d => normalizarDiaClave(d)))
+    : null;
+
   const mapRutas = new Map();
 
-  // Asegurar que todas las rutas filtradas aparezcan en el balance
-  if (filtroRutas.value.length > 0) {
-    filtroRutas.value.forEach(r => {
-      const rKey = normalizarRutaClave(r);
-      const rutaInfo = props.catalogo_rutas.find(cr => normalizarRutaClave(cr.ruta) === rKey);
-      mapRutas.set(rKey, {
-        ruta: rKey,
-        canal: rutaInfo ? rutaInfo.canal : 'General',
-        total: 0,
-        con_gps: 0,
-        ventas_por_periodo: {},
-        venta_mes_actual: 0,
-        venta_mes_anterior: 0,
-        venta_mes_anterior_2: 0,
-        dias: {},
-      });
+  // Asegurar que todas las rutas aplicadas aparezcan en el balance
+  rutasAp.forEach(r => {
+    const rKey = normalizarRutaClave(r);
+    const rutaInfo = props.catalogo_rutas.find(cr => normalizarRutaClave(cr.ruta) === rKey);
+    mapRutas.set(rKey, {
+      ruta: rKey,
+      canal: rutaInfo ? rutaInfo.canal : 'General',
+      total: 0,
+      con_gps: 0,
+      ventas_por_periodo: {},
+      venta_mes_actual: 0,
+      venta_mes_anterior: 0,
+      venta_mes_anterior_2: 0,
+      dias: {},
     });
-  }
+  });
 
   const esOrig = (modoPrincipal.value === 'visualizacion' && subModoVisualizacion.value === 'original');
 
@@ -4489,13 +4519,16 @@ const balanceRtmPorRuta = computed(() => {
 
   clientes.value.forEach(c => {
     if (!cumpleFiltroCluster(c)) return;
+    if (ap.soloMultidia && !c.es_multidia) return;
     // En Base Original usamos ruta_original y dia_original (de plan ruteo)
     // En Con Cambios usamos ruta y dia_norm efectivos (propuestas de la tabla de modificados)
     const rKey = normalizarRutaClave(esOrig ? (c.ruta_original || c.ruta) : (c.ruta || c.ruta_original)) || 'SIN RUTA';
     const diaClave = normalizarDiaClave(esOrig ? (c.dia_original || c.dia_norm) : c.dia_norm);
 
-    // Si se tienen rutas filtradas específicas, omitir del balance rutas que no están en el filtro
-    if (filtroRutas.value.length > 0 && !filtroRutas.value.some(fr => normalizarRutaClave(fr) === rKey)) {
+    if (!setRutasAp.has(rKey)) {
+      return;
+    }
+    if (setDiasAp && !setDiasAp.has(diaClave)) {
       return;
     }
 
@@ -4561,10 +4594,11 @@ const balanceRutaSeleccionada = computed(() => {
   return balanceRtmPorRuta.value.find(b => normalizarRutaClave(b.ruta) === rKey) || null;
 });
 
-// Determina si solo hay una ruta seleccionada o cargada en el mapa
+// Determina si solo hay una ruta seleccionada o cargada en el mapa (según filtrosAplicados)
 const tieneUnaSolaRutaMarcada = computed(() => {
-  if (filtroRutas.value.length === 1) return true;
-  if (filtroRutas.value.length > 1) return false;
+  const rutasAp = filtrosAplicados.value.rutas || [];
+  if (rutasAp.length === 1) return true;
+  if (rutasAp.length > 1) return false;
   if (clientes.value.length > 0) {
     const rutasUnicas = new Set(clientes.value.map(c => normalizarRutaClave(c.ruta)).filter(Boolean));
     return rutasUnicas.size === 1;
@@ -4590,20 +4624,28 @@ const totalClientesMultiples = computed(() => {
   return clientesFiltradosPorContexto.value.filter(c => c.es_multidia || c.es_multiruta).length;
 });
 
-// Elementos dinámicos para la leyenda del mapa
+// Elementos dinámicos para la leyenda del mapa (según filtrosAplicados)
 const elementosLeyenda = computed(() => {
-  if (clientes.value.length === 0 || filtroRutas.value.length === 0) return [];
+  const ap = filtrosAplicados.value;
+  const rutasAp = ap.rutas || [];
+  if (clientes.value.length === 0 || rutasAp.length === 0) return [];
   const mapCounts = new Map();
   const modoEfectivo = modoColorEfectivo.value;
-  const setRutasPuntosPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  const setRutasPuntosPermitidas = new Set(rutasAp.map(r => normalizarRutaClave(r)));
+  const diasAp = ap.dias || [];
+  const setDiasPermitidos = (diasAp.length > 0 && diasAp.length < diasSemana.length)
+    ? new Set(diasAp.map(d => normalizarDiaClave(d)))
+    : null;
 
   let conteoMultiples = 0;
 
   clientes.value.forEach(c => {
     if (!c.tiene_gps) return;
     if (!cumpleFiltroCluster(c)) return;
+    if (ap.soloMultidia && !c.es_multidia) return;
     const rKey = normalizarRutaClave(c.ruta);
     if (!setRutasPuntosPermitidas.has(rKey)) return;
+    if (setDiasPermitidos && !setDiasPermitidos.has(normalizarDiaClave(c.dia_norm))) return;
 
     if (modoPrincipal.value === 'ajuste_rtm' && (c.es_multidia || c.es_multiruta)) {
       conteoMultiples++;
@@ -4919,11 +4961,13 @@ function seleccionarTodosMesesHistoricos() {
 }
 
 const clientesConCambio = computed(() => {
-  const setRutasPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  const ap = filtrosAplicados.value;
+  const setRutasPermitidas = new Set((ap.rutas || []).map(r => normalizarRutaClave(r)));
   if (setRutasPermitidas.size === 0) return [];
 
-  const setDiasPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
-    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
+  const diasAp = ap.dias || [];
+  const setDiasPermitidos = (diasAp.length > 0 && diasAp.length < diasSemana.length)
+    ? new Set(diasAp.map(d => normalizarDiaClave(d)))
     : null;
 
   return clientes.value.filter(c => {
@@ -4939,8 +4983,8 @@ const clientesConCambio = computed(() => {
       if (!setDiasPermitidos.has(dAct) && !setDiasPermitidos.has(dOrig)) return false;
     }
 
-    if (filtroClusters.value.length > 0 && !cumpleFiltroCluster(c)) return false;
-    if (filtroSoloMultidia.value && !c.es_multidia) return false;
+    if ((ap.clusters || []).length > 0 && !cumpleFiltroCluster(c)) return false;
+    if (ap.soloMultidia && !c.es_multidia) return false;
 
     return true;
   });
@@ -5522,10 +5566,9 @@ function toggleMenu(nombre, e) {
   menuAbierto.value = nombre;
 }
 
-// Filtros: actualizan las rutas disponibles según el canal seleccionado y sincronizan los filtros
+// Filtros en borrador: al cambiar canal solo actualiza las opciones de rutas disponibles (sin tocar mapa ni tabla hasta Consultar)
 function onCanalesChange() {
   sincronizarFiltrosConRutasDisponibles(true);
-  renderizarEnMapa(true);
 }
 
 function seleccionarTodosCanales() {
@@ -5540,12 +5583,10 @@ function limpiarCanales() {
 
 function seleccionarTodasRutas() {
   filtroRutas.value = rutasDisponiblesParaFronteras.value.map(r => r.ruta);
-  renderizarEnMapa(true);
 }
 
 function limpiarRutas() {
   filtroRutas.value = [];
-  renderizarEnMapa(true);
 }
 
 function toggleDia(diaKey) {
@@ -5555,7 +5596,6 @@ function toggleDia(diaKey) {
   } else {
     filtroDias.value.push(diaKey);
   }
-  renderizarEnMapa(true);
 }
 
 function toggleTodosDias() {
@@ -5564,33 +5604,37 @@ function toggleTodosDias() {
   } else {
     filtroDias.value = diasSemana.map(d => d.key);
   }
-  renderizarEnMapa(true);
 }
 
-// CONSULTA PRINCIPAL A BACKEND (Ejecutada por Botón Consultar)
+// CONSULTA PRINCIPAL A BACKEND (Ejecutada por Botón Consultar o al cambiar de pestaña/modo)
 let cargarDatosRequestId = 0;
 
 async function cargarDatos(mantenerVista = false) {
   menuAbierto.value = null;
 
+  // Congelar los filtros actuales en borrador como filtros aplicados
+  aplicarSnapshotFiltros();
+
   const currentReqId = ++cargarDatosRequestId;
   cargando.value = true;
   try {
-    const modoVistaConsulta = (modoPrincipal.value === 'ajuste_rtm') ? 'cambios' : 'original';
+    const modoVistaConsulta = (modoPrincipal.value === 'ajuste_rtm' || subModoVisualizacion.value === 'cambios')
+      ? 'cambios'
+      : 'original';
 
-    // Si filtroCanales está vacío, el usuario seleccionó "Todos los canales"
-    const canalesParaConsulta = (filtroCanales.value.length > 0)
-      ? filtroCanales.value
+    // Si canales aplicados está vacío, el usuario seleccionó "Todos los canales"
+    const canalesParaConsulta = (filtrosAplicados.value.canales.length > 0)
+      ? filtrosAplicados.value.canales
       : (props.canales || []);
 
     const res = await axios.post(route('supervisor.saneamiento.visor.data'), {
       canales: canalesParaConsulta,
       rutas: [],
-      dias: [], // Traer todos los días para permitir filtrado reactivo e independiente en Leaflet
+      dias: [],
       ver_frontera_rutas: true,
       ver_frontera_dias: true,
-      solo_activos: filtroEstadoCliente.value === 'activos',
-      estado_cliente: filtroEstadoCliente.value,
+      solo_activos: filtrosAplicados.value.estadoCliente === 'activos',
+      estado_cliente: filtrosAplicados.value.estadoCliente,
       modo_vista: modoVistaConsulta,
     });
 
@@ -5659,8 +5703,10 @@ async function cargarDatos(mantenerVista = false) {
 
     registerRutasCatalogo(clientes.value.map(c => c.ruta));
 
-    // Sincronizar filtros de rutas con las rutas resultantes
-    sincronizarFiltrosConRutasDisponibles();
+    // Validar que los filtros de rutas sigan perteneciendo al canal consultado y sincronizar snapshot
+    sincronizarFiltrosConRutasDisponibles(false);
+    aplicarSnapshotFiltros();
+    filtroSubListaLateral.value = filtrosAplicados.value.soloMultidia ? 'multidia' : (filtroSubListaLateral.value === 'multidia' ? 'todos' : filtroSubListaLateral.value);
 
     const popupActivoEnMapa = Boolean(map && map._popup && map.hasLayer(map._popup));
     if (modalAjusteRtm.value.show || popupActivoEnMapa) {
@@ -5895,8 +5941,8 @@ function obtenerGeometriasVecinasParaSnapping() {
   const vertices = [];
   const segmentos = [];
 
-  // Solo considerar rutas que están VISIBLES en el mapa (activadas en filtroFronterasRutas)
-  const setRutasVisibles = new Set((filtroFronterasRutas.value || []).map(r => normalizarRutaClave(r)));
+  // Solo considerar rutas que están VISIBLES en el mapa (activadas en filtrosAplicados.fronterasRutas)
+  const setRutasVisibles = new Set((filtrosAplicados.value.fronterasRutas || []).map(r => normalizarRutaClave(r)));
 
   (fronterasRutas.value || []).forEach(fr => {
     const rKey = normalizarRutaClave(fr.ruta);
@@ -7513,9 +7559,11 @@ function renderizarEnMapa(mantenerVista = false) {
 
   const boundsList = [];
 
-  // Polígonos de Rutas (Línea gruesa, bien enmarcada y sin color de fondo) filtrados por ruta
-  if (fronterasRutas.value.length > 0 && filtroFronterasRutas.value.length > 0) {
-    const setRutasPermitidas = new Set(filtroFronterasRutas.value.map(r => normalizarRutaClave(r)));
+  const ap = filtrosAplicados.value;
+
+  // Polígonos de Rutas (Línea gruesa, bien enmarcada y sin color de fondo) filtrados según filtrosAplicados
+  if (fronterasRutas.value.length > 0 && (ap.fronterasRutas || []).length > 0) {
+    const setRutasPermitidas = new Set((ap.fronterasRutas || []).map(r => normalizarRutaClave(r)));
 
     fronterasRutas.value.forEach(fr => {
       const rKey = normalizarRutaClave(fr.ruta);
@@ -7536,9 +7584,9 @@ function renderizarEnMapa(mantenerVista = false) {
     });
   }
 
-  // Polígonos de Días (Sutiles y punteados) filtrados por ruta
-  if (fronterasDias.value.length > 0 && filtroFronterasDias.value.length > 0) {
-    const setDiasPermitidos = new Set(filtroFronterasDias.value.map(r => normalizarRutaClave(r)));
+  // Polígonos de Días (Sutiles y punteados) filtrados según filtrosAplicados
+  if (fronterasDias.value.length > 0 && (ap.fronterasDias || []).length > 0) {
+    const setDiasPermitidos = new Set((ap.fronterasDias || []).map(r => normalizarRutaClave(r)));
 
     fronterasDias.value.forEach(fd => {
       const rKey = normalizarRutaClave(fd.ruta);
@@ -7560,10 +7608,11 @@ function renderizarEnMapa(mantenerVista = false) {
     });
   }
 
-  // Marcadores de Clientes (Filtrados dinámicamente por el selector de rutas/puntos y días de visita)
-  const setRutasPuntosPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
-  const setDiasVisitaPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
-    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
+  // Marcadores de Clientes (Filtrados estrictamente según filtrosAplicados al presionar Consultar)
+  const setRutasPuntosPermitidas = new Set((ap.rutas || []).map(r => normalizarRutaClave(r)));
+  const diasAp = ap.dias || [];
+  const setDiasVisitaPermitidos = (diasAp.length > 0 && diasAp.length < diasSemana.length)
+    ? new Set(diasAp.map(d => normalizarDiaClave(d)))
     : null;
 
   clientes.value.forEach(c => {
@@ -7571,7 +7620,7 @@ function renderizarEnMapa(mantenerVista = false) {
       if (!cumpleFiltroCluster(c)) {
         return;
       }
-      if (filtroSoloMultidia.value && !c.es_multidia) {
+      if (ap.soloMultidia && !c.es_multidia) {
         return;
       }
       const rutaCliente = normalizarRutaClave(c.ruta);
