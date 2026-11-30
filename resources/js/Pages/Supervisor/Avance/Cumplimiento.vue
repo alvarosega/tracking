@@ -111,25 +111,6 @@
         v-else-if="modoActivo === 'resumen' && rutasFiltradas.length > 0"
         class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
-        <!-- Sub-header de la tabla -->
-        <div class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
-            <span class="text-xs font-bold text-[#1D1D1F] tracking-tight uppercase">
-              Resumen Multi-KPI de Cumplimiento
-            </span>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-[11px] text-[#6E6E73] font-medium font-mono">
-              Orden: <strong class="text-[#0071E3] font-bold">{{ kpisListaVisible.find(k => k.id === sortResumenCol)?.corto || (sortResumenCol === 'ruta' ? 'Ruta' : (sortResumenCol === 'score_promedio' ? 'Score' : sortResumenCol)) }}</strong>
-              <span class="text-[#86868B] ml-1">({{ sortResumenDir === 'desc' ? 'Mayor a menor' : 'Menor a mayor' }})</span>
-            </span>
-            <span class="text-[11px] text-[#6E6E73] font-medium font-mono">
-              Rutas Activas: <strong class="text-[#1D1D1F] font-bold">{{ rutasFiltradas.length }}</strong>
-            </span>
-          </div>
-        </div>
-
         <!-- Contenedor con SCROLL INTERNO (Vertical para filas + Horizontal para KPIs) -->
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table class="w-full text-left border-separate border-spacing-0 text-[11px]">
@@ -298,104 +279,83 @@
         class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <div
-          v-if="modoActivo !== 'vol_general'"
-          class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3"
+          v-if="modoActivo === 'cob_core'"
+          class="shrink-0 px-4 py-2 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex items-center gap-2 flex-wrap"
         >
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
-              <span class="text-xs font-bold text-[#1D1D1F] tracking-tight uppercase">
-                {{ kpiActualObj?.nombre }} · Detalle Monográfico
-              </span>
-            </div>
-
-            <!-- Selector para elegir la cantidad mínima acumulada en el histórico -->
-            <div
-              v-if="modoActivo === 'cob_core'"
-              class="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-purple-50/80 border border-purple-200 text-purple-900 font-sans shadow-2xs select-none"
-              title="Cantidad mínima de compra: exigir un mínimo de unidades acumuladas en la ventana histórica para incluir el producto en el sugerido"
+          <!-- Selector para elegir la cantidad mínima acumulada en el histórico -->
+          <div
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-purple-50/80 border border-purple-200 text-purple-900 font-sans shadow-2xs select-none"
+            title="Cantidad mínima de compra: exigir un mínimo de unidades acumuladas en la ventana histórica para incluir el producto en el sugerido"
+          >
+            <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span class="text-[11px] font-bold">Cant. Mínima:</span>
+            <select
+              v-model.number="store.cantidadMinima"
+              @change="onCambioCantidadMinima"
+              class="text-[11px] font-bold text-purple-900 bg-white rounded-[6px] border border-purple-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500"
             >
-              <svg class="w-3.5 h-3.5 text-purple-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-              </svg>
-              <span class="text-[11px] font-bold">Cant. Mínima:</span>
-              <select
-                v-model.number="store.cantidadMinima"
-                @change="onCambioCantidadMinima"
-                class="text-[11px] font-bold text-purple-900 bg-white rounded-[6px] border border-purple-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-purple-500"
-              >
-                <option :value="1">≥ 1 unidad</option>
-                <option :value="2">≥ 2 unidades</option>
-                <option :value="3">≥ 3 unidades</option>
-                <option :value="4">≥ 4 unidades</option>
-                <option :value="5">≥ 5 unidades</option>
-                <option :value="6">≥ 6 unidades</option>
-                <option :value="10">≥ 10 unidades</option>
-                <option :value="12">≥ 12 unidades</option>
-                <option :value="24">≥ 24 unidades</option>
-              </select>
-            </div>
-
-            <!-- Selector para elegir los meses a evaluar (hasta 8 meses atrás) -->
-            <div
-              v-if="modoActivo === 'cob_core'"
-              class="ml-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-blue-50/80 border border-blue-200 text-blue-900 font-sans shadow-2xs select-none"
-              title="Seleccionar la cantidad de meses cerrados a evaluar en el histórico (hasta 8 meses atrás)"
-            >
-              <svg class="w-3.5 h-3.5 text-[#0071E3] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span class="text-[11px] font-bold">Ventana:</span>
-              <select
-                v-model.number="store.mesesHistorico"
-                @change="onCambioMesesHistorico"
-                class="text-[11px] font-bold text-[#0071E3] bg-white rounded-[6px] border border-blue-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
-              >
-                <option :value="1">1 mes (LM)</option>
-                <option :value="2">2 meses (L1M, LM)</option>
-                <option :value="3">3 meses (L2M, L1M, LM)</option>
-                <option :value="4">4 meses (L3M a LM)</option>
-                <option :value="5">5 meses (L4M a LM)</option>
-                <option :value="6">6 meses (L5M a LM)</option>
-                <option :value="7">7 meses (L6M a LM)</option>
-                <option :value="8">8 meses (L7M a LM)</option>
-              </select>
-            </div>
-
-            <!-- Selector para elegir la frecuencia temporal mínima de compra en el histórico -->
-            <div
-              v-if="modoActivo === 'cob_core'"
-              class="ml-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-amber-50/80 border border-amber-200 text-amber-900 font-sans shadow-2xs select-none"
-              title="Frecuencia temporal: exigir un número mínimo de meses distintos con compras en la ventana histórica para calificar como hábito"
-            >
-              <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span class="text-[11px] font-bold">Frecuencia:</span>
-              <select
-                v-model.number="store.frecuenciaMinima"
-                @change="onCambioFrecuenciaMinima"
-                class="text-[11px] font-bold text-amber-900 bg-white rounded-[6px] border border-amber-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-500"
-              >
-                <option :value="1">≥ 1 mes</option>
-                <option :value="2">≥ 2 meses</option>
-                <option :value="3">≥ 3 meses</option>
-                <option :value="4">≥ 4 meses</option>
-                <option :value="5">≥ 5 meses</option>
-                <option :value="6">≥ 6 meses</option>
-                <option :value="7">≥ 7 meses</option>
-                <option :value="8">≥ 8 meses</option>
-              </select>
-            </div>
+              <option :value="1">≥ 1 unidad</option>
+              <option :value="2">≥ 2 unidades</option>
+              <option :value="3">≥ 3 unidades</option>
+              <option :value="4">≥ 4 unidades</option>
+              <option :value="5">≥ 5 unidades</option>
+              <option :value="6">≥ 6 unidades</option>
+              <option :value="10">≥ 10 unidades</option>
+              <option :value="12">≥ 12 unidades</option>
+              <option :value="24">≥ 24 unidades</option>
+            </select>
           </div>
-          <div class="flex items-center gap-3">
-            <span class="text-[11px] text-[#6E6E73] font-medium font-mono">
-              Orden: <strong class="text-[#0071E3] font-bold">{{ sortLabelsKpi[sortKpiCol] || sortKpiCol }}</strong>
-              <span class="text-[#86868B] ml-1">({{ sortKpiDir === 'desc' ? 'Mayor a menor' : 'Menor a mayor' }})</span>
-            </span>
-            <span class="text-[11px] text-[#6E6E73] font-medium font-mono">
-              {{ (esModoVendedorActivo && esVolumenKpi) ? 'Vendedores:' : 'Rutas:' }} <strong class="text-[#1D1D1F] font-bold">{{ itemsMonograficoFiltrados.length }}</strong>
-            </span>
+
+          <!-- Selector para elegir los meses a evaluar (hasta 8 meses atrás) -->
+          <div
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-blue-50/80 border border-blue-200 text-blue-900 font-sans shadow-2xs select-none"
+            title="Seleccionar la cantidad de meses cerrados a evaluar en el histórico (hasta 8 meses atrás)"
+          >
+            <svg class="w-3.5 h-3.5 text-[#0071E3] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span class="text-[11px] font-bold">Ventana:</span>
+            <select
+              v-model.number="store.mesesHistorico"
+              @change="onCambioMesesHistorico"
+              class="text-[11px] font-bold text-[#0071E3] bg-white rounded-[6px] border border-blue-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
+            >
+              <option :value="1">1 mes (LM)</option>
+              <option :value="2">2 meses (L1M, LM)</option>
+              <option :value="3">3 meses (L2M, L1M, LM)</option>
+              <option :value="4">4 meses (L3M a LM)</option>
+              <option :value="5">5 meses (L4M a LM)</option>
+              <option :value="6">6 meses (L5M a LM)</option>
+              <option :value="7">7 meses (L6M a LM)</option>
+              <option :value="8">8 meses (L7M a LM)</option>
+            </select>
+          </div>
+
+          <!-- Selector para elegir la frecuencia temporal mínima de compra en el histórico -->
+          <div
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-amber-50/80 border border-amber-200 text-amber-900 font-sans shadow-2xs select-none"
+            title="Frecuencia temporal: exigir un número mínimo de meses distintos con compras en la ventana histórica para calificar como hábito"
+          >
+            <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span class="text-[11px] font-bold">Frecuencia:</span>
+            <select
+              v-model.number="store.frecuenciaMinima"
+              @change="onCambioFrecuenciaMinima"
+              class="text-[11px] font-bold text-amber-900 bg-white rounded-[6px] border border-amber-300/80 px-2 py-0.5 cursor-pointer focus:outline-none focus:ring-1 focus:ring-amber-500"
+            >
+              <option :value="1">≥ 1 mes</option>
+              <option :value="2">≥ 2 meses</option>
+              <option :value="3">≥ 3 meses</option>
+              <option :value="4">≥ 4 meses</option>
+              <option :value="5">≥ 5 meses</option>
+              <option :value="6">≥ 6 meses</option>
+              <option :value="7">≥ 7 meses</option>
+              <option :value="8">≥ 8 meses</option>
+            </select>
           </div>
         </div>
 
@@ -1877,44 +1837,6 @@
         v-else-if="modoActivo === 'pizarra_unilever' && rutasFiltradas.length > 0"
         class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
-        <!-- Cabecera de la sección -->
-        <div class="shrink-0 px-4 py-2.5 bg-white/40 backdrop-blur-md border-b border-black/[0.05] flex justify-between items-center gap-3">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <div class="flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
-              <span class="text-xs font-bold text-[#1D1D1F] tracking-tight uppercase">
-                8. Pizarra Unilever · Acumulado MTD
-              </span>
-            </div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-blue-50/80 border border-blue-200 text-blue-900 font-sans shadow-2xs text-[11px] font-bold">
-              <span>Días evaluados:</span>
-              <strong class="text-[#0071E3] font-mono">{{ store.datosCumplimiento?.total_dias_mes ?? store.datosCumplimiento?.fechas_evaluadas?.length ?? 0 }} días</strong>
-            </div>
-            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-slate-50 border border-slate-200 text-slate-700 font-sans shadow-2xs text-[11px]">
-              <span>Score Promedio Global:</span>
-              <strong class="font-mono font-bold" :class="colorScore(totalesKpi?.score_promedio)">{{ totalesKpi?.score_promedio ?? 0 }} Pts</strong>
-            </div>
-            <div
-              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] font-sans shadow-2xs text-[11px] font-bold"
-              :class="store.datosCumplimiento?.validar_app || store.validarApp ? 'bg-purple-50 border border-purple-200 text-purple-900' : 'bg-slate-50 border border-slate-200 text-slate-700'"
-            >
-              <span>Modo:</span>
-              <strong :class="store.datosCumplimiento?.validar_app || store.validarApp ? 'text-purple-700' : 'text-[#1D1D1F]'">
-                {{ store.datosCumplimiento?.validar_app || store.validarApp ? 'Web + App' : 'Solo Web' }}
-              </strong>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <span class="text-[11px] text-[#6E6E73] font-medium font-mono">
-              Orden: <strong class="text-[#0071E3] font-bold">{{ sortLabelsKpi[sortKpiCol] || sortKpiCol }}</strong>
-              <span class="text-[#86868B] ml-1">({{ sortKpiDir === 'desc' ? 'Mayor a menor' : 'Menor a mayor' }})</span>
-            </span>
-            <span class="text-[11px] text-[#6E6E73] font-medium font-mono">
-              Rutas: <strong class="text-[#1D1D1F] font-bold">{{ rutasFiltradas.length }}</strong>
-            </span>
-          </div>
-        </div>
-
         <!-- Tabla con Scroll -->
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table class="w-full text-left border-separate border-spacing-0 text-[11px]">
@@ -2401,46 +2323,6 @@ const sortResumenDir = ref('desc')
 
 const sortKpiCol = ref('pct')
 const sortKpiDir = ref('desc')
-
-const sortLabelsKpi = computed(() => {
-  const labels = {
-    ruta: (esModoVendedorActivo.value && esVolumenKpi.value) ? 'Vendedor' : 'Ruta',
-    vendedor: 'Vendedor',
-    meta: 'Meta Mes',
-    logrado: 'Logrado / Compradores',
-    pct: '% Cobertura',
-    brecha: 'Brecha',
-    venta_apertura: 'Venta Apertura',
-    venta_repeticion: 'Venta Repetición',
-    cuota_dia: 'Cuota Diaria',
-    proyeccion_cierre: 'Proyección',
-    cartera: 'Cartera Oficial',
-    mes_1_bs: 'L2M',
-    mes_2_bs: 'L1M',
-    mes_3_bs: 'LM',
-    total_3m_bs: `Total ${mesesCerradosGlobal.value?.length || 3}M`,
-    total_sugerido: 'Compra Sugerida',
-    objetivo_mes: 'Objetivo',
-    venta_mtd: 'Venta MTD',
-    pct_avance_cob_core: '% Avance',
-    score_promedio: 'Score Promedio',
-    dias_evaluados: 'Días Evaluados',
-    dias_aprobados: 'Días Aprobados',
-    pct_aprobacion: '% Aprobación',
-    prom_kpi1_horario: '1. Horario',
-    prom_kpi2_visitas: '2. Visitas',
-    prom_kpi3_objetivo: '3. Facturación',
-    prom_kpi4_efectividad: '4. Efectividad',
-    prom_kpi5_compra_minima: '5. Compra Mín.',
-    prom_kpi6_reposicion: '6. Reposición',
-    prom_kpi7_ampliacion: '7. Ampliación',
-    prom_kpi8_covers: '8. Covers'
-  }
-  ;(mesesCerradosGlobal.value || []).forEach((m, idx) => {
-    labels[`mes_${m.ym}`] = `${labelMesHistorico(idx, (mesesCerradosGlobal.value || []).length)} (${m.corto})`
-  })
-  return labels
-})
 
 function toggleSortResumen(col) {
   if (sortResumenCol.value === col) {
