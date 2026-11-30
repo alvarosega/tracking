@@ -957,17 +957,6 @@
                               </template>
                               <template v-else>
                                 <th
-                                  class="py-1.5 px-2.5 text-center w-24 cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'tiene_logro' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('tiene_logro')"
-                                  title="Ordenar por Estado KPI"
-                                >
-                                  <div class="flex items-center justify-center gap-1">
-                                    <span>Estado KPI</span>
-                                    <span v-if="sortClientesCol === 'tiene_logro'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
                                   class="py-1.5 px-2.5 text-right w-28 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
                                   :class="sortClientesCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
                                   @click="ordenarClientes('monto_bs')"
@@ -1014,7 +1003,6 @@
                                 <td class="py-1.5 px-2.5 font-bold text-[#6E6E73]">{{ cli.cliente_id }}</td>
                                 <td class="py-1.5 px-2.5 font-sans font-medium text-[#1D1D1F]">
                                   {{ cli.cliente }}
-                                  <div class="text-[9px] text-[#86868B]">{{ cli.vendedor }}</div>
                                 </td>
                                 <!-- Evidencia Fotográfica del PDV -->
                                 <td class="py-1 px-2 text-center whitespace-nowrap">
@@ -1141,20 +1129,6 @@
                                   </td>
                                 </template>
                                 <template v-else>
-                                  <td class="py-1.5 px-2.5 text-center">
-                                    <span
-                                      v-if="cli.tiene_logro"
-                                      class="px-1.5 py-0.2 rounded font-bold text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                    >
-                                      CUMPLE
-                                    </span>
-                                    <span
-                                      v-else
-                                      class="px-1.5 py-0.2 rounded font-medium text-[9px] bg-black/[0.04] text-[#86868B]"
-                                    >
-                                      PENDIENTE
-                                    </span>
-                                  </td>
                                   <td class="py-1.5 px-2.5 text-right font-bold text-[#1D1D1F]">
                                     Bs {{ formatNum(cli.monto_bs, 2) }}
                                   </td>
@@ -1165,7 +1139,7 @@
                               </tr>
                               <!-- Detalle acordeón de productos, sugeridos y compras del cliente -->
                               <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-blue-50/20">
-                                <td :colspan="modoActivo === 'cob_core' ? 15 : (esCobertura ? 9 : 8)" class="p-3 border-y border-black/[0.05]">
+                                <td :colspan="modoActivo === 'cob_core' ? 15 : (esCobertura ? 9 : 7)" class="p-3 border-y border-black/[0.05]">
                                   <div class="apple-glass-card rounded-[12px] p-3 space-y-3 bg-white/95 border border-black/[0.06] shadow-sm">
                                     <!-- Indicador de carga -->
                                     <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="py-6 text-center text-[11px] text-[#86868B] flex items-center justify-center gap-2 font-sans font-medium">
@@ -1656,9 +1630,6 @@
                             <tr>
                               <td colspan="5" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
                                 {{ (esModoVendedorActivo && esVolumenKpi) ? `TOTAL VENDEDOR ${r.vendedor}` : `TOTAL VENTAS RUTA ${r.ruta}` }} ({{ carteraClientes.length }} Clientes)
-                              </td>
-                              <td class="py-2 px-2.5 text-center text-[10px] text-emerald-800 font-sans">
-                                {{ clientesConCompra.length }} comp.
                               </td>
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-700">
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
@@ -3144,6 +3115,8 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
         modoDetalleRuta.value = 'dias'
       }
       filtroClientesTab.value = 'todos'
+      sortClientesCol.value = 'monto_bs'
+      sortClientesDir.value = 'desc'
     }
   } catch (err) {
     console.error('Error al cargar desglose:', err)

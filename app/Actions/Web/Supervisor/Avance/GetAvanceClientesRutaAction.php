@@ -202,8 +202,8 @@ class GetAvanceClientesRutaAction
                         'cliente_id' => $cid,
                         'cliente' => $v->cliente_factura ?: "Cliente #{$cid}",
                         'vendedor_ruteo' => $vFactClean ?: 'Sin Asignar',
-                        'dia' => $rFact !== '' ? $rFact : 'Sin Día',
-                        'dia_visita' => $rFact !== '' ? $rFact : 'Sin Día',
+                        'dia' => 'Sin Día',
+                        'dia_visita' => 'Sin Día',
                         'monto' => 0.0,
                         'cantidad' => 0,
                         'vendedores_factura' => [],
@@ -296,6 +296,79 @@ class GetAvanceClientesRutaAction
         $histFin = end($mesesCerrados)['fin'];
 
         $carteraClientIds = array_values(array_filter(array_keys($cartera), fn ($id) => is_numeric($id) && (int) $id > 0));
+
+        // 2b. Enriquecer el/los días de visita reales desde pan_ruteo (sin alterar qué clientes ni ventas entran al cálculo)
+        if (!empty($carteraClientIds)) {
+            $diasRuteoPorCliente = [];
+            foreach (array_chunk($carteraClientIds, 1000) as $chunkIds) {
+                $filasDias = DB::connection('supervisor')->table('pan_ruteo')
+                    ->whereIn('cliente_id', $chunkIds)
+                    ->select([
+                        'cliente_id',
+                        DB::raw("UPPER(TRIM(COALESCE(ruta, ''))) as ruta_ruteo"),
+                        DB::raw("UPPER(TRIM(COALESCE(estado, ''))) as estado_ruteo"),
+                        DB::raw("COALESCE(NULLIF(TRIM(dia_norm), ''), NULLIF(TRIM(dia), '')) as dia_ruteo"),
+                    ])
+                    ->get();
+
+                foreach ($filasDias as $fd) {
+                    $cidR = (int) $fd->cliente_id;
+                    $diaRaw = trim((string) ($fd->dia_ruteo ?? ''));
+                    if ($diaRaw === '') {
+                        continue;
+                    }
+                    $rutaR = (string) ($fd->ruta_ruteo ?? '');
+                    $estR = (string) ($fd->estado_ruteo ?? '');
+                    $esActivoR = ($estR === '' || in_array($estR, ['ACTIVO', 'ACTIVA', 'VIGENTE'], true));
+
+                    if (!isset($diasRuteoPorCliente[$cidR])) {
+                        $diasRuteoPorCliente[$cidR] = [
+                            'activo_ruta' => [],
+                            'activo_todos' => [],
+                            'cualquiera' => [],
+                        ];
+                    }
+
+                    $diasRuteoPorCliente[$cidR]['cualquiera'][] = $diaRaw;
+                    if ($esActivoR) {
+                        $diasRuteoPorCliente[$cidR]['activo_todos'][] = $diaRaw;
+                        $coincideRuta = (!$porVendedor && $rutaClean !== '')
+                            ? ($rutaR === $rutaClean)
+                            : ($rutaR !== '' && isset($cartera[$cidR]['rutas_factura'][$rutaR]));
+                        if ($coincideRuta) {
+                            $diasRuteoPorCliente[$cidR]['activo_ruta'][] = $diaRaw;
+                        }
+                    }
+                }
+            }
+
+            foreach ($carteraClientIds as $cidR) {
+                $infoDiasCli = $diasRuteoPorCliente[$cidR] ?? null;
+                $listaDias = [];
+                if ($infoDiasCli) {
+                    if (!empty($infoDiasCli['activo_ruta'])) {
+                        $listaDias = $infoDiasCli['activo_ruta'];
+                    } elseif (!empty($infoDiasCli['activo_todos'])) {
+                        $listaDias = $infoDiasCli['activo_todos'];
+                    } elseif (!empty($infoDiasCli['cualquiera'])) {
+                        $listaDias = $infoDiasCli['cualquiera'];
+                    }
+                }
+                $diaFormateado = $this->formatearDiasRuteo($listaDias);
+                $cartera[$cidR]['dia'] = $diaFormateado;
+                $cartera[$cidR]['dia_visita'] = $diaFormateado;
+            }
+
+            foreach ($diasAcum as &$dAcumItem) {
+                foreach ($dAcumItem['clientes_map'] as $cidMap => &$cMapItem) {
+                    if (isset($cartera[$cidMap])) {
+                        $cMapItem['dia_visita'] = $cartera[$cidMap]['dia_visita'];
+                    }
+                }
+                unset($cMapItem);
+            }
+            unset($dAcumItem);
+        }
 
         $historico3mRaw = [];
         $sugeridoClienteMap = [];
@@ -1143,6 +1216,72 @@ class GetAvanceClientesRutaAction
         }
 
         return $cuotasAsignadas;
+    }
+
+    /**
+     * Normaliza, deduplica y ordena cronológicamente los días de visita desde pan_ruteo.
+     *
+     * @param array<int, string> $diasRaw
+     */
+    private function formatearDiasRuteo(array $diasRaw): string
+    {
+        if (empty($diasRaw)) {
+            return 'Sin Día';
+        }
+
+        $mapaDias = [
+            'LUNES' => [1, 'Lunes'],
+            'LUN' => [1, 'Lunes'],
+            'MARTES' => [2, 'Martes'],
+            'MAR' => [2, 'Martes'],
+            'MIERCOLES' => [3, 'Miércoles'],
+            'MIÉRCOLES' => [3, 'Miércoles'],
+            'MIE' => [3, 'Miércoles'],
+            'MIÉ' => [3, 'Miércoles'],
+            'JUEVES' => [4, 'Jueves'],
+            'JUE' => [4, 'Jueves'],
+            'VIERNES' => [5, 'Viernes'],
+            'VIE' => [5, 'Viernes'],
+            'SABADO' => [6, 'Sábado'],
+            'SÁBADO' => [6, 'Sábado'],
+            'SAB' => [6, 'Sábado'],
+            'SÁB' => [6, 'Sábado'],
+            'DOMINGO' => [7, 'Domingo'],
+            'DOM' => [7, 'Domingo'],
+        ];
+
+        $ordenados = [];
+        $otros = [];
+
+        foreach ($diasRaw as $raw) {
+            $partes = preg_split('/[,\/;•]+/u', (string) $raw) ?: [];
+            foreach ($partes as $parte) {
+                $clean = trim($parte);
+                if ($clean === '') {
+                    continue;
+                }
+                $upper = mb_strtoupper($clean, 'UTF-8');
+                if (isset($mapaDias[$upper])) {
+                    [$ord, $label] = $mapaDias[$upper];
+                    $ordenados[$ord] = $label;
+                } else {
+                    $label = mb_convert_case(mb_strtolower($clean, 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+                    $otros[$upper] = $label;
+                }
+            }
+        }
+
+        if (empty($ordenados) && empty($otros)) {
+            return 'Sin Día';
+        }
+
+        ksort($ordenados);
+        $resultado = array_values($ordenados);
+        if (!empty($otros)) {
+            $resultado = array_merge($resultado, array_values($otros));
+        }
+
+        return implode(', ', $resultado);
     }
 }
 
