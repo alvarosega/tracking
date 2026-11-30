@@ -1533,17 +1533,24 @@
                                             <template v-for="(prod, pidx) in productosHistorialFiltrados(cli.cliente_id)" :key="prod.producto || prod.codigo || pidx">
                                               <!-- Fila Principal del Producto -->
                                               <tr
-                                                @click="modoActivo !== 'cob_core' && toggleProductoExpandido(prod.producto || prod.codigo)"
-                                                class="hover:bg-blue-50/30 transition-colors select-none"
-                                                :class="[
-                                                  modoActivo !== 'cob_core' ? 'cursor-pointer' : '',
-                                                  modoActivo !== 'cob_core' && productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : ''
-                                                ]"
+                                                @click="toggleProductoExpandido(prod.producto || prod.codigo)"
+                                                class="hover:bg-blue-50/30 transition-colors select-none cursor-pointer"
+                                                :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : ''"
                                               >
                                                 <!-- 1. Producto -->
                                                 <td class="py-2 px-3 font-sans">
-                                                  <div v-if="modoActivo === 'cob_core'" class="font-medium text-[#1D1D1F]">
-                                                    {{ prod.producto }}
+                                                  <div v-if="modoActivo === 'cob_core'" class="flex items-center gap-1.5">
+                                                    <button
+                                                      type="button"
+                                                      class="w-4 h-4 inline-flex items-center justify-center rounded hover:bg-black/10 text-[#6E6E73] transition-transform duration-150 shrink-0"
+                                                      :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'rotate-90 text-[#0071E3]' : ''"
+                                                      title="Ver histórico de compras que justifica la reposición"
+                                                    >
+                                                      <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                      </svg>
+                                                    </button>
+                                                    <span class="font-medium text-[#1D1D1F]">{{ prod.producto }}</span>
                                                   </div>
                                                   <div v-else class="flex items-center gap-2">
                                                     <button
@@ -1667,10 +1674,122 @@
                                                 </template>
                                               </tr>
 
-                                              <!-- Sub-fila de Detalle de Fechas (deshabilitada en Cobertura Core) -->
-                                              <tr v-if="modoActivo !== 'cob_core' && productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/60">
-                                                <td colspan="4" class="p-3 border-y border-black/[0.06]">
-                                                  <div>
+                                              <!-- Sub-fila de Detalle Histórico / Fechas del Producto -->
+                                              <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/60">
+                                                <td
+                                                  :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (3 + mesesCerradosRuta.length) : 3) : 4"
+                                                  class="p-3 border-y border-black/[0.06]"
+                                                >
+                                                  <div v-if="modoActivo === 'cob_core'" class="space-y-2.5">
+                                                    <!-- Justificación de reposición -->
+                                                    <div
+                                                      class="px-2.5 py-1.5 rounded-[8px] border text-[10px] font-sans flex flex-wrap items-center justify-between gap-2"
+                                                      :class="(prod.total_cantidad_3m || 0) > 0 ? 'bg-purple-50/70 border-purple-200/80 text-purple-950' : (prod.es_core_pareto ? 'bg-blue-50/70 border-blue-200/80 text-blue-950' : 'bg-slate-50 border-black/[0.06] text-[#48484A]')"
+                                                    >
+                                                      <div class="font-medium">
+                                                        <template v-if="(prod.total_cantidad_3m || 0) >= (Number(store.cantidadMinima) || 4)">
+                                                          <span class="font-bold">Reposición por hábito propio (3M):</span>
+                                                          compró <span class="font-mono font-bold">{{ prod.total_cantidad_3m }} u</span> en <span class="font-mono font-bold">{{ prod.meses_distintos_3m || 1 }}</span> mes(es) (Bs <span class="font-mono font-bold">{{ formatNum(prod.total_bs_3m, 2) }}</span>).
+                                                        </template>
+                                                        <template v-else-if="(prod.total_cantidad_3m || 0) > 0">
+                                                          <span class="font-bold">Reposición por historial propio (3M):</span>
+                                                          compró <span class="font-mono font-bold">{{ prod.total_cantidad_3m }} u</span> en <span class="font-mono font-bold">{{ prod.meses_distintos_3m || 1 }}</span> mes(es) (Bs <span class="font-mono font-bold">{{ formatNum(prod.total_bs_3m, 2) }}</span>) para completar cuota.
+                                                        </template>
+                                                        <template v-else-if="prod.es_core_pareto">
+                                                          <span class="font-bold">Sugerido por Core Pareto de la ruta:</span>
+                                                          sin compras propias en los últimos 3M<template v-if="prod.pareto_ruta_info">; producto top en la ruta (<span class="font-mono font-bold">{{ prod.pareto_ruta_info.clientes_count }}</span> clientes, <span class="font-mono font-bold">{{ prod.pareto_ruta_info.total_cantidad }} u</span> en 3M)</template>.
+                                                        </template>
+                                                        <template v-else>
+                                                          <span class="font-bold">Compra fuera de sugerido:</span>
+                                                          producto facturado en MTD sin sugerencia de reposición.
+                                                        </template>
+                                                      </div>
+                                                      <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-purple-900 whitespace-nowrap">
+                                                        Sugerido: {{ prod.cant_sugerida }} u × Bs {{ formatNum(prod.precio_ultima_compra, 2) }} = Bs {{ formatNum(prod.monto_sugerido, 2) }}
+                                                      </div>
+                                                    </div>
+
+                                                    <!-- TABLA: Histórico de Compras (Últimos 3 Meses Cerrados) -->
+                                                    <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
+                                                      <div class="px-2.5 py-1.5 bg-purple-50/60 border-b border-purple-100 flex items-center justify-between text-[10px]">
+                                                        <div class="flex items-center gap-1.5 font-sans font-bold text-purple-950">
+                                                          <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                                                          <span>Histórico de Compras (Últimos {{ mesesCerradosRuta.length || 3 }} Meses Cerrados)</span>
+                                                        </div>
+                                                        <span class="text-[9px] text-purple-900 font-mono font-bold">
+                                                          {{ (prod.compras_3m || []).length }} compra(s) · {{ prod.total_cantidad_3m || 0 }} u · Bs {{ formatNum(prod.total_bs_3m, 2) }}
+                                                        </span>
+                                                      </div>
+                                                      <div class="max-h-[190px] overflow-y-auto custom-scroll">
+                                                        <table class="w-full text-left text-[9px] font-mono">
+                                                          <thead class="bg-purple-50/30 text-purple-950 uppercase text-[8px] sticky top-0 border-b border-purple-100">
+                                                            <tr>
+                                                              <th class="py-1 px-2">Fecha</th>
+                                                              <th class="py-1 px-2">Factura</th>
+                                                              <th class="py-1 px-2 text-right">Cant</th>
+                                                              <th class="py-1 px-2 text-right">P. Unit</th>
+                                                              <th class="py-1 px-2 text-right">Total Bs</th>
+                                                              <th class="py-1 px-2 font-sans">Preventista</th>
+                                                            </tr>
+                                                          </thead>
+                                                          <tbody class="divide-y divide-black/[0.02]">
+                                                            <tr v-for="(it, itidx) in (prod.compras_3m || [])" :key="itidx" class="hover:bg-purple-50/20">
+                                                              <td class="py-1 px-2 font-bold text-purple-950">{{ it.fecha }}</td>
+                                                              <td class="py-1 px-2 text-[#6E6E73]">{{ it.nro_factura }}</td>
+                                                              <td class="py-1 px-2 text-right font-bold text-[#0071E3]">{{ it.cantidad }} u</td>
+                                                              <td class="py-1 px-2 text-right text-[#48484A]">Bs {{ formatNum(it.precio_unitario, 2) }}</td>
+                                                              <td class="py-1 px-2 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(it.monto_bs, 2) }}</td>
+                                                              <td class="py-1 px-2 font-sans text-[#6E6E73] truncate max-w-[140px]">{{ it.vendedor }}</td>
+                                                            </tr>
+                                                            <tr v-if="!(prod.compras_3m && prod.compras_3m.length > 0)">
+                                                              <td colspan="6" class="py-3 text-center text-[#86868B] font-sans">
+                                                                {{ prod.es_core_pareto ? 'Sin compras propias en los últimos 3 meses cerrados (sugerido por Core Pareto de la ruta).' : 'Sin compras registradas en los últimos 3 meses cerrados.' }}
+                                                              </td>
+                                                            </tr>
+                                                          </tbody>
+                                                        </table>
+                                                      </div>
+                                                    </div>
+
+                                                    <!-- TABLA: Compras Mes Actual (MTD) si existen -->
+                                                    <div v-if="prod.compras_mes_actual && prod.compras_mes_actual.length > 0" class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
+                                                      <div class="px-2.5 py-1.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between text-[10px]">
+                                                        <div class="flex items-center gap-1.5 font-sans font-bold text-emerald-900">
+                                                          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                                          <span>Compras Mes Actual (MTD)</span>
+                                                        </div>
+                                                        <span class="text-[9px] text-emerald-800 font-mono font-bold">
+                                                          {{ prod.compras_mes_actual.length }} compra(s) · {{ prod.total_cantidad_mes_actual || 0 }} u · Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}
+                                                        </span>
+                                                      </div>
+                                                      <div class="max-h-[160px] overflow-y-auto custom-scroll">
+                                                        <table class="w-full text-left text-[9px] font-mono">
+                                                          <thead class="bg-emerald-50/30 text-emerald-900 uppercase text-[8px] sticky top-0 border-b border-emerald-100">
+                                                            <tr>
+                                                              <th class="py-1 px-2">Fecha</th>
+                                                              <th class="py-1 px-2">Factura</th>
+                                                              <th class="py-1 px-2 text-right">Cant</th>
+                                                              <th class="py-1 px-2 text-right">P. Unit</th>
+                                                              <th class="py-1 px-2 text-right">Total Bs</th>
+                                                              <th class="py-1 px-2 font-sans">Preventista</th>
+                                                            </tr>
+                                                          </thead>
+                                                          <tbody class="divide-y divide-black/[0.02]">
+                                                            <tr v-for="(it, itidx) in (prod.compras_mes_actual || [])" :key="itidx" class="hover:bg-emerald-50/20">
+                                                              <td class="py-1 px-2 font-bold text-emerald-900">{{ it.fecha }}</td>
+                                                              <td class="py-1 px-2 text-[#6E6E73]">{{ it.nro_factura }}</td>
+                                                              <td class="py-1 px-2 text-right font-bold text-emerald-700">{{ it.cantidad }} u</td>
+                                                              <td class="py-1 px-2 text-right text-[#48484A]">Bs {{ formatNum(it.precio_unitario, 2) }}</td>
+                                                              <td class="py-1 px-2 text-right font-bold text-emerald-900">Bs {{ formatNum(it.monto_bs, 2) }}</td>
+                                                              <td class="py-1 px-2 font-sans text-[#6E6E73] truncate max-w-[140px]">{{ it.vendedor }}</td>
+                                                            </tr>
+                                                          </tbody>
+                                                        </table>
+                                                      </div>
+                                                    </div>
+                                                  </div>
+
+                                                  <div v-else>
                                                     <!-- TABLA: Compras Mes Actual (MTD) -->
                                                     <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
                                                       <div class="px-2.5 py-1.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between text-[10px]">

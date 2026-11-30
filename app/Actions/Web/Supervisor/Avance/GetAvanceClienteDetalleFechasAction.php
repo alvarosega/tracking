@@ -617,6 +617,11 @@ class GetAvanceClienteDetalleFechasAction
                         $productosResultado[$idx]['cant_sugerida'] = $cantNueva;
                         $productosResultado[$idx]['monto_sugerido'] = $montoNuevo;
                         $productosResultado[$idx]['es_core_pareto'] = true;
+                        $productosResultado[$idx]['pareto_ruta_info'] = [
+                            'total_cantidad' => (int) ($pInfo['total_cantidad'] ?? 0),
+                            'clientes_count' => (int) ($pInfo['clientes_count'] ?? 0),
+                            'total_monto' => round((float) ($pInfo['total_monto'] ?? 0.0), 2),
+                        ];
                     } else {
                         $productosResultado[] = [
                             'producto' => $pInfo['producto'],
@@ -646,6 +651,11 @@ class GetAvanceClienteDetalleFechasAction
                             'cumple_sugerido' => false,
                             'compro_mes_actual' => false,
                             'es_core_pareto' => true,
+                            'pareto_ruta_info' => [
+                                'total_cantidad' => (int) ($pInfo['total_cantidad'] ?? 0),
+                                'clientes_count' => (int) ($pInfo['clientes_count'] ?? 0),
+                                'total_monto' => round((float) ($pInfo['total_monto'] ?? 0.0), 2),
+                            ],
                             'mix_propio' => 0.0,
                         ];
                         $prodKeyToIndex[$pk] = count($productosResultado) - 1;
