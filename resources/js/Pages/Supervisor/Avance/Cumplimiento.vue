@@ -2274,6 +2274,49 @@ function toggleDiaInline(fecha) {
   diaSeleccionadoInline.value = diaSeleccionadoInline.value === fecha ? null : fecha
 }
 
+const ORDEN_DIAS_SEMANA = {
+  LUNES: 1,
+  LUN: 1,
+  MARTES: 2,
+  MAR: 2,
+  MIERCOLES: 3,
+  MIE: 3,
+  JUEVES: 4,
+  JUE: 4,
+  VIERNES: 5,
+  VIE: 5,
+  SABADO: 6,
+  SAB: 6,
+  DOMINGO: 7,
+  DOM: 7,
+}
+
+function obtenerClaveOrdenDias(valor) {
+  const texto = String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .trim()
+  if (!texto || texto === 'SIN DIA') return [99]
+  const partes = texto.split(/[,/;•]+/).map(p => p.trim()).filter(Boolean)
+  const nums = partes
+    .map(p => ORDEN_DIAS_SEMANA[p] ?? 98)
+    .sort((x, y) => x - y)
+  return nums.length > 0 ? nums : [99]
+}
+
+function compararDiasSemana(diaA, diaB) {
+  const arrA = obtenerClaveOrdenDias(diaA)
+  const arrB = obtenerClaveOrdenDias(diaB)
+  const maxLen = Math.max(arrA.length, arrB.length)
+  for (let i = 0; i < maxLen; i++) {
+    const vA = arrA[i] ?? 0
+    const vB = arrB[i] ?? 0
+    if (vA !== vB) return vA - vB
+  }
+  return String(diaA || '').localeCompare(String(diaB || ''))
+}
+
 const diasRutaOrdenados = computed(() => {
   const col = sortDiasCol.value
   const dir = sortDiasDir.value === 'asc' ? 1 : -1
@@ -2282,7 +2325,9 @@ const diasRutaOrdenados = computed(() => {
       return dir * String(a.fecha || '').localeCompare(String(b.fecha || ''))
     }
     if (col === 'dia_semana') {
-      return dir * String(a.dia_semana || '').localeCompare(String(b.dia_semana || ''))
+      const cmp = compararDiasSemana(a.dia_semana, b.dia_semana)
+      if (cmp !== 0) return dir * cmp
+      return String(a.fecha || '').localeCompare(String(b.fecha || ''))
     }
     if (col === 'total_clientes') {
       return dir * (Number(a.total_clientes || 0) - Number(b.total_clientes || 0))
@@ -2584,9 +2629,9 @@ const clientesRutaFiltrados = computed(() => {
       return dir * String(a.cliente || '').localeCompare(String(b.cliente || ''))
     }
     if (col === 'dia_visita') {
-      const diaA = String(a.dia_visita || a.dia || '')
-      const diaB = String(b.dia_visita || b.dia || '')
-      return dir * diaA.localeCompare(diaB)
+      const cmp = compararDiasSemana(a.dia_visita || a.dia, b.dia_visita || b.dia)
+      if (cmp !== 0) return dir * cmp
+      return Number(b.monto_bs || 0) - Number(a.monto_bs || 0)
     }
     if (col === 'tiene_logro') {
       const logroA = a.tiene_logro ? 1 : 0
