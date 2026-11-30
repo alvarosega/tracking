@@ -483,31 +483,15 @@
                     <div class="bg-white/95 backdrop-blur-xl rounded-[12px] border border-black/[0.08] p-3 shadow-md space-y-2.5">
                       <!-- Cabecera del Desglose de Ruta con Switch Principal -->
                       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-                        <div class="flex items-center gap-2">
+                        <div v-if="!esVolumenKpi" class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3]"></span>
                           <div>
                             <div class="text-[12px] font-bold text-[#1D1D1F] flex items-center gap-1.5 flex-wrap">
-                              <template v-if="esModoVendedorActivo && esVolumenKpi">
-                                <span>Desglose de Ventas del Vendedor: {{ r.vendedor }}</span>
-                                <span
-                                  v-for="rf in (r.rutas_facturadas || [])"
-                                  :key="rf"
-                                  class="px-1.5 py-0.5 rounded-[5px] text-[9.5px] font-mono font-bold bg-blue-50 text-[#0071E3] border border-blue-200/70"
-                                  title="Ruta con facturas emitidas por este vendedor en fact_ventas"
-                                >
-                                  {{ rf }}
-                                </span>
-                              </template>
-                              <template v-else>
-                                <span>Desglose de Ruta: {{ rutaExpandida || r.ruta }}</span>
-                                <span class="text-[10px] text-[#86868B] font-normal">({{ r.vendedor || 'Preventista no asignado' }})</span>
-                              </template>
+                              <span>Desglose de Ruta: {{ rutaExpandida || r.ruta }}</span>
+                              <span class="text-[10px] text-[#86868B] font-normal">({{ r.vendedor || 'Preventista no asignado' }})</span>
                             </div>
                             <div class="text-[10px] text-[#6E6E73]">
-                              <template v-if="modoDetalleRuta === 'dias'">
-                                <strong>{{ diasRuta.length }} días</strong> con ventas registradas · Total acumulado: <strong class="text-[#0071E3]">Bs {{ formatNum(totalVentaDiasRuta, 2) }}</strong>
-                              </template>
-                              <template v-else-if="modoActivo === 'cob_core'">
+                              <template v-if="modoActivo === 'cob_core'">
                                 {{ carteraClientes.length }} clientes registrados · 
                                 <strong class="text-blue-600 font-bold">{{ clientesConHistorico.length }} con histórico 3M</strong> ·
                                 <strong class="text-emerald-600 font-bold">{{ clientesConCompra.length }} compradores MTD</strong> ·
@@ -530,107 +514,100 @@
                                   </span>
                                 </template>
                               </template>
-                              <template v-else>
-                                {{ carteraClientes.length }} clientes registrados · 
-                                <strong class="text-emerald-600 font-bold">{{ clientesConCompra.length }} compradores únicos</strong>
-                              </template>
                             </div>
                           </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2">
-                          <!-- Switch Principal: Por Día (Acumulado) vs Por Clientes (Oculto en Cobertura: niveles Ruta -> Cliente -> Detalle de compra) -->
-                          <div v-if="!esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
+                        <!-- Switch Principal para Volumen: Por Día vs Por Cliente -->
+                        <div v-if="!esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
+                          <button
+                            type="button"
+                            @click="modoDetalleRuta = 'dias'"
+                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
+                            :class="modoDetalleRuta === 'dias' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                            title="Ver venta por día y acumulado progresivo"
+                          >
+                            <span>Por Día</span>
+                          </button>
+                          <button
+                            type="button"
+                            @click="modoDetalleRuta = 'clientes'"
+                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
+                            :class="modoDetalleRuta === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                            title="Ver listado de clientes individuales"
+                          >
+                            <span>Por Cliente</span>
+                          </button>
+                        </div>
+
+                        <div v-if="modoDetalleRuta === 'clientes'" class="flex flex-wrap items-center gap-2">
+                          <!-- Controles secundarios de clientes (solo para Cobertura) -->
+                          <div v-if="esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
                             <button
                               type="button"
-                              @click="modoDetalleRuta = 'dias'"
-                              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
-                              :class="modoDetalleRuta === 'dias' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                              title="Ver venta por día y acumulado progresivo"
+                              @click="filtroClientesTab = 'todos'"
+                              class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="filtroClientesTab === 'todos' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
                             >
-                              <span>Venta por Día (Acumulado)</span>
+                              Todos ({{ carteraClientes.length }})
                             </button>
                             <button
                               type="button"
-                              @click="modoDetalleRuta = 'clientes'"
-                              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
-                              :class="modoDetalleRuta === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                              title="Ver listado de clientes individuales"
+                              @click="filtroClientesTab = 'compradores'"
+                              class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="filtroClientesTab === 'compradores' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
                             >
-                              <span>Por Clientes ({{ carteraClientes.length }})</span>
+                              {{ modoActivo === 'cob_core' ? 'Compraron MTD' : 'Cubiertos' }} ({{ clientesCubiertos.length }})
+                            </button>
+                            <button
+                              v-if="clientesBajoUmbral.length > 0"
+                              type="button"
+                              @click="filtroClientesTab = 'bajo_umbral'"
+                              class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="filtroClientesTab === 'bajo_umbral' ? 'glass-active-pill text-amber-700' : 'text-[#6E6E73]'"
+                              :title="`Clientes con compra que no alcanzaron el umbral mínimo del canal (${reglaCoberturaRuta?.operador || '>='} Bs ${reglaCoberturaRuta?.min || 0})`"
+                            >
+                              Bajo Umbral ({{ clientesBajoUmbral.length }})
+                            </button>
+                            <button
+                              type="button"
+                              @click="filtroClientesTab = 'sin_compra'"
+                              class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="filtroClientesTab === 'sin_compra' ? 'glass-active-pill text-red-700' : 'text-[#6E6E73]'"
+                            >
+                              Sin Compra ({{ clientesSinCompra.length }})
+                            </button>
+                            <button
+                              v-if="modoActivo === 'cob_core'"
+                              type="button"
+                              @click="filtroClientesTab = 'con_historico'"
+                              class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="filtroClientesTab === 'con_historico' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
+                            >
+                              Con Histórico ({{ clientesConHistorico.length }})
                             </button>
                           </div>
 
-                          <!-- Controles secundarios para clientes -->
-                          <template v-if="modoDetalleRuta === 'clientes'">
-                            <div class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
-                              <button
-                                type="button"
-                                @click="filtroClientesTab = 'todos'"
-                                class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
-                                :class="filtroClientesTab === 'todos' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
-                              >
-                                Todos ({{ carteraClientes.length }})
-                              </button>
-                              <button
-                                type="button"
-                                @click="filtroClientesTab = 'compradores'"
-                                class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
-                                :class="filtroClientesTab === 'compradores' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
-                              >
-                                {{ modoActivo === 'cob_core' ? 'Compraron MTD' : (esCobertura ? 'Cubiertos' : 'Compraron') }} ({{ esCobertura ? clientesCubiertos.length : clientesConCompra.length }})
-                              </button>
-                              <button
-                                v-if="esCobertura && clientesBajoUmbral.length > 0"
-                                type="button"
-                                @click="filtroClientesTab = 'bajo_umbral'"
-                                class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
-                                :class="filtroClientesTab === 'bajo_umbral' ? 'glass-active-pill text-amber-700' : 'text-[#6E6E73]'"
-                                :title="`Clientes con compra que no alcanzaron el umbral mínimo del canal (${reglaCoberturaRuta?.operador || '>='} Bs ${reglaCoberturaRuta?.min || 0})`"
-                              >
-                                Bajo Umbral ({{ clientesBajoUmbral.length }})
-                              </button>
-                              <button
-                                v-if="esCobertura"
-                                type="button"
-                                @click="filtroClientesTab = 'sin_compra'"
-                                class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
-                                :class="filtroClientesTab === 'sin_compra' ? 'glass-active-pill text-red-700' : 'text-[#6E6E73]'"
-                              >
-                                Sin Compra ({{ clientesSinCompra.length }})
-                              </button>
-                              <button
-                                v-if="modoActivo === 'cob_core'"
-                                type="button"
-                                @click="filtroClientesTab = 'con_historico'"
-                                class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
-                                :class="filtroClientesTab === 'con_historico' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
-                              >
-                                Con Histórico ({{ clientesConHistorico.length }})
-                              </button>
-                            </div>
+                          <input
+                            v-model="busquedaClienteTexto"
+                            type="text"
+                            placeholder="Buscar cliente..."
+                            class="text-[10px] bg-black/[0.03] border border-black/[0.06] rounded-[7px] px-2 py-1 w-40 focus:outline-none font-medium"
+                          />
 
-                            <input
-                              v-model="busquedaClienteTexto"
-                              type="text"
-                              placeholder="Buscar cliente..."
-                              class="text-[10px] bg-black/[0.03] border border-black/[0.06] rounded-[7px] px-2 py-1 w-32 focus:outline-none font-medium"
-                            />
-
-                            <!-- Botón para descargar PDF cuando tengamos seleccionado 'sin_compra' o 'bajo_umbral' en Cobertura -->
-                            <button
-                              v-if="esCobertura && (filtroClientesTab === 'sin_compra' || filtroClientesTab === 'bajo_umbral')"
-                              type="button"
-                              @click.stop="descargarPdfSinCompraRuta(r)"
-                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/80 text-[10px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                              :title="`Descargar lista de ${clientesSinCobertura.length} clientes no cubiertos (sin compra y bajo umbral) en PDF agrupados por día de visita`"
-                            >
-                              <svg class="w-3.5 h-3.5 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                              </svg>
-                              <span>Descargar PDF ({{ clientesSinCobertura.length }})</span>
-                            </button>
-                          </template>
+                          <!-- Botón para descargar PDF cuando tengamos seleccionado 'sin_compra' o 'bajo_umbral' en Cobertura -->
+                          <button
+                            v-if="esCobertura && (filtroClientesTab === 'sin_compra' || filtroClientesTab === 'bajo_umbral')"
+                            type="button"
+                            @click.stop="descargarPdfSinCompraRuta(r)"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/80 text-[10px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                            :title="`Descargar lista de ${clientesSinCobertura.length} clientes no cubiertos (sin compra y bajo umbral) en PDF agrupados por día de visita`"
+                          >
+                            <svg class="w-3.5 h-3.5 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span>Descargar PDF ({{ clientesSinCobertura.length }})</span>
+                          </button>
                         </div>
                       </div>
 
@@ -3166,8 +3143,7 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
       } else if (!modoDetalleRuta.value) {
         modoDetalleRuta.value = 'dias'
       }
-      const tienenCompra = carteraClientes.value.filter(c => c.tiene_logro || (c.cantidad || 0) > 0 || (c.monto_bs || 0) > 0)
-      filtroClientesTab.value = tienenCompra.length > 0 ? 'compradores' : 'todos'
+      filtroClientesTab.value = 'todos'
     }
   } catch (err) {
     console.error('Error al cargar desglose:', err)
