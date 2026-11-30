@@ -523,9 +523,29 @@
                           />
                         </div>
 
-                        <div v-if="modoDetalleRuta === 'clientes'" class="flex flex-wrap items-center gap-2">
-                          <!-- Controles secundarios de clientes (solo para Cobertura) -->
-                          <div v-if="esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
+                        <div v-if="modoDetalleRuta === 'clientes'" class="flex flex-wrap items-center justify-between gap-2 w-full" :class="!esCobertura ? 'w-auto' : ''">
+                          <!-- Switch Cobertura Core: Clientes vs Histórico Clientes -->
+                          <div v-if="modoActivo === 'cob_core'" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
+                            <button
+                              type="button"
+                              @click="cambiarVistaCobCore('clientes')"
+                              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="vistaCobCore === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                            >
+                              Clientes
+                            </button>
+                            <button
+                              type="button"
+                              @click="cambiarVistaCobCore('historico')"
+                              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                              :class="vistaCobCore === 'historico' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                            >
+                              Histórico Clientes
+                            </button>
+                          </div>
+
+                          <!-- Controles secundarios de clientes (solo para Cobertura 100%) -->
+                          <div v-else-if="esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
                             <button
                               type="button"
                               @click="filtroClientesTab = 'todos'"
@@ -540,7 +560,7 @@
                               class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
                               :class="filtroClientesTab === 'compradores' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
                             >
-                              {{ modoActivo === 'cob_core' ? 'Compraron MTD' : 'Cubiertos' }} ({{ clientesCubiertos.length }})
+                              Cubiertos ({{ clientesCubiertos.length }})
                             </button>
                             <button
                               v-if="clientesBajoUmbral.length > 0"
@@ -560,37 +580,30 @@
                             >
                               Sin Compra ({{ clientesSinCompra.length }})
                             </button>
-                            <button
-                              v-if="modoActivo === 'cob_core'"
-                              type="button"
-                              @click="filtroClientesTab = 'con_historico'"
-                              class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer font-bold"
-                              :class="filtroClientesTab === 'con_historico' ? 'glass-active-pill text-[#0071E3]' : 'text-[#6E6E73]'"
-                            >
-                              Con Histórico ({{ clientesConHistorico.length }})
-                            </button>
                           </div>
 
-                          <input
-                            v-model="busquedaClienteTexto"
-                            type="text"
-                            placeholder="Buscar cliente..."
-                            class="text-[10px] bg-black/[0.03] border border-black/[0.06] rounded-[7px] px-2 py-1 w-40 focus:outline-none font-medium"
-                          />
+                          <div class="flex flex-wrap items-center gap-2">
+                            <input
+                              v-model="busquedaClienteTexto"
+                              type="text"
+                              placeholder="Buscar cliente..."
+                              class="text-[10px] bg-black/[0.03] border border-black/[0.06] rounded-[7px] px-2 py-1 w-40 focus:outline-none font-medium"
+                            />
 
-                          <!-- Botón para descargar PDF cuando tengamos seleccionado 'sin_compra' o 'bajo_umbral' en Cobertura -->
-                          <button
-                            v-if="esCobertura && (filtroClientesTab === 'sin_compra' || filtroClientesTab === 'bajo_umbral')"
-                            type="button"
-                            @click.stop="descargarPdfSinCompraRuta(r)"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/80 text-[10px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                            :title="`Descargar lista de ${clientesSinCobertura.length} clientes no cubiertos (sin compra y bajo umbral) en PDF agrupados por día de visita`"
-                          >
-                            <svg class="w-3.5 h-3.5 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <span>Descargar PDF ({{ clientesSinCobertura.length }})</span>
-                          </button>
+                            <!-- Botón para descargar PDF cuando tengamos seleccionado 'sin_compra' o 'bajo_umbral' en Cobertura 100% -->
+                            <button
+                              v-if="esCobertura && modoActivo !== 'cob_core' && (filtroClientesTab === 'sin_compra' || filtroClientesTab === 'bajo_umbral')"
+                              type="button"
+                              @click.stop="descargarPdfSinCompraRuta(r)"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[7px] bg-red-50 hover:bg-red-100 text-red-700 border border-red-200/80 text-[10px] font-bold transition-all shadow-xs cursor-pointer active:scale-95"
+                              :title="`Descargar lista de ${clientesSinCobertura.length} clientes no cubiertos (sin compra y bajo umbral) en PDF agrupados por día de visita`"
+                            >
+                              <svg class="w-3.5 h-3.5 text-red-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                              <span>Descargar PDF ({{ clientesSinCobertura.length }})</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
 
@@ -975,7 +988,64 @@
                                 </div>
                               </th>
 
-                              <template v-if="modoActivo === 'cob_core'">
+                              <template v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
+                                <th
+                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/70"
+                                  :class="sortClientesCol === 'total_sugerido' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('total_sugerido')"
+                                  title="Ordenar por Total Hábito Sugerido de Compra (Bs)"
+                                >
+                                  <div class="flex items-center justify-end gap-1">
+                                    <span>Hábito (Bs)</span>
+                                    <span v-if="sortClientesCol === 'total_sugerido'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  </div>
+                                </th>
+                                <th
+                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/40"
+                                  :class="sortClientesCol === 'cuota_objetivo' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('cuota_objetivo')"
+                                  title="Ordenar por Objetivo correspondiente al Cliente según su Peso (Bs)"
+                                >
+                                  <div class="flex items-center justify-end gap-1">
+                                    <span>Objetivo (Bs)</span>
+                                    <span v-if="sortClientesCol === 'cuota_objetivo'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  </div>
+                                </th>
+                                <th
+                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-amber-50/50"
+                                  :class="sortClientesCol === 'brecha' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('brecha')"
+                                  title="Brecha a Cubrir = Objetivo - Hábito Sugerido (Bs)"
+                                >
+                                  <div class="flex items-center justify-end gap-1">
+                                    <span>Brecha (Bs)</span>
+                                    <span v-if="sortClientesCol === 'brecha'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  </div>
+                                </th>
+                                <th
+                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                  :class="sortClientesCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('monto_bs')"
+                                  title="Ordenar por Venta Mes Actual (MTD)"
+                                >
+                                  <div class="flex items-center justify-end gap-1">
+                                    <span>{{ nombreMesActualCorto }} (Bs)</span>
+                                    <span v-if="sortClientesCol === 'monto_bs'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  </div>
+                                </th>
+                                <th
+                                  class="py-1.5 px-2.5 text-center w-24 cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                  :class="sortClientesCol === 'tiene_logro' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('tiene_logro')"
+                                  title="Ordenar por Estado de Compra Mes Actual"
+                                >
+                                  <div class="flex items-center justify-center gap-1">
+                                    <span>Estado</span>
+                                    <span v-if="sortClientesCol === 'tiene_logro'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  </div>
+                                </th>
+                              </template>
+                              <template v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'">
                                 <th
                                   v-for="mesObj in mesesCerradosRuta"
                                   :key="mesObj.ym"
@@ -1020,50 +1090,6 @@
                                   <div class="flex items-center justify-end gap-1">
                                     <span>Hábito (Bs)</span>
                                     <span v-if="sortClientesCol === 'total_sugerido'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
-                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-purple-50/40"
-                                  :class="sortClientesCol === 'cuota_objetivo' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('cuota_objetivo')"
-                                  title="Ordenar por Objetivo correspondiente al Cliente según su Peso (Bs)"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>Objetivo (Bs)</span>
-                                    <span v-if="sortClientesCol === 'cuota_objetivo'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
-                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors bg-amber-50/50"
-                                  :class="sortClientesCol === 'brecha' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('brecha')"
-                                  title="Brecha a Cubrir = Objetivo - Hábito Sugerido (Bs)"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>Brecha (Bs)</span>
-                                    <span v-if="sortClientesCol === 'brecha'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
-                                  class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('monto_bs')"
-                                  title="Ordenar por Venta Mes Actual"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>{{ nombreMesActualCorto }} (Bs)</span>
-                                    <span v-if="sortClientesCol === 'monto_bs'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
-                                  class="py-1.5 px-2.5 text-center w-24 cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'tiene_logro' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('tiene_logro')"
-                                  title="Ordenar por Estado de Compra Mes Actual"
-                                >
-                                  <div class="flex items-center justify-center gap-1">
-                                    <span>Estado MTD</span>
-                                    <span v-if="sortClientesCol === 'tiene_logro'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
                                 </th>
                               </template>
@@ -1188,20 +1214,7 @@
                                 </td>
                                 <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ cli.dia_visita || cli.dia }}</td>
 
-                                <template v-if="modoActivo === 'cob_core'">
-                                  <td
-                                    v-for="mesObj in mesesCerradosRuta"
-                                    :key="mesObj.ym"
-                                    class="py-1.5 px-2.5 text-right font-mono text-[#48484A]"
-                                  >
-                                    {{ (cli.meses_bs?.[mesObj.ym] || 0) > 0 ? `Bs ${formatNum(cli.meses_bs[mesObj.ym], 2)}` : '-' }}
-                                  </td>
-                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                    Bs {{ formatNum(cli.total_monto_3m, 2) }}
-                                  </td>
-                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#0071E3] bg-blue-50/20">
-                                    {{ formatPct(cli.peso_3m) }}
-                                  </td>
+                                <template v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
                                   <td class="py-1.5 px-2.5 text-right font-mono font-bold text-purple-900 bg-purple-50/30">
                                     <span v-if="(cli.total_sugerido || 0) > 0">
                                       Bs {{ formatNum(cli.total_sugerido, 2) }}
@@ -1239,6 +1252,29 @@
                                     </span>
                                   </td>
                                 </template>
+                                <template v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'">
+                                  <td
+                                    v-for="mesObj in mesesCerradosRuta"
+                                    :key="mesObj.ym"
+                                    class="py-1.5 px-2.5 text-right font-mono text-[#48484A]"
+                                  >
+                                    {{ (cli.meses_bs?.[mesObj.ym] || 0) > 0 ? `Bs ${formatNum(cli.meses_bs[mesObj.ym], 2)}` : '-' }}
+                                  </td>
+                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
+                                    Bs {{ formatNum(cli.total_monto_3m, 2) }}
+                                  </td>
+                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#0071E3] bg-blue-50/20">
+                                    {{ formatPct(cli.peso_3m) }}
+                                  </td>
+                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold text-purple-900 bg-purple-50/30">
+                                    <span v-if="(cli.total_sugerido || 0) > 0">
+                                      Bs {{ formatNum(cli.total_sugerido, 2) }}
+                                    </span>
+                                    <span v-else class="text-[9px] text-[#86868B] font-sans font-medium italic">
+                                      Pendiente
+                                    </span>
+                                  </td>
+                                </template>
                                 <template v-else-if="esCobertura">
                                   <td class="py-1.5 px-2.5 text-right font-bold" :class="cli.monto_bs > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
                                     {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
@@ -1261,7 +1297,7 @@
                               </tr>
                               <!-- Detalle acordeón de productos, sugeridos y compras del cliente -->
                               <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-blue-50/20">
-                                <td :colspan="modoActivo === 'cob_core' ? 15 : (esCobertura ? 8 : 7)" class="p-3 border-y border-black/[0.05]">
+                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 10) : (esCobertura ? 8 : 7)" class="p-3 border-y border-black/[0.05]">
                                   <div class="apple-glass-card rounded-[12px] p-3 space-y-3 bg-white/95 border border-black/[0.06] shadow-sm">
                                     <!-- Indicador de carga -->
                                     <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="py-6 text-center text-[11px] text-[#86868B] flex items-center justify-center gap-2 font-sans font-medium">
@@ -1270,53 +1306,17 @@
                                     </div>
 
                                     <template v-else-if="detalleClienteFechasMap[cli.cliente_id]">
-                                      <!-- Barra de Resumen (solo para Cobertura Core) -->
+                                      <!-- Barra Compacta para Cobertura Core: sin cliente/ID/ruta redundantes -->
                                       <div
                                         v-if="modoActivo === 'cob_core'"
-                                        class="flex flex-wrap items-center justify-between gap-3 p-2.5 rounded-[10px] bg-[#F8F8FA] border border-black/[0.05]"
+                                        class="flex flex-wrap items-center justify-between gap-2"
                                       >
                                         <div class="flex items-center gap-2">
-                                          <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3] shrink-0"></span>
-                                          <span class="font-sans font-bold text-[#1D1D1F] text-[12px]">{{ cli.cliente }}</span>
-                                          <span class="text-[#86868B] font-mono text-[10px]">ID: {{ cli.cliente_id }}</span>
-                                          <span class="text-[#86868B] font-sans text-[10px]">· Ruta {{ r.ruta }}</span>
-                                        </div>
-
-                                        <div class="flex flex-wrap items-center gap-4 text-[10px] font-mono">
-                                          <div>
-                                            <span class="text-[#86868B] font-sans">Cuota Objetivo: </span>
-                                            <strong class="text-[#6B21A8] font-bold">{{ cli.cuota_objetivo > 0 ? `Bs ${formatNum(cli.cuota_objetivo, 2)}` : '-' }}</strong>
-                                            <span class="text-[9px] text-[#86868B] font-sans ml-1">({{ formatPct(cli.peso_3m) }})</span>
-                                          </div>
-                                          <div v-if="detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.estado_desarrollo === 'pendiente_desarrollo' || totalClienteSugeridoBs(cli.cliente_id) === 0" class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-sans font-bold">
+                                          <div
+                                            v-if="vistaCobCore === 'clientes' && (detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.estado_desarrollo === 'pendiente_desarrollo' || totalClienteSugeridoBs(cli.cliente_id) === 0)"
+                                            class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-sans font-bold"
+                                          >
                                             Pendiente de desarrollo (Sin hábitos consolidados)
-                                          </div>
-                                          <template v-else>
-                                            <div>
-                                              <span class="text-[#86868B] font-sans">Sugerido Nivelado: </span>
-                                              <strong class="text-purple-900 font-bold">Bs {{ formatNum(totalClienteSugeridoBs(cli.cliente_id), 2) }}</strong>
-                                              <span class="text-[9px] text-purple-700 font-sans ml-1">({{ totalClienteSugeridoCant(cli.cliente_id) }} u)</span>
-                                            </div>
-                                            <div v-if="(detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.exceso_bs || 0) > 0">
-                                              <span class="text-[#86868B] font-sans">Exceso (+): </span>
-                                              <strong class="text-emerald-700 font-bold">
-                                                +Bs {{ formatNum(detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.exceso_bs, 2) }}
-                                              </strong>
-                                              <span class="text-[8px] text-emerald-600 font-sans ml-0.5">({{ detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.pct_exceso }}%)</span>
-                                            </div>
-                                            <div v-else-if="cli.cuota_objetivo > 0">
-                                              <span class="text-[#86868B] font-sans">Brecha (&Delta;): </span>
-                                              <strong :class="(cli.cuota_objetivo - totalClienteSugeridoBs(cli.cliente_id)) > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700 font-bold'">
-                                                Bs {{ formatNum(Math.max(0, cli.cuota_objetivo - totalClienteSugeridoBs(cli.cliente_id)), 2) }}
-                                              </strong>
-                                            </div>
-                                          </template>
-                                          <div>
-                                            <span class="text-[#86868B] font-sans">Comprado MTD: </span>
-                                            <strong :class="totalClienteMtdBs(cli.cliente_id) > 0 ? 'text-emerald-700 font-bold' : 'text-[#86868B]'">
-                                              Bs {{ formatNum(totalClienteMtdBs(cli.cliente_id), 2) }}
-                                            </strong>
-                                            <span v-if="totalClienteMtdCant(cli.cliente_id) > 0" class="text-[9px] text-emerald-600 font-sans ml-1">({{ totalClienteMtdCant(cli.cliente_id) }} u)</span>
                                           </div>
                                         </div>
 
@@ -1326,7 +1326,7 @@
                                             v-model="busquedaHistorialCliente"
                                             type="text"
                                             placeholder="Buscar producto o código..."
-                                            class="apple-control-pill rounded-[8px] pl-6 pr-2.5 py-1 text-[10px] w-48 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-sans"
+                                            class="apple-control-pill rounded-[8px] pl-6 pr-2.5 py-1 text-[10px] w-52 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-sans"
                                           />
                                           <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1466,26 +1466,18 @@
                                       >
                                         <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
                                           <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
-                                            <!-- Headers Cobertura Core -->
-                                            <tr v-if="modoActivo === 'cob_core'">
+                                            <!-- Headers Cobertura Core: Clientes (Sugerido vs Compra MTD) -->
+                                            <tr v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
                                               <!-- Columna 1: Producto -->
                                               <th class="py-2 px-3 text-left font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('producto')">
                                                 <div class="flex items-center gap-1.5">
                                                   <span class="text-[#1D1D1F] font-bold">Producto</span>
                                                   <span v-if="sortProdCol === 'producto'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
-                                                  <span class="text-[8px] text-[#86868B] lowercase font-normal">(clic fila para fechas)</span>
+                                                  <span class="text-[8px] text-[#86868B] lowercase font-normal">(clic fila para fechas MTD)</span>
                                                 </div>
                                               </th>
 
-                                              <!-- Columna 2: Total Compra 3M -->
-                                              <th class="py-2 px-3 text-right font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('total_bs_3m')">
-                                                <div class="flex items-center justify-end gap-1">
-                                                  <span class="text-[#1D1D1F] font-bold">Total Compra {{ mesesCerradosRuta.length || store.mesesHistorico }}M</span>
-                                                  <span v-if="sortProdCol === 'total_bs_3m'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
-                                                </div>
-                                              </th>
-
-                                              <!-- Columna 3: Sugerido a Comprar -->
+                                              <!-- Columna 2: Sugerido a Comprar -->
                                               <th class="py-2 px-3 text-right bg-purple-50/60 font-sans cursor-pointer hover:bg-purple-100/60" @click="ordenarProductos('monto_sugerido')" title="Sugerido = ceil(Cant 3M / 3) x Precio Últ. Compra">
                                                 <div class="flex items-center justify-end gap-1">
                                                   <span class="text-purple-900 font-bold">Sugerido a Comprar</span>
@@ -1493,11 +1485,44 @@
                                                 </div>
                                               </th>
 
-                                              <!-- Columna 4: Compra MTD -->
+                                              <!-- Columna 3: Compra MTD -->
                                               <th class="py-2 px-3 text-right bg-emerald-50/40 font-sans cursor-pointer hover:bg-emerald-100/40" @click="ordenarProductos('total_bs_mes_actual')" title="Compra acumulada del mes en curso">
                                                 <div class="flex items-center justify-end gap-1">
                                                   <span class="text-emerald-900 font-bold">Compra MTD</span>
                                                   <span v-if="sortProdCol === 'total_bs_mes_actual'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
+                                                </div>
+                                              </th>
+                                            </tr>
+                                            <!-- Headers Cobertura Core: Histórico Clientes (Últimos 3 Meses) -->
+                                            <tr v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'">
+                                              <th class="py-2 px-3 text-left font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('producto')">
+                                                <div class="flex items-center gap-1.5">
+                                                  <span class="text-[#1D1D1F] font-bold">Producto</span>
+                                                  <span v-if="sortProdCol === 'producto'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
+                                                  <span class="text-[8px] text-[#86868B] lowercase font-normal">(clic fila para fechas 3M)</span>
+                                                </div>
+                                              </th>
+                                              <th
+                                                v-for="mesObj in mesesCerradosRuta"
+                                                :key="mesObj.ym"
+                                                class="py-2 px-3 text-right font-sans cursor-pointer hover:bg-black/[0.04]"
+                                                @click="ordenarProductos(`prod_mes_${mesObj.ym}`)"
+                                              >
+                                                <div class="flex items-center justify-end gap-1">
+                                                  <span class="text-[#1D1D1F] font-bold">{{ mesObj.corto }} (Bs)</span>
+                                                  <span v-if="sortProdCol === `prod_mes_${mesObj.ym}`" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
+                                                </div>
+                                              </th>
+                                              <th class="py-2 px-3 text-right font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('total_bs_3m')">
+                                                <div class="flex items-center justify-end gap-1">
+                                                  <span class="text-[#1D1D1F] font-bold">Total {{ mesesCerradosRuta.length || 3 }}M</span>
+                                                  <span v-if="sortProdCol === 'total_bs_3m'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
+                                                </div>
+                                              </th>
+                                              <th class="py-2 px-3 text-right bg-purple-50/60 font-sans cursor-pointer hover:bg-purple-100/60" @click="ordenarProductos('monto_sugerido')">
+                                                <div class="flex items-center justify-end gap-1">
+                                                  <span class="text-purple-900 font-bold">Hábito Sugerido</span>
+                                                  <span v-if="sortProdCol === 'monto_sugerido'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
                                                 </div>
                                               </th>
                                             </tr>
@@ -1563,24 +1588,8 @@
                                                   </div>
                                                 </td>
 
-                                                <template v-if="modoActivo === 'cob_core'">
-                                                  <!-- 2. Total Compra 3M -->
-                                                  <td class="py-2 px-3 text-right">
-                                                    <div class="font-bold text-[#1D1D1F]">
-                                                      {{ (prod.total_bs_3m || 0) > 0 ? `Bs ${formatNum(prod.total_bs_3m, 2)}` : '-' }}
-                                                    </div>
-                                                    <div class="text-[9px] text-[#86868B] flex items-center justify-end gap-1">
-                                                      <span>{{ (prod.total_cantidad_3m || 0) > 0 ? `${prod.total_cantidad_3m} u` : '0 u' }}</span>
-                                                      <span v-if="(prod.meses_distintos_3m || 0) > 0" class="text-amber-700 font-semibold" title="Meses distintos con compras">
-                                                        · {{ prod.meses_distintos_3m }} {{ prod.meses_distintos_3m === 1 ? 'mes' : 'meses' }}
-                                                      </span>
-                                                      <span v-else-if="(prod.frecuencia_compra || 0) > 0" class="text-amber-700 font-semibold">
-                                                        · {{ prod.frecuencia_compra }} {{ prod.frecuencia_compra === 1 ? 'compra' : 'compras' }}
-                                                      </span>
-                                                    </div>
-                                                  </td>
-
-                                                  <!-- 3. Sugerido a Comprar -->
+                                                <template v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
+                                                  <!-- 2. Sugerido a Comprar -->
                                                   <td class="py-2 px-3 text-right bg-purple-50/20">
                                                     <div class="font-bold text-purple-900">
                                                       {{ (prod.monto_sugerido || 0) > 0 ? `Bs ${formatNum(prod.monto_sugerido, 2)}` : '-' }}
@@ -1592,7 +1601,7 @@
                                                     </div>
                                                   </td>
 
-                                                  <!-- 4. Compra MTD (Match Sugerido para Cobertura Core) -->
+                                                  <!-- 3. Compra MTD (Match Sugerido para Cobertura Core) -->
                                                   <td class="py-2 px-3 text-right bg-emerald-50/20">
                                                     <div class="flex items-center justify-end gap-2">
                                                       <span 
@@ -1627,6 +1636,38 @@
                                                     </div>
                                                   </td>
                                                 </template>
+                                                <template v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'">
+                                                  <td
+                                                    v-for="mesObj in mesesCerradosRuta"
+                                                    :key="mesObj.ym"
+                                                    class="py-2 px-3 text-right font-mono text-[#48484A]"
+                                                  >
+                                                    {{ (prod.por_mes?.[mesObj.ym] || 0) > 0 ? `Bs ${formatNum(prod.por_mes[mesObj.ym], 2)}` : '-' }}
+                                                  </td>
+                                                  <td class="py-2 px-3 text-right">
+                                                    <div class="font-bold text-[#1D1D1F]">
+                                                      {{ (prod.total_bs_3m || 0) > 0 ? `Bs ${formatNum(prod.total_bs_3m, 2)}` : '-' }}
+                                                    </div>
+                                                    <div class="text-[9px] text-[#86868B] flex items-center justify-end gap-1">
+                                                      <span>{{ (prod.total_cantidad_3m || 0) > 0 ? `${prod.total_cantidad_3m} u` : '0 u' }}</span>
+                                                      <span v-if="(prod.meses_distintos_3m || 0) > 0" class="text-amber-700 font-semibold" title="Meses distintos con compras">
+                                                        · {{ prod.meses_distintos_3m }} {{ prod.meses_distintos_3m === 1 ? 'mes' : 'meses' }}
+                                                      </span>
+                                                      <span v-else-if="(prod.frecuencia_compra || 0) > 0" class="text-amber-700 font-semibold">
+                                                        · {{ prod.frecuencia_compra }} {{ prod.frecuencia_compra === 1 ? 'compra' : 'compras' }}
+                                                      </span>
+                                                    </div>
+                                                  </td>
+                                                  <td class="py-2 px-3 text-right bg-purple-50/20">
+                                                    <div class="font-bold text-purple-900">
+                                                      {{ (prod.monto_sugerido || 0) > 0 ? `Bs ${formatNum(prod.monto_sugerido, 2)}` : '-' }}
+                                                    </div>
+                                                    <div class="text-[9px] text-purple-700 flex items-center justify-end gap-1.5">
+                                                      <span v-if="prod.cant_sugerida > 0" class="font-bold">{{ prod.cant_sugerida }} u</span>
+                                                      <span v-else class="text-[8px] text-[#86868B] italic">No califica</span>
+                                                    </div>
+                                                  </td>
+                                                </template>
                                                 <template v-else>
                                                   <!-- 2. Cantidad Comprada -->
                                                   <td class="py-2 px-3 text-right font-mono font-bold text-[#1D1D1F]">
@@ -1647,10 +1688,10 @@
 
                                               <!-- Sub-fila de Detalle de Fechas -->
                                               <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/60">
-                                                <td colspan="4" class="p-3 border-y border-black/[0.06]">
-                                                  <div :class="modoActivo === 'cob_core' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : ''">
-                                                    <!-- TABLA 1: Compras 3 Meses Cerrados (solo Cobertura Core) -->
-                                                    <div v-if="modoActivo === 'cob_core'" class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
+                                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (3 + mesesCerradosRuta.length) : 3) : 4" class="p-3 border-y border-black/[0.06]">
+                                                  <div>
+                                                    <!-- TABLA 1: Compras 3 Meses Cerrados (solo en Cobertura Core > Histórico Clientes) -->
+                                                    <div v-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'" class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
                                                       <div class="px-2.5 py-1.5 bg-[#F0F2F5] border-b border-black/[0.05] flex items-center justify-between text-[10px]">
                                                         <div class="flex items-center gap-1.5 font-sans font-bold text-[#1D1D1F]">
                                                           <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
@@ -1687,8 +1728,8 @@
                                                       </div>
                                                     </div>
 
-                                                    <!-- TABLA 2: Compras Mes Actual (MTD) -->
-                                                    <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
+                                                    <!-- TABLA 2: Compras Mes Actual (MTD) (oculto en Cobertura Core > Histórico Clientes) -->
+                                                    <div v-if="!(modoActivo === 'cob_core' && vistaCobCore === 'historico')" class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
                                                       <div class="px-2.5 py-1.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between text-[10px]">
                                                         <div class="flex items-center gap-1.5 font-sans font-bold text-emerald-900">
                                                           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -1731,13 +1772,9 @@
                                           </tbody>
                                           <!-- Pie de Tabla: TOTALES DEL CLIENTE -->
                                           <tfoot class="bg-[#F8F8FA] border-t-2 border-black/[0.08] text-[10px] font-mono font-bold">
-                                            <tr v-if="modoActivo === 'cob_core'">
+                                            <tr v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
                                               <td class="py-2 px-3 font-sans text-[#1D1D1F]">
                                                 TOTAL CLIENTE ({{ productosHistorialFiltrados(cli.cliente_id).length }} productos)
-                                              </td>
-                                              <td class="py-2 px-3 text-right text-[#1D1D1F]">
-                                                <div>Bs {{ formatNum(totalCliente3mBs(cli.cliente_id), 2) }}</div>
-                                                <div class="text-[9px] text-[#86868B] font-normal">{{ totalCliente3mCant(cli.cliente_id) }} u</div>
                                               </td>
                                               <td class="py-2 px-3 text-right text-purple-900 bg-purple-50/30">
                                                 <div>Bs {{ formatNum(totalClienteSugeridoBs(cli.cliente_id), 2) }}</div>
@@ -1748,6 +1785,26 @@
                                                   Bs {{ formatNum(totalClienteMtdBs(cli.cliente_id), 2) }}
                                                 </div>
                                                 <div class="text-[9px] text-emerald-600 font-normal">{{ totalClienteMtdCant(cli.cliente_id) }} u</div>
+                                              </td>
+                                            </tr>
+                                            <tr v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'">
+                                              <td class="py-2 px-3 font-sans text-[#1D1D1F]">
+                                                TOTAL HISTÓRICO ({{ productosHistorialFiltrados(cli.cliente_id).length }} productos)
+                                              </td>
+                                              <td
+                                                v-for="mesObj in mesesCerradosRuta"
+                                                :key="mesObj.ym"
+                                                class="py-2 px-3 text-right text-[#48484A]"
+                                              >
+                                                {{ totalProdMes(cli.cliente_id, mesObj.ym) > 0 ? `Bs ${formatNum(totalProdMes(cli.cliente_id, mesObj.ym), 2)}` : '-' }}
+                                              </td>
+                                              <td class="py-2 px-3 text-right text-[#1D1D1F]">
+                                                <div>Bs {{ formatNum(totalCliente3mBs(cli.cliente_id), 2) }}</div>
+                                                <div class="text-[9px] text-[#86868B] font-normal">{{ totalCliente3mCant(cli.cliente_id) }} u</div>
+                                              </td>
+                                              <td class="py-2 px-3 text-right text-purple-900 bg-purple-50/30">
+                                                <div>Bs {{ formatNum(totalClienteSugeridoBs(cli.cliente_id), 2) }}</div>
+                                                <div class="text-[9px] text-purple-700 font-normal">{{ totalClienteSugeridoCant(cli.cliente_id) }} u</div>
                                               </td>
                                             </tr>
                                             <tr v-else>
@@ -1776,10 +1833,32 @@
                               </tr>
                             </template>
                           </tbody>
-                          <tfoot v-if="modoActivo === 'cob_core'" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
+                          <tfoot v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
                             <tr>
-                              <td colspan="5" class="py-1.5 px-2.5 text-center text-[10px] text-[#6E6E73] font-sans">
+                              <td colspan="5" class="py-1.5 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
                                 TOTAL RUTA {{ r.ruta }} ({{ carteraClientes.length }} Clientes)
+                              </td>
+                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
+                                Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}
+                              </td>
+                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#6B21A8] bg-purple-50/30">
+                                Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}
+                              </td>
+                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-amber-800 bg-amber-50/30">
+                                Bs {{ formatNum(Math.max(0, (totales3mRuta.objetivo_mes || totalObjetivoClientes) - (totales3mRuta.total_sugerido || totalSugeridoCartera)), 2) }}
+                              </td>
+                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">
+                                Bs {{ formatNum(totalVentaCartera, 2) }}
+                              </td>
+                              <td class="py-1.5 px-2.5 text-center text-[10px] text-emerald-800 font-sans">
+                                {{ clientesConCompra.length }} comp.
+                              </td>
+                            </tr>
+                          </tfoot>
+                          <tfoot v-else-if="modoActivo === 'cob_core' && vistaCobCore === 'historico'" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
+                            <tr>
+                              <td colspan="5" class="py-1.5 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
+                                TOTAL HISTÓRICO RUTA {{ r.ruta }} ({{ carteraClientes.length }} Clientes)
                               </td>
                               <td
                                 v-for="mesObj in mesesCerradosRuta"
@@ -1796,15 +1875,6 @@
                               </td>
                               <td class="py-1.5 px-2.5 text-right font-mono font-bold text-purple-900 bg-purple-50/40">
                                 Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}
-                              </td>
-                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#6B21A8] bg-purple-50/30">
-                                Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}
-                              </td>
-                              <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">
-                                Bs {{ formatNum(totalVentaCartera, 2) }}
-                              </td>
-                              <td class="py-1.5 px-2.5 text-center text-[10px] text-emerald-800 font-sans">
-                                {{ clientesConCompra.length }} comp.
                               </td>
                             </tr>
                           </tfoot>
@@ -3321,7 +3391,25 @@ const nombreMesActualCorto = computed(() => {
 })
 
 const filtroClientesTab = ref('compradores')
+const vistaCobCore = ref('clientes') // 'clientes' | 'historico'
 const busquedaClienteTexto = ref('')
+
+function cambiarVistaCobCore(vista) {
+  if (vistaCobCore.value === vista) return
+  vistaCobCore.value = vista
+  productoExpandidoKey.value = null
+  if (vista === 'clientes') {
+    sortClientesCol.value = 'cuota_objetivo'
+    sortClientesDir.value = 'desc'
+    sortProdCol.value = 'monto_sugerido'
+    sortProdDir.value = 'desc'
+  } else {
+    sortClientesCol.value = 'peso_3m'
+    sortClientesDir.value = 'desc'
+    sortProdCol.value = 'total_bs_3m'
+    sortProdDir.value = 'desc'
+  }
+}
 
 // Ordenamiento de clientes
 const sortClientesCol = ref('monto_bs')
@@ -3436,16 +3524,20 @@ function productosHistorialFiltrados(clienteId) {
 
   // Filtros reactivos exclusivos de Cobertura Core (idénticos a la regla de backend y API)
   if (modoActivo.value === 'cob_core') {
-    const minCant = Number(store.cantidadMinima) || 1
-    const minFrec = Number(store.frecuenciaMinima) || 1
-    lista = lista.filter(p => {
-      if (p.es_core_pareto) return true
-      if ((Number(p.cant_sugerida) || 0) > 0) return true
-      if ((Number(p.total_cantidad_mes_actual) || 0) > 0) return true
-      const cHist = Number(p.total_cantidad_3m) || 0
-      const frec = Number(p.meses_distintos_3m ?? p.frecuencia_compra) || 0
-      return (cHist >= minCant && frec >= minFrec)
-    })
+    if (vistaCobCore.value === 'historico') {
+      lista = lista.filter(p => (Number(p.total_cantidad_3m) || 0) > 0 || (Number(p.total_bs_3m) || 0) > 0)
+    } else {
+      const minCant = Number(store.cantidadMinima) || 1
+      const minFrec = Number(store.frecuenciaMinima) || 1
+      lista = lista.filter(p => {
+        if (p.es_core_pareto) return true
+        if ((Number(p.cant_sugerida) || 0) > 0) return true
+        if ((Number(p.total_cantidad_mes_actual) || 0) > 0) return true
+        const cHist = Number(p.total_cantidad_3m) || 0
+        const frec = Number(p.meses_distintos_3m ?? p.frecuencia_compra) || 0
+        return (cHist >= minCant && frec >= minFrec)
+      })
+    }
   } else {
     // Volumen General y Cobertura 100%: solo productos efectivamente facturados en el período
     lista = lista.filter(p => (Number(p.total_cantidad_mes_actual) || 0) > 0 || (Number(p.total_bs_mes_actual) || 0) > 0)
@@ -3465,6 +3557,10 @@ function productosHistorialFiltrados(clienteId) {
   return [...lista].sort((a, b) => {
     if (col === 'producto' || col === 'codigo' || col === 'categoria' || col === 'ultima_fecha') {
       return dir * String(a[col] || '').localeCompare(String(b[col] || ''))
+    }
+    if (col.startsWith('prod_mes_')) {
+      const ym = col.slice(9)
+      return dir * (Number(a.por_mes?.[ym] || 0) - Number(b.por_mes?.[ym] || 0))
     }
     if (col === 'estado_cobertura') {
       const rank = p => (p.cumple_sugerido ? 3 : (p.compro_mes_actual ? 2 : 1))
@@ -3653,6 +3749,11 @@ const clientesRutaFiltrados = computed(() => {
     }
     if (col === 'cuota_objetivo') {
       return dir * (Number(a.cuota_objetivo || 0) - Number(b.cuota_objetivo || 0))
+    }
+    if (col === 'brecha') {
+      const bA = a.brecha !== undefined ? Number(a.brecha) : (Number(a.cuota_objetivo || 0) - Number(a.total_sugerido || 0))
+      const bB = b.brecha !== undefined ? Number(b.brecha) : (Number(b.cuota_objetivo || 0) - Number(b.total_sugerido || 0))
+      return dir * (bA - bB)
     }
     return 0
   })
@@ -4130,8 +4231,11 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
     if (modoActivo.value === 'cob_core') {
       modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
-      sortClientesCol.value = 'peso_3m'
+      vistaCobCore.value = 'clientes'
+      sortClientesCol.value = 'cuota_objetivo'
       sortClientesDir.value = 'desc'
+      sortProdCol.value = 'monto_sugerido'
+      sortProdDir.value = 'desc'
     } else if (esCobertura.value) {
       modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
