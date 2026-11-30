@@ -501,26 +501,44 @@
                           </div>
                         </div>
 
-                        <!-- Switch Principal para Volumen: Por Día vs Por Cliente -->
+                        <!-- Switch Principal para Volumen: Por Fecha vs Por Cliente vs Por Producto -->
                         <div v-if="!esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
                           <button
                             type="button"
                             @click="modoDetalleRuta = 'dias'"
                             class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
                             :class="modoDetalleRuta === 'dias' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                            title="Ver venta por día y acumulado progresivo"
+                            title="Ver ventas agrupadas por fecha"
                           >
-                            <span>Por Día</span>
+                            <span>Por Fecha</span>
                           </button>
                           <button
                             type="button"
                             @click="modoDetalleRuta = 'clientes'"
                             class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
                             :class="modoDetalleRuta === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                            title="Ver listado de clientes individuales"
+                            title="Ver ventas agrupadas por cliente"
                           >
                             <span>Por Cliente</span>
                           </button>
+                          <button
+                            type="button"
+                            @click="modoDetalleRuta = 'productos'"
+                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
+                            :class="modoDetalleRuta === 'productos' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                            title="Ver ventas agrupadas por producto"
+                          >
+                            <span>Por Producto</span>
+                          </button>
+                        </div>
+
+                        <div v-if="!esCobertura && modoDetalleRuta === 'productos'" class="flex flex-wrap items-center gap-2">
+                          <input
+                            v-model="busquedaProductoVolumen"
+                            type="text"
+                            placeholder="Buscar producto o código..."
+                            class="text-[10px] bg-black/[0.03] border border-black/[0.06] rounded-[7px] px-2 py-1 w-48 focus:outline-none font-medium"
+                          />
                         </div>
 
                         <div v-if="modoDetalleRuta === 'clientes'" class="flex flex-wrap items-center gap-2">
@@ -701,39 +719,214 @@
                                 <td class="py-1.5 px-2.5 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(dia.venta_total, 2) }}</td>
                                 <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">Bs {{ formatNum(dia.venta_acumulada, 2) }}</td>
                               </tr>
-                              <!-- Detalle inline de clientes del día en acordeón -->
+                              <!-- Detalle Nivel 2 dentro de Fecha: Switch Por Cliente / Por Producto + Nivel 3 -->
                               <tr v-if="diaSeleccionadoInline === dia.fecha" class="bg-blue-50/20">
                                 <td colspan="6" class="p-2.5 border-y border-black/[0.05]">
-                                  <div class="apple-glass-card rounded-[10px] p-2.5 space-y-1.5 bg-white/90 border border-black/[0.05]">
-                                    <div class="flex items-center justify-between text-[10px] pb-1 border-b border-black/[0.04]">
-                                      <span class="font-bold text-[#1D1D1F]">
-                                        Compradores del {{ dia.fecha }} ({{ dia.clientes?.length || 0 }} clientes)
-                                      </span>
-                                      <span class="font-bold text-[#0071E3]">
-                                        Total Día: Bs {{ formatNum(dia.venta_total, 2) }}
-                                      </span>
-                                    </div>
-                                    <div class="space-y-1 max-h-[220px] overflow-y-auto custom-scroll pr-1">
-                                      <div
-                                        v-for="cDia in dia.clientes"
-                                        :key="cDia.cliente_id"
-                                        class="flex items-center justify-between text-[9px] px-2.5 py-1.5 rounded-[6px] bg-white border border-black/[0.04] hover:border-black/[0.1] transition-all"
-                                      >
-                                        <div class="flex items-center gap-2">
-                                          <span class="font-mono font-bold text-[#0071E3]">ID {{ cDia.cliente_id }}</span>
-                                          <span class="font-sans font-bold text-[#1D1D1F]">{{ cDia.cliente }}</span>
-                                        </div>
-                                        <div class="flex items-center gap-3">
-                                          <span
-                                            v-if="esModoVendedorActivo && esVolumenKpi && cDia.ruta"
-                                            class="px-1.5 py-0.2 rounded bg-blue-50 text-[#0071E3] border border-blue-200/70 font-mono font-bold text-[8.5px]"
-                                          >
-                                            {{ cDia.ruta }}
-                                          </span>
-                                          <span class="text-[#6E6E73] font-sans">Preventista: {{ cDia.vendedor }}</span>
-                                          <span class="font-bold font-mono text-[#0071E3]">Bs {{ formatNum(cDia.monto_bs, 2) }}</span>
-                                        </div>
+                                  <div class="apple-glass-card rounded-[10px] p-2.5 space-y-2 bg-white/95 border border-black/[0.06] shadow-sm">
+                                    <!-- Barra Nivel 2: Switch Por Cliente / Por Producto + Buscador -->
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                      <div class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px] font-sans">
+                                        <button
+                                          type="button"
+                                          @click="modoSubDiaVolumen = 'clientes'; subDiaExpandidoKey = null"
+                                          class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                          :class="modoSubDiaVolumen === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                                        >
+                                          Por Cliente
+                                        </button>
+                                        <button
+                                          type="button"
+                                          @click="modoSubDiaVolumen = 'productos'; subDiaExpandidoKey = null"
+                                          class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                          :class="modoSubDiaVolumen === 'productos' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                                        >
+                                          Por Producto
+                                        </button>
                                       </div>
+
+                                      <div class="relative">
+                                        <input
+                                          v-model="busquedaSubDiaVolumen"
+                                          type="text"
+                                          :placeholder="modoSubDiaVolumen === 'clientes' ? 'Buscar cliente...' : 'Buscar producto o código...'"
+                                          class="apple-control-pill rounded-[8px] pl-6 pr-2.5 py-1 text-[10px] w-48 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-sans"
+                                        />
+                                        <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                      </div>
+                                    </div>
+
+                                    <!-- Nivel 2A: Por Cliente dentro de la Fecha -> Nivel 3: Productos -->
+                                    <div v-if="modoSubDiaVolumen === 'clientes'" class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[300px]">
+                                      <table class="w-full text-left border-collapse text-[10px] font-mono">
+                                        <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
+                                          <tr>
+                                            <th class="py-1.5 px-2.5 w-10 text-center">#</th>
+                                            <th class="py-1.5 px-2.5 w-20">ID</th>
+                                            <th class="py-1.5 px-2.5 font-sans">Cliente</th>
+                                            <th class="py-1.5 px-2 text-center w-12">Foto</th>
+                                            <th class="py-1.5 px-2.5 font-sans w-24">Día</th>
+                                            <th class="py-1.5 px-2.5 w-24">Factura(s)</th>
+                                            <th class="py-1.5 px-2.5 text-right w-20">Cant (u)</th>
+                                            <th class="py-1.5 px-2.5 text-right w-28">Monto Bs</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-black/[0.03] bg-white">
+                                          <template v-for="(cDia, cDiaIdx) in clientesPorFechaVolumen(dia.fecha)" :key="cDia.cliente_id">
+                                            <tr
+                                              @click="toggleSubDiaExpandido(`c:${cDia.cliente_id}`)"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              :class="subDiaExpandidoKey === `c:${cDia.cliente_id}` ? 'bg-blue-50/25' : ''"
+                                            >
+                                              <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                                <span
+                                                  class="w-3.5 h-3.5 inline-flex items-center justify-center text-[#6E6E73] transition-transform duration-150 mr-0.5"
+                                                  :class="subDiaExpandidoKey === `c:${cDia.cliente_id}` ? 'rotate-90 text-[#0071E3]' : ''"
+                                                >
+                                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                  </svg>
+                                                </span>
+                                                <span>{{ cDiaIdx + 1 }}</span>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 font-bold text-[#6E6E73]">{{ cDia.cliente_id }}</td>
+                                              <td class="py-1.5 px-2.5 font-sans font-medium text-[#1D1D1F]">{{ cDia.cliente }}</td>
+                                              <td class="py-1 px-2 text-center whitespace-nowrap" @click.stop>
+                                                <button
+                                                  v-if="cDia.foto_pdv"
+                                                  type="button"
+                                                  @click.stop="abrirModalFotos(cDia)"
+                                                  class="rounded-md overflow-hidden border border-black/10 hover:border-[#0071E3] inline-flex items-center justify-center p-0.5 cursor-pointer bg-slate-100"
+                                                  title="Ver fotografía del PDV"
+                                                >
+                                                  <img :src="cDia.foto_pdv" :alt="'PDV ' + cDia.cliente" class="w-6 h-6 object-cover rounded" loading="lazy" />
+                                                </button>
+                                                <button
+                                                  v-else
+                                                  type="button"
+                                                  @click.stop="abrirModalFotos(cDia)"
+                                                  class="w-6 h-6 rounded-md bg-black/[0.03] border border-black/[0.06] inline-flex items-center justify-center text-[#86868B] hover:text-[#0071E3] cursor-pointer"
+                                                  title="Consultar historial de visitas"
+                                                >
+                                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                  </svg>
+                                                </button>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ cDia.dia_visita || 'Sin Día' }}</td>
+                                              <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ cDia.facturas || 'S/F' }}</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-[#1D1D1F]">{{ cDia.cantidad }} u</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(cDia.monto_bs, 2) }}</td>
+                                            </tr>
+                                            <!-- Nivel 3: Productos comprados por este Cliente en esta Fecha -->
+                                            <tr v-if="subDiaExpandidoKey === `c:${cDia.cliente_id}`" class="bg-[#F8F8FA]/70">
+                                              <td colspan="8" class="p-2 border-y border-black/[0.05]">
+                                                <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden">
+                                                  <table class="w-full text-left text-[9.5px] font-mono">
+                                                    <thead class="bg-[#FAFAFA] text-[#86868B] uppercase text-[8.5px] border-b border-black/[0.04]">
+                                                      <tr>
+                                                        <th class="py-1.5 px-2.5 font-sans">Producto</th>
+                                                        <th class="py-1.5 px-2.5">Factura</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Cant</th>
+                                                        <th class="py-1.5 px-2.5 text-right">P. Unit</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Total Bs</th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-black/[0.02]">
+                                                      <tr v-for="(pIt, pItIdx) in cDia.productos" :key="pItIdx" class="hover:bg-blue-50/20">
+                                                        <td class="py-1.5 px-2.5 font-sans">
+                                                          <span class="font-mono font-bold text-[#6E6E73] text-[9px] mr-1">[{{ pIt.codigo }}]</span>
+                                                          <span class="font-medium text-[#1D1D1F]">{{ pIt.producto }}</span>
+                                                        </td>
+                                                        <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ pIt.nro_factura }}</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ pIt.cantidad }} u</td>
+                                                        <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">{{ pIt.precio_unitario > 0 ? `Bs ${formatNum(pIt.precio_unitario, 2)}` : '-' }}</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(pIt.monto_bs, 2) }}</td>
+                                                      </tr>
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          </template>
+                                        </tbody>
+                                      </table>
+                                    </div>
+
+                                    <!-- Nivel 2B: Por Producto dentro de la Fecha -> Nivel 3: Clientes -->
+                                    <div v-else class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[300px]">
+                                      <table class="w-full text-left border-collapse text-[10px] font-mono">
+                                        <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
+                                          <tr>
+                                            <th class="py-1.5 px-2.5 w-10 text-center">#</th>
+                                            <th class="py-1.5 px-2.5 font-sans">Producto</th>
+                                            <th class="py-1.5 px-2.5 text-center w-20">Clientes</th>
+                                            <th class="py-1.5 px-2.5 text-right w-20">Cant (u)</th>
+                                            <th class="py-1.5 px-2.5 text-right w-24">P. Unit</th>
+                                            <th class="py-1.5 px-2.5 text-right w-28">Monto Bs</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-black/[0.03] bg-white">
+                                          <template v-for="(pDia, pDiaIdx) in productosPorFechaVolumen(dia.fecha)" :key="pDia.producto_key">
+                                            <tr
+                                              @click="toggleSubDiaExpandido(`p:${pDia.producto_key}`)"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              :class="subDiaExpandidoKey === `p:${pDia.producto_key}` ? 'bg-blue-50/25' : ''"
+                                            >
+                                              <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                                <span
+                                                  class="w-3.5 h-3.5 inline-flex items-center justify-center text-[#6E6E73] transition-transform duration-150 mr-0.5"
+                                                  :class="subDiaExpandidoKey === `p:${pDia.producto_key}` ? 'rotate-90 text-[#0071E3]' : ''"
+                                                >
+                                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                  </svg>
+                                                </span>
+                                                <span>{{ pDiaIdx + 1 }}</span>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 font-sans">
+                                                <span class="font-mono font-bold text-[#6E6E73] text-[9px] mr-1">[{{ pDia.codigo }}]</span>
+                                                <span class="font-medium text-[#1D1D1F]">{{ pDia.producto }}</span>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 text-center font-bold text-[#1D1D1F]">{{ pDia.total_clientes }} cli</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ pDia.cantidad }} u</td>
+                                              <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">{{ pDia.precio_unitario > 0 ? `Bs ${formatNum(pDia.precio_unitario, 2)}` : '-' }}</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(pDia.monto_bs, 2) }}</td>
+                                            </tr>
+                                            <!-- Nivel 3: Clientes que compraron este Producto en esta Fecha -->
+                                            <tr v-if="subDiaExpandidoKey === `p:${pDia.producto_key}`" class="bg-[#F8F8FA]/70">
+                                              <td colspan="6" class="p-2 border-y border-black/[0.05]">
+                                                <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden">
+                                                  <table class="w-full text-left text-[9.5px] font-mono">
+                                                    <thead class="bg-[#FAFAFA] text-[#86868B] uppercase text-[8.5px] border-b border-black/[0.04]">
+                                                      <tr>
+                                                        <th class="py-1.5 px-2.5 w-20">ID</th>
+                                                        <th class="py-1.5 px-2.5 font-sans">Cliente</th>
+                                                        <th class="py-1.5 px-2.5 font-sans w-24">Día</th>
+                                                        <th class="py-1.5 px-2.5">Factura</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Cant</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Total Bs</th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-black/[0.02]">
+                                                      <tr v-for="(cIt, cItIdx) in pDia.clientes" :key="cItIdx" class="hover:bg-blue-50/20">
+                                                        <td class="py-1.5 px-2.5 font-bold text-[#6E6E73]">{{ cIt.cliente_id }}</td>
+                                                        <td class="py-1.5 px-2.5 font-sans font-medium text-[#1D1D1F]">{{ cIt.cliente }}</td>
+                                                        <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ cIt.dia_visita || 'Sin Día' }}</td>
+                                                        <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ cIt.nro_factura }}</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ cIt.cantidad }} u</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(cIt.monto_bs, 2) }}</td>
+                                                      </tr>
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          </template>
+                                        </tbody>
+                                      </table>
                                     </div>
                                   </div>
                                 </td>
@@ -1470,12 +1663,12 @@
                                                 </template>
                                               </tr>
 
-                                              <!-- Sub-fila de Detalle de Fechas: 2 Tablas Paralelas (3M vs MTD) -->
+                                              <!-- Sub-fila de Detalle de Fechas -->
                                               <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/60">
                                                 <td colspan="4" class="p-3 border-y border-black/[0.06]">
-                                                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                                    <!-- TABLA 1: Compras 3 Meses Cerrados -->
-                                                    <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
+                                                  <div :class="modoActivo === 'cob_core' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : ''">
+                                                    <!-- TABLA 1: Compras 3 Meses Cerrados (solo Cobertura Core) -->
+                                                    <div v-if="modoActivo === 'cob_core'" class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
                                                       <div class="px-2.5 py-1.5 bg-[#F0F2F5] border-b border-black/[0.05] flex items-center justify-between text-[10px]">
                                                         <div class="flex items-center gap-1.5 font-sans font-bold text-[#1D1D1F]">
                                                           <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
@@ -1670,7 +1863,352 @@
                         v-else-if="modoDetalleRuta === 'clientes' && clientesRutaFiltrados.length === 0"
                         class="py-8 text-center text-[11px] text-[#86868B] bg-white rounded-[8px] border border-black/[0.06] font-medium"
                       >
-                        No se encontraron clientes para los filtros aplicados en la ruta {{ r.ruta }}.
+                        No se encontraron clientes para los filtros aplicados.
+                      </div>
+
+                      <!-- TABLA C: DESGLOSE POR PRODUCTO (Volumen General) -> Nivel 2: Switch Por Cliente / Por Fecha -> Nivel 3 -->
+                      <div
+                        v-else-if="modoDetalleRuta === 'productos' && productosVolumenOrdenados.length > 0"
+                        class="overflow-y-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[450px]"
+                      >
+                        <table class="w-full text-left border-collapse text-[10px]">
+                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06] select-none">
+                            <tr>
+                              <th class="py-1.5 px-2.5 w-12 text-center">#</th>
+                              <th
+                                class="py-1.5 px-2.5 cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                :class="sortProductosVolCol === 'producto' ? 'text-[#0071E3]' : ''"
+                                @click="ordenarProductosVolumen('producto')"
+                                title="Ordenar por Producto"
+                              >
+                                <div class="flex items-center gap-1">
+                                  <span>Producto</span>
+                                  <span v-if="sortProductosVolCol === 'producto'" class="text-[10px]">{{ sortProductosVolDir === 'asc' ? '▲' : '▼' }}</span>
+                                </div>
+                              </th>
+                              <th
+                                class="py-1.5 px-2.5 text-center w-24 cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                :class="sortProductosVolCol === 'total_clientes' ? 'text-[#0071E3]' : ''"
+                                @click="ordenarProductosVolumen('total_clientes')"
+                                title="Ordenar por Clientes"
+                              >
+                                <div class="flex items-center justify-center gap-1">
+                                  <span>Clientes</span>
+                                  <span v-if="sortProductosVolCol === 'total_clientes'" class="text-[10px]">{{ sortProductosVolDir === 'asc' ? '▲' : '▼' }}</span>
+                                </div>
+                              </th>
+                              <th
+                                class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                :class="sortProductosVolCol === 'cantidad' ? 'text-[#0071E3]' : ''"
+                                @click="ordenarProductosVolumen('cantidad')"
+                                title="Ordenar por Cantidad"
+                              >
+                                <div class="flex items-center justify-end gap-1">
+                                  <span>Cant (u)</span>
+                                  <span v-if="sortProductosVolCol === 'cantidad'" class="text-[10px]">{{ sortProductosVolDir === 'asc' ? '▲' : '▼' }}</span>
+                                </div>
+                              </th>
+                              <th
+                                class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                :class="sortProductosVolCol === 'precio_unitario' ? 'text-[#0071E3]' : ''"
+                                @click="ordenarProductosVolumen('precio_unitario')"
+                                title="Ordenar por Precio Unitario Promedio"
+                              >
+                                <div class="flex items-center justify-end gap-1">
+                                  <span>P. Unit</span>
+                                  <span v-if="sortProductosVolCol === 'precio_unitario'" class="text-[10px]">{{ sortProductosVolDir === 'asc' ? '▲' : '▼' }}</span>
+                                </div>
+                              </th>
+                              <th
+                                class="py-1.5 px-2.5 text-right w-28 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                :class="sortProductosVolCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
+                                @click="ordenarProductosVolumen('monto_bs')"
+                                title="Ordenar por Monto Bs"
+                              >
+                                <div class="flex items-center justify-end gap-1">
+                                  <span>Monto Bs</span>
+                                  <span v-if="sortProductosVolCol === 'monto_bs'" class="text-[10px]">{{ sortProductosVolDir === 'asc' ? '▲' : '▼' }}</span>
+                                </div>
+                              </th>
+                              <th
+                                class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                :class="sortProductosVolCol === 'pct_ruta' ? 'text-[#0071E3]' : ''"
+                                @click="ordenarProductosVolumen('pct_ruta')"
+                                title="Ordenar por % Aporte"
+                              >
+                                <div class="flex items-center justify-end gap-1">
+                                  <span>% Aporte</span>
+                                  <span v-if="sortProductosVolCol === 'pct_ruta'" class="text-[10px]">{{ sortProductosVolDir === 'asc' ? '▲' : '▼' }}</span>
+                                </div>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-black/[0.03] bg-white font-mono tabular-nums">
+                            <template v-for="(pVol, pvIdx) in productosVolumenOrdenados" :key="pVol.producto_key">
+                              <tr
+                                @click="toggleProductoVolumenExpandido(pVol.producto_key)"
+                                class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                :class="productoVolExpandidoKey === pVol.producto_key ? 'bg-blue-50/25' : ''"
+                              >
+                                <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                  <span
+                                    class="inline-flex items-center justify-center w-4 h-4 mr-1 rounded text-[#6E6E73] transition-transform duration-200"
+                                    :class="productoVolExpandidoKey === pVol.producto_key ? 'rotate-90 text-[#0071E3]' : ''"
+                                  >
+                                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                    </svg>
+                                  </span>
+                                  <span>{{ pvIdx + 1 }}</span>
+                                </td>
+                                <td class="py-1.5 px-2.5 font-sans">
+                                  <span class="font-mono font-bold text-[#6E6E73] text-[9px] mr-1">[{{ pVol.codigo }}]</span>
+                                  <span class="font-medium text-[#1D1D1F]">{{ pVol.producto }}</span>
+                                </td>
+                                <td class="py-1.5 px-2.5 text-center font-bold text-[#1D1D1F]">{{ pVol.total_clientes }} cli</td>
+                                <td class="py-1.5 px-2.5 text-right font-bold text-[#1D1D1F]">{{ pVol.cantidad }} u</td>
+                                <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">{{ pVol.precio_unitario > 0 ? `Bs ${formatNum(pVol.precio_unitario, 2)}` : '-' }}</td>
+                                <td class="py-1.5 px-2.5 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(pVol.monto_bs, 2) }}</td>
+                                <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">{{ formatPct(pVol.pct_ruta) }}</td>
+                              </tr>
+                              <!-- Nivel 2 dentro de Producto: Switch Por Cliente / Por Fecha + Nivel 3 -->
+                              <tr v-if="productoVolExpandidoKey === pVol.producto_key" class="bg-blue-50/20">
+                                <td colspan="7" class="p-2.5 border-y border-black/[0.05]">
+                                  <div class="apple-glass-card rounded-[10px] p-2.5 space-y-2 bg-white/95 border border-black/[0.06] shadow-sm">
+                                    <!-- Barra Nivel 2: Switch Por Cliente / Por Fecha + Buscador -->
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                      <div class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px] font-sans">
+                                        <button
+                                          type="button"
+                                          @click="modoSubProdVolumen = 'clientes'; subProdExpandidoKey = null"
+                                          class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                          :class="modoSubProdVolumen === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                                        >
+                                          Por Cliente
+                                        </button>
+                                        <button
+                                          type="button"
+                                          @click="modoSubProdVolumen = 'fechas'; subProdExpandidoKey = null"
+                                          class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                          :class="modoSubProdVolumen === 'fechas' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                                        >
+                                          Por Fecha
+                                        </button>
+                                      </div>
+
+                                      <div class="relative">
+                                        <input
+                                          v-model="busquedaSubProdVolumen"
+                                          type="text"
+                                          :placeholder="modoSubProdVolumen === 'clientes' ? 'Buscar cliente...' : 'Buscar fecha o factura...'"
+                                          class="apple-control-pill rounded-[8px] pl-6 pr-2.5 py-1 text-[10px] w-48 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-sans"
+                                        />
+                                        <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                        </svg>
+                                      </div>
+                                    </div>
+
+                                    <!-- Nivel 2A: Por Cliente dentro de Producto -> Nivel 3: Fechas -->
+                                    <div v-if="modoSubProdVolumen === 'clientes'" class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[300px]">
+                                      <table class="w-full text-left border-collapse text-[10px] font-mono">
+                                        <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
+                                          <tr>
+                                            <th class="py-1.5 px-2.5 w-10 text-center">#</th>
+                                            <th class="py-1.5 px-2.5 w-20">ID</th>
+                                            <th class="py-1.5 px-2.5 font-sans">Cliente</th>
+                                            <th class="py-1.5 px-2 text-center w-12">Foto</th>
+                                            <th class="py-1.5 px-2.5 font-sans w-24">Día</th>
+                                            <th class="py-1.5 px-2.5 text-right w-20">Cant (u)</th>
+                                            <th class="py-1.5 px-2.5 text-right w-28">Monto Bs</th>
+                                            <th class="py-1.5 px-2.5 text-right w-20">% Prod</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-black/[0.03] bg-white">
+                                          <template v-for="(cProd, cpIdx) in clientesPorProductoVolumen(pVol.producto_key)" :key="cProd.cliente_id">
+                                            <tr
+                                              @click="toggleSubProdExpandido(`c:${cProd.cliente_id}`)"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              :class="subProdExpandidoKey === `c:${cProd.cliente_id}` ? 'bg-blue-50/25' : ''"
+                                            >
+                                              <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                                <span
+                                                  class="w-3.5 h-3.5 inline-flex items-center justify-center text-[#6E6E73] transition-transform duration-150 mr-0.5"
+                                                  :class="subProdExpandidoKey === `c:${cProd.cliente_id}` ? 'rotate-90 text-[#0071E3]' : ''"
+                                                >
+                                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                  </svg>
+                                                </span>
+                                                <span>{{ cpIdx + 1 }}</span>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 font-bold text-[#6E6E73]">{{ cProd.cliente_id }}</td>
+                                              <td class="py-1.5 px-2.5 font-sans font-medium text-[#1D1D1F]">{{ cProd.cliente }}</td>
+                                              <td class="py-1 px-2 text-center whitespace-nowrap" @click.stop>
+                                                <button
+                                                  v-if="cProd.foto_pdv"
+                                                  type="button"
+                                                  @click.stop="abrirModalFotos(cProd)"
+                                                  class="rounded-md overflow-hidden border border-black/10 hover:border-[#0071E3] inline-flex items-center justify-center p-0.5 cursor-pointer bg-slate-100"
+                                                  title="Ver fotografía del PDV"
+                                                >
+                                                  <img :src="cProd.foto_pdv" :alt="'PDV ' + cProd.cliente" class="w-6 h-6 object-cover rounded" loading="lazy" />
+                                                </button>
+                                                <button
+                                                  v-else
+                                                  type="button"
+                                                  @click.stop="abrirModalFotos(cProd)"
+                                                  class="w-6 h-6 rounded-md bg-black/[0.03] border border-black/[0.06] inline-flex items-center justify-center text-[#86868B] hover:text-[#0071E3] cursor-pointer"
+                                                  title="Consultar historial de visitas"
+                                                >
+                                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                  </svg>
+                                                </button>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ cProd.dia_visita || 'Sin Día' }}</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ cProd.cantidad }} u</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(cProd.monto_bs, 2) }}</td>
+                                              <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">{{ formatPct(cProd.pct_producto) }}</td>
+                                            </tr>
+                                            <!-- Nivel 3: Fechas en que este Cliente compró este Producto -->
+                                            <tr v-if="subProdExpandidoKey === `c:${cProd.cliente_id}`" class="bg-[#F8F8FA]/70">
+                                              <td colspan="8" class="p-2 border-y border-black/[0.05]">
+                                                <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden">
+                                                  <table class="w-full text-left text-[9.5px] font-mono">
+                                                    <thead class="bg-[#FAFAFA] text-[#86868B] uppercase text-[8.5px] border-b border-black/[0.04]">
+                                                      <tr>
+                                                        <th class="py-1.5 px-2.5">Fecha</th>
+                                                        <th class="py-1.5 px-2.5 font-sans">Día Semana</th>
+                                                        <th class="py-1.5 px-2.5">Factura</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Cant</th>
+                                                        <th class="py-1.5 px-2.5 text-right">P. Unit</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Total Bs</th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-black/[0.02]">
+                                                      <tr v-for="(fIt, fItIdx) in cProd.fechas" :key="fItIdx" class="hover:bg-blue-50/20">
+                                                        <td class="py-1.5 px-2.5 font-bold text-[#1D1D1F]">{{ fIt.fecha }}</td>
+                                                        <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ fIt.dia_semana }}</td>
+                                                        <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ fIt.nro_factura }}</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ fIt.cantidad }} u</td>
+                                                        <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">{{ fIt.precio_unitario > 0 ? `Bs ${formatNum(fIt.precio_unitario, 2)}` : '-' }}</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(fIt.monto_bs, 2) }}</td>
+                                                      </tr>
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          </template>
+                                        </tbody>
+                                      </table>
+                                    </div>
+
+                                    <!-- Nivel 2B: Por Fecha dentro de Producto -> Nivel 3: Clientes -->
+                                    <div v-else class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[300px]">
+                                      <table class="w-full text-left border-collapse text-[10px] font-mono">
+                                        <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
+                                          <tr>
+                                            <th class="py-1.5 px-2.5 w-10 text-center">#</th>
+                                            <th class="py-1.5 px-2.5 w-28">Fecha</th>
+                                            <th class="py-1.5 px-2.5 font-sans w-24">Día Semana</th>
+                                            <th class="py-1.5 px-2.5">Factura(s)</th>
+                                            <th class="py-1.5 px-2.5 text-center w-20">Clientes</th>
+                                            <th class="py-1.5 px-2.5 text-right w-20">Cant (u)</th>
+                                            <th class="py-1.5 px-2.5 text-right w-28">Monto Bs</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-black/[0.03] bg-white">
+                                          <template v-for="(fProd, fpIdx) in fechasPorProductoVolumen(pVol.producto_key)" :key="fProd.fecha">
+                                            <tr
+                                              @click="toggleSubProdExpandido(`f:${fProd.fecha}`)"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              :class="subProdExpandidoKey === `f:${fProd.fecha}` ? 'bg-blue-50/25' : ''"
+                                            >
+                                              <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                                <span
+                                                  class="w-3.5 h-3.5 inline-flex items-center justify-center text-[#6E6E73] transition-transform duration-150 mr-0.5"
+                                                  :class="subProdExpandidoKey === `f:${fProd.fecha}` ? 'rotate-90 text-[#0071E3]' : ''"
+                                                >
+                                                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                                  </svg>
+                                                </span>
+                                                <span>{{ fpIdx + 1 }}</span>
+                                              </td>
+                                              <td class="py-1.5 px-2.5 font-bold text-[#1D1D1F]">{{ fProd.fecha }}</td>
+                                              <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ fProd.dia_semana }}</td>
+                                              <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ fProd.facturas || 'S/F' }}</td>
+                                              <td class="py-1.5 px-2.5 text-center font-bold text-[#1D1D1F]">{{ fProd.total_clientes }} cli</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ fProd.cantidad }} u</td>
+                                              <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(fProd.monto_bs, 2) }}</td>
+                                            </tr>
+                                            <!-- Nivel 3: Clientes que compraron este Producto en esta Fecha -->
+                                            <tr v-if="subProdExpandidoKey === `f:${fProd.fecha}`" class="bg-[#F8F8FA]/70">
+                                              <td colspan="7" class="p-2 border-y border-black/[0.05]">
+                                                <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden">
+                                                  <table class="w-full text-left text-[9.5px] font-mono">
+                                                    <thead class="bg-[#FAFAFA] text-[#86868B] uppercase text-[8.5px] border-b border-black/[0.04]">
+                                                      <tr>
+                                                        <th class="py-1.5 px-2.5 w-20">ID</th>
+                                                        <th class="py-1.5 px-2.5 font-sans">Cliente</th>
+                                                        <th class="py-1.5 px-2.5 font-sans w-24">Día</th>
+                                                        <th class="py-1.5 px-2.5">Factura</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Cant</th>
+                                                        <th class="py-1.5 px-2.5 text-right">Total Bs</th>
+                                                      </tr>
+                                                    </thead>
+                                                    <tbody class="divide-y divide-black/[0.02]">
+                                                      <tr v-for="(cIt, cItIdx) in fProd.clientes" :key="cItIdx" class="hover:bg-blue-50/20">
+                                                        <td class="py-1.5 px-2.5 font-bold text-[#6E6E73]">{{ cIt.cliente_id }}</td>
+                                                        <td class="py-1.5 px-2.5 font-sans font-medium text-[#1D1D1F]">{{ cIt.cliente }}</td>
+                                                        <td class="py-1.5 px-2.5 font-sans text-[#6E6E73]">{{ cIt.dia_visita || 'Sin Día' }}</td>
+                                                        <td class="py-1.5 px-2.5 text-[#6E6E73]">{{ cIt.nro_factura }}</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-[#0071E3]">{{ cIt.cantidad }} u</td>
+                                                        <td class="py-1.5 px-2.5 text-right font-bold text-emerald-700">Bs {{ formatNum(cIt.monto_bs, 2) }}</td>
+                                                      </tr>
+                                                    </tbody>
+                                                  </table>
+                                                </div>
+                                              </td>
+                                            </tr>
+                                          </template>
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            </template>
+                          </tbody>
+                          <tfoot class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
+                            <tr>
+                              <td colspan="3" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
+                                TOTAL ({{ productosVolumenOrdenados.length }} Productos)
+                              </td>
+                              <td class="py-2 px-2.5 text-right text-[#1D1D1F]">
+                                {{ totalCantidadProductosVolumen }} u
+                              </td>
+                              <td class="py-2 px-2.5 text-right text-[#86868B]">-</td>
+                              <td class="py-2 px-2.5 text-right text-emerald-700">
+                                Bs {{ formatNum(totalVentaProductosVolumen, 2) }}
+                              </td>
+                              <td class="py-2 px-2.5 text-right text-[#0071E3]">
+                                100.0%
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+
+                      <!-- Estado vacío para productos -->
+                      <div
+                        v-else-if="modoDetalleRuta === 'productos' && productosVolumenOrdenados.length === 0"
+                        class="py-8 text-center text-[11px] text-[#86868B] bg-white rounded-[8px] border border-black/[0.06] font-medium"
+                      >
+                        No se encontraron productos facturados para los filtros aplicados.
                       </div>
                     </div>
                   </td>
@@ -2294,7 +2832,412 @@ function ordenarDias(col) {
 }
 
 function toggleDiaInline(fecha) {
-  diaSeleccionadoInline.value = diaSeleccionadoInline.value === fecha ? null : fecha
+  if (diaSeleccionadoInline.value === fecha) {
+    diaSeleccionadoInline.value = null
+    subDiaExpandidoKey.value = null
+    return
+  }
+  diaSeleccionadoInline.value = fecha
+  modoSubDiaVolumen.value = 'clientes'
+  subDiaExpandidoKey.value = null
+  busquedaSubDiaVolumen.value = ''
+}
+
+// ── Desglose 3-Niveles para Volumen General (Fecha / Cliente / Producto) ──
+const itemsVolumenRuta = ref([])
+const modoSubDiaVolumen = ref('clientes') // 'clientes' | 'productos'
+const subDiaExpandidoKey = ref(null)
+const busquedaSubDiaVolumen = ref('')
+
+const busquedaProductoVolumen = ref('')
+const sortProductosVolCol = ref('monto_bs')
+const sortProductosVolDir = ref('desc')
+const productoVolExpandidoKey = ref(null)
+const modoSubProdVolumen = ref('clientes') // 'clientes' | 'fechas'
+const subProdExpandidoKey = ref(null)
+const busquedaSubProdVolumen = ref('')
+
+function toggleSubDiaExpandido(key) {
+  subDiaExpandidoKey.value = subDiaExpandidoKey.value === key ? null : key
+}
+
+function ordenarProductosVolumen(col) {
+  if (sortProductosVolCol.value === col) {
+    sortProductosVolDir.value = sortProductosVolDir.value === 'asc' ? 'desc' : 'asc'
+  } else {
+    sortProductosVolCol.value = col
+    sortProductosVolDir.value = col === 'producto' ? 'asc' : 'desc'
+  }
+}
+
+function toggleProductoVolumenExpandido(key) {
+  if (productoVolExpandidoKey.value === key) {
+    productoVolExpandidoKey.value = null
+    subProdExpandidoKey.value = null
+    return
+  }
+  productoVolExpandidoKey.value = key
+  modoSubProdVolumen.value = 'clientes'
+  subProdExpandidoKey.value = null
+  busquedaSubProdVolumen.value = ''
+}
+
+function toggleSubProdExpandido(key) {
+  subProdExpandidoKey.value = subProdExpandidoKey.value === key ? null : key
+}
+
+const clientesPorIdMap = computed(() => {
+  const map = new Map()
+  ;(carteraClientes.value || []).forEach(c => {
+    map.set(c.cliente_id, c)
+  })
+  return map
+})
+
+function clientesPorFechaVolumen(fecha) {
+  const map = new Map()
+  ;(itemsVolumenRuta.value || []).forEach(it => {
+    if (it.fecha !== fecha) return
+    const cid = it.cliente_id
+    if (!map.has(cid)) {
+      const cInfo = clientesPorIdMap.value.get(cid) || {}
+      map.set(cid, {
+        cliente_id: cid,
+        cliente: cInfo.cliente || `Cliente #${cid}`,
+        foto_pdv: cInfo.foto_pdv || null,
+        total_fotos: cInfo.total_fotos || 0,
+        dia_visita: cInfo.dia_visita || cInfo.dia || 'Sin Día',
+        facturasSet: new Set(),
+        cantidad: 0,
+        monto_bs: 0,
+        productos: []
+      })
+    }
+    const entry = map.get(cid)
+    if (it.nro_factura && it.nro_factura !== 'S/F') entry.facturasSet.add(it.nro_factura)
+    const cant = Number(it.cantidad || 0)
+    const monto = Number(it.monto_bs || 0)
+    entry.cantidad += cant
+    entry.monto_bs += monto
+    entry.productos.push({
+      codigo: it.codigo || 'S/C',
+      producto: it.producto || 'Sin descripción',
+      nro_factura: it.nro_factura || 'S/F',
+      cantidad: cant,
+      precio_unitario: cant > 0 && monto > 0 ? monto / cant : 0,
+      monto_bs: monto
+    })
+  })
+  let list = Array.from(map.values()).map(e => ({
+    ...e,
+    facturas: Array.from(e.facturasSet).join(', ') || 'S/F',
+    productos: e.productos.sort((a, b) => b.monto_bs - a.monto_bs)
+  }))
+  const q = busquedaSubDiaVolumen.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(c =>
+      String(c.cliente_id || '').includes(q) ||
+      String(c.cliente || '').toLowerCase().includes(q) ||
+      String(c.facturas || '').toLowerCase().includes(q) ||
+      String(c.dia_visita || '').toLowerCase().includes(q)
+    )
+  }
+  return list.sort((a, b) => b.monto_bs - a.monto_bs)
+}
+
+function productosPorFechaVolumen(fecha) {
+  const map = new Map()
+  ;(itemsVolumenRuta.value || []).forEach(it => {
+    if (it.fecha !== fecha) return
+    const pKey = it.producto_key || it.producto || it.codigo
+    if (!map.has(pKey)) {
+      map.set(pKey, {
+        producto_key: pKey,
+        codigo: it.codigo || 'S/C',
+        producto: it.producto || 'Sin descripción',
+        clientesSet: new Set(),
+        cantidad: 0,
+        monto_bs: 0,
+        clientes: []
+      })
+    }
+    const entry = map.get(pKey)
+    const cid = it.cliente_id
+    const cInfo = clientesPorIdMap.value.get(cid) || {}
+    entry.clientesSet.add(cid)
+    const cant = Number(it.cantidad || 0)
+    const monto = Number(it.monto_bs || 0)
+    entry.cantidad += cant
+    entry.monto_bs += monto
+    entry.clientes.push({
+      cliente_id: cid,
+      cliente: cInfo.cliente || `Cliente #${cid}`,
+      dia_visita: cInfo.dia_visita || cInfo.dia || 'Sin Día',
+      nro_factura: it.nro_factura || 'S/F',
+      cantidad: cant,
+      monto_bs: monto
+    })
+  })
+  let list = Array.from(map.values()).map(e => ({
+    ...e,
+    total_clientes: e.clientesSet.size,
+    precio_unitario: e.cantidad > 0 && e.monto_bs > 0 ? e.monto_bs / e.cantidad : 0,
+    clientes: e.clientes.sort((a, b) => b.monto_bs - a.monto_bs)
+  }))
+  const q = busquedaSubDiaVolumen.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(p =>
+      String(p.producto || '').toLowerCase().includes(q) ||
+      String(p.codigo || '').toLowerCase().includes(q)
+    )
+  }
+  return list.sort((a, b) => b.monto_bs - a.monto_bs)
+}
+
+const productosVolumenBase = computed(() => {
+  const map = new Map()
+  let totalBs = 0
+  ;(itemsVolumenRuta.value || []).forEach(it => {
+    const pKey = it.producto_key || it.producto || it.codigo
+    if (!map.has(pKey)) {
+      map.set(pKey, {
+        producto_key: pKey,
+        codigo: it.codigo || 'S/C',
+        producto: it.producto || 'Sin descripción',
+        categoria: it.categoria || '',
+        clientesSet: new Set(),
+        cantidad: 0,
+        monto_bs: 0
+      })
+    }
+    const entry = map.get(pKey)
+    entry.clientesSet.add(it.cliente_id)
+    const cant = Number(it.cantidad || 0)
+    const monto = Number(it.monto_bs || 0)
+    entry.cantidad += cant
+    entry.monto_bs += monto
+    totalBs += monto
+  })
+  return Array.from(map.values()).map(e => ({
+    producto_key: e.producto_key,
+    codigo: e.codigo,
+    producto: e.producto,
+    categoria: e.categoria,
+    total_clientes: e.clientesSet.size,
+    cantidad: e.cantidad,
+    precio_unitario: e.cantidad > 0 && e.monto_bs > 0 ? e.monto_bs / e.cantidad : 0,
+    monto_bs: e.monto_bs,
+    pct_ruta: totalBs > 0 ? (e.monto_bs / totalBs) * 100 : 0
+  }))
+})
+
+const productosVolumenOrdenados = computed(() => {
+  let list = productosVolumenBase.value
+  const q = busquedaProductoVolumen.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(p =>
+      String(p.producto || '').toLowerCase().includes(q) ||
+      String(p.codigo || '').toLowerCase().includes(q) ||
+      String(p.categoria || '').toLowerCase().includes(q)
+    )
+  }
+  const col = sortProductosVolCol.value
+  const dir = sortProductosVolDir.value === 'asc' ? 1 : -1
+  return [...list].sort((a, b) => {
+    if (col === 'producto') {
+      return dir * String(a.producto || '').localeCompare(String(b.producto || ''))
+    }
+    return dir * (Number(a[col] || 0) - Number(b[col] || 0))
+  })
+})
+
+const totalCantidadProductosVolumen = computed(() => {
+  return productosVolumenOrdenados.value.reduce((acc, p) => acc + Number(p.cantidad || 0), 0)
+})
+
+const totalVentaProductosVolumen = computed(() => {
+  return productosVolumenOrdenados.value.reduce((acc, p) => acc + Number(p.monto_bs || 0), 0)
+})
+
+function clientesPorProductoVolumen(productoKey) {
+  const map = new Map()
+  let totalProdBs = 0
+  ;(itemsVolumenRuta.value || []).forEach(it => {
+    const pKey = it.producto_key || it.producto || it.codigo
+    if (pKey !== productoKey) return
+    const cid = it.cliente_id
+    if (!map.has(cid)) {
+      const cInfo = clientesPorIdMap.value.get(cid) || {}
+      map.set(cid, {
+        cliente_id: cid,
+        cliente: cInfo.cliente || `Cliente #${cid}`,
+        foto_pdv: cInfo.foto_pdv || null,
+        total_fotos: cInfo.total_fotos || 0,
+        dia_visita: cInfo.dia_visita || cInfo.dia || 'Sin Día',
+        cantidad: 0,
+        monto_bs: 0,
+        fechas: []
+      })
+    }
+    const entry = map.get(cid)
+    const cant = Number(it.cantidad || 0)
+    const monto = Number(it.monto_bs || 0)
+    entry.cantidad += cant
+    entry.monto_bs += monto
+    totalProdBs += monto
+    entry.fechas.push({
+      fecha: it.fecha,
+      dia_semana: it.dia_semana || '',
+      nro_factura: it.nro_factura || 'S/F',
+      cantidad: cant,
+      precio_unitario: cant > 0 && monto > 0 ? monto / cant : 0,
+      monto_bs: monto
+    })
+  })
+  let list = Array.from(map.values()).map(e => ({
+    ...e,
+    pct_producto: totalProdBs > 0 ? (e.monto_bs / totalProdBs) * 100 : 0,
+    fechas: e.fechas.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')))
+  }))
+  const q = busquedaSubProdVolumen.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(c =>
+      String(c.cliente_id || '').includes(q) ||
+      String(c.cliente || '').toLowerCase().includes(q) ||
+      String(c.dia_visita || '').toLowerCase().includes(q)
+    )
+  }
+  return list.sort((a, b) => b.monto_bs - a.monto_bs)
+}
+
+function fechasPorProductoVolumen(productoKey) {
+  const map = new Map()
+  ;(itemsVolumenRuta.value || []).forEach(it => {
+    const pKey = it.producto_key || it.producto || it.codigo
+    if (pKey !== productoKey) return
+    const f = it.fecha
+    if (!map.has(f)) {
+      map.set(f, {
+        fecha: f,
+        dia_semana: it.dia_semana || '',
+        facturasSet: new Set(),
+        clientesSet: new Set(),
+        cantidad: 0,
+        monto_bs: 0,
+        clientes: []
+      })
+    }
+    const entry = map.get(f)
+    const cid = it.cliente_id
+    const cInfo = clientesPorIdMap.value.get(cid) || {}
+    if (it.nro_factura && it.nro_factura !== 'S/F') entry.facturasSet.add(it.nro_factura)
+    entry.clientesSet.add(cid)
+    const cant = Number(it.cantidad || 0)
+    const monto = Number(it.monto_bs || 0)
+    entry.cantidad += cant
+    entry.monto_bs += monto
+    entry.clientes.push({
+      cliente_id: cid,
+      cliente: cInfo.cliente || `Cliente #${cid}`,
+      dia_visita: cInfo.dia_visita || cInfo.dia || 'Sin Día',
+      nro_factura: it.nro_factura || 'S/F',
+      cantidad: cant,
+      monto_bs: monto
+    })
+  })
+  let list = Array.from(map.values()).map(e => ({
+    ...e,
+    facturas: Array.from(e.facturasSet).join(', ') || 'S/F',
+    total_clientes: e.clientesSet.size,
+    clientes: e.clientes.sort((a, b) => b.monto_bs - a.monto_bs)
+  }))
+  const q = busquedaSubProdVolumen.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter(f =>
+      String(f.fecha || '').includes(q) ||
+      String(f.dia_semana || '').toLowerCase().includes(q) ||
+      String(f.facturas || '').toLowerCase().includes(q)
+    )
+  }
+  return list.sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')))
+}
+
+function construirDetalleClienteDesdeVolumen(clienteId) {
+  const prodMap = new Map()
+  const fechaMap = new Map()
+  ;(itemsVolumenRuta.value || []).forEach(it => {
+    if (it.cliente_id !== clienteId) return
+    const pKey = it.producto_key || it.producto || it.codigo
+    const cant = Number(it.cantidad || 0)
+    const monto = Number(it.monto_bs || 0)
+    const pUnit = cant > 0 && monto > 0 ? monto / cant : 0
+
+    if (!prodMap.has(pKey)) {
+      prodMap.set(pKey, {
+        codigo: it.codigo || 'S/C',
+        producto: it.producto || 'Sin descripción',
+        categoria: it.categoria || '',
+        total_cantidad_mes_actual: 0,
+        total_bs_mes_actual: 0,
+        precio_ultima_compra: pUnit,
+        compras_3m: [],
+        compras_mes_actual: []
+      })
+    }
+    const pEntry = prodMap.get(pKey)
+    pEntry.total_cantidad_mes_actual += cant
+    pEntry.total_bs_mes_actual += monto
+    if (pUnit > 0) pEntry.precio_ultima_compra = pUnit
+    pEntry.compras_mes_actual.push({
+      fecha: it.fecha,
+      nro_factura: it.nro_factura || 'S/F',
+      cantidad: cant,
+      precio_unitario: pUnit,
+      monto_bs: monto,
+      vendedor: ''
+    })
+
+    if (!fechaMap.has(it.fecha)) {
+      fechaMap.set(it.fecha, {
+        fecha: it.fecha,
+        es_mes_actual: true,
+        facturasSet: new Set(),
+        total_cantidad: 0,
+        total_bs: 0,
+        items: []
+      })
+    }
+    const fEntry = fechaMap.get(it.fecha)
+    if (it.nro_factura && it.nro_factura !== 'S/F') fEntry.facturasSet.add(it.nro_factura)
+    fEntry.total_cantidad += cant
+    fEntry.total_bs += monto
+    fEntry.items.push({
+      codigo: it.codigo || 'S/C',
+      producto: it.producto || 'Sin descripción',
+      categoria: it.categoria || '',
+      nro_factura: it.nro_factura || 'S/F',
+      cantidad: cant,
+      monto_bs: monto
+    })
+  })
+
+  const productos = Array.from(prodMap.values()).map(p => ({
+    ...p,
+    precio_ultima_compra: p.total_cantidad_mes_actual > 0 && p.total_bs_mes_actual > 0
+      ? p.total_bs_mes_actual / p.total_cantidad_mes_actual
+      : p.precio_ultima_compra,
+    compras_mes_actual: p.compras_mes_actual.sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')))
+  }))
+
+  const fechas = Array.from(fechaMap.values())
+    .map(f => ({
+      ...f,
+      facturas: Array.from(f.facturasSet).join(', ') || 'S/F',
+      items: f.items.sort((a, b) => b.monto_bs - a.monto_bs)
+    }))
+    .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')))
+
+  return { productos, fechas }
 }
 
 const ORDEN_DIAS_SEMANA = {
@@ -2587,6 +3530,12 @@ async function toggleClienteAccordion(cliente, ruta) {
   }
 
   if (detalleClienteFechasMap[cliente.cliente_id]) {
+    return
+  }
+
+  // En Volumen General, usar directamente las transacciones del desglose (instantáneo y 100% consistente con la Ruta/Vendedor)
+  if (esVolumenKpi.value && itemsVolumenRuta.value.length > 0) {
+    detalleClienteFechasMap[cliente.cliente_id] = construirDetalleClienteDesdeVolumen(cliente.cliente_id)
     return
   }
 
@@ -3157,6 +4106,13 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
   cargandoClientes.value = true
   carteraClientes.value = []
   diasRuta.value = []
+  itemsVolumenRuta.value = []
+  subDiaExpandidoKey.value = null
+  productoVolExpandidoKey.value = null
+  subProdExpandidoKey.value = null
+  busquedaProductoVolumen.value = ''
+  busquedaSubDiaVolumen.value = ''
+  busquedaSubProdVolumen.value = ''
   for (const k in detalleClienteFechasMap) delete detalleClienteFechasMap[k]
 
   try {
@@ -3183,6 +4139,7 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
     canalRutaActual.value = res.data?.canal || ''
     reglaCoberturaRuta.value = res.data?.regla_cobertura || null
     diasRuta.value = res.data?.por_dia || []
+    itemsVolumenRuta.value = res.data?.items_volumen || []
     mesesCerradosRuta.value = res.data?.meses_cerrados || mesesCerradosGlobal.value || []
     totales3mRuta.value = res.data?.totales_3m_ruta || {}
     diaSeleccionadoInline.value = null

@@ -175,6 +175,7 @@ class GetAvanceClientesRutaAction
 
         $comprasPorCliente = [];
         $diasAcum = [];
+        $itemsVolumenMap = [];
         $mtdClienteProdsMap = [];
         $mtdClienteCodMap = [];
         $rutasFacturadasSet = [];
@@ -287,6 +288,27 @@ class GetAvanceClientesRutaAction
                 $diasAcum[$fVal]['clientes_map'][$cid]['cantidad'] += $cVal;
                 if ($v->nro_factura && $v->nro_factura !== 'S/F') {
                     $diasAcum[$fVal]['clientes_map'][$cid]['facturas'][$v->nro_factura] = true;
+                }
+
+                if ($esVolumen) {
+                    $nf = trim((string) ($v->nro_factura ?: 'S/F'));
+                    $itKey = "{$fVal}|{$cid}|{$vKey}|{$nf}";
+                    if (!isset($itemsVolumenMap[$itKey])) {
+                        $itemsVolumenMap[$itKey] = [
+                            'fecha' => $fVal,
+                            'dia_semana' => $diasAcum[$fVal]['dia_semana'],
+                            'cliente_id' => $cid,
+                            'codigo' => $vCod !== '' ? $vCod : 'S/C',
+                            'producto_key' => $vKey,
+                            'producto' => $vProdNombre !== '' ? $vProdNombre : ($vCod !== '' ? $vCod : 'Sin descripción'),
+                            'categoria' => $cat,
+                            'nro_factura' => $nf,
+                            'cantidad' => 0,
+                            'monto_bs' => 0.0,
+                        ];
+                    }
+                    $itemsVolumenMap[$itKey]['cantidad'] += $cVal;
+                    $itemsVolumenMap[$itKey]['monto_bs'] += $mVal;
                 }
             }
         }
@@ -1058,6 +1080,12 @@ class GetAvanceClientesRutaAction
         $rutasFacturadasLista = array_keys($rutasFacturadasSet);
         sort($rutasFacturadasLista);
 
+        $itemsVolumen = [];
+        foreach ($itemsVolumenMap as $iv) {
+            $iv['monto_bs'] = round((float) $iv['monto_bs'], 2);
+            $itemsVolumen[] = $iv;
+        }
+
         return [
             'ruta' => $rutaClean,
             'vendedor' => $porVendedor ? $vendedorClean : null,
@@ -1093,6 +1121,7 @@ class GetAvanceClientesRutaAction
             ],
             'clientes' => $clientesLista,
             'por_dia' => $diasOrdenados,
+            'items_volumen' => $itemsVolumen,
             'sugeridos_por_cliente' => $sugeridosPorClienteMap ?? [],
             'resumen' => [
                 'total_cartera' => count($cartera),
