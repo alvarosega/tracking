@@ -112,7 +112,7 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0 ml-auto pl-1">
             <label
-              v-if="kpis.total_multidia > 0"
+              v-if="kpisVisibles.total_multidia > 0"
               class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-1 shrink-0 border cursor-pointer select-none transition-colors"
               :class="filtroSoloMultidia ? 'bg-purple-100 text-purple-900 border-purple-300' : 'bg-purple-50 text-purple-700 border-purple-200'"
               title="Filtrar clientes con múltiples días de visita"
@@ -123,10 +123,10 @@
                 @change="onMultidiaCheckboxChange"
                 class="w-3 h-3 rounded text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer"
               />
-              <span>{{ kpis.total_multidia }} Varios Días</span>
+              <span>{{ kpisVisibles.total_multidia }} Varios Días</span>
             </label>
-            <span class="font-bold text-slate-900">{{ kpis.total }} clis</span>
-            <span v-if="kpis.inactivos > 0" class="text-rose-700 font-semibold">• {{ kpis.inactivos }} inac</span>
+            <span class="font-bold text-slate-900">{{ kpisVisibles.total }} clis</span>
+            <span v-if="kpisVisibles.inactivos > 0" class="text-rose-700 font-semibold">• {{ kpisVisibles.inactivos }} inac</span>
           </div>
         </div>
       </div>
@@ -189,45 +189,45 @@
           <div class="flex items-center space-x-2 text-xs font-mono shrink-0 flex-wrap">
             <div class="px-2 py-0.5 bg-slate-50 border border-slate-200 rounded-md flex items-center gap-1.5 shadow-2xs">
               <span class="text-slate-400">Total:</span>
-              <span class="font-bold text-slate-900 tabular-nums">{{ kpis.total }}</span>
+              <span class="font-bold text-slate-900 tabular-nums">{{ kpisVisibles.total }}</span>
             </div>
 
             <div class="flex px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-md items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-              <span class="font-semibold tabular-nums">{{ kpis.con_gps }} GPS</span>
+              <span class="font-semibold tabular-nums">{{ kpisVisibles.con_gps }} GPS</span>
             </div>
 
             <div
-              v-if="kpis.inactivos > 0"
+              v-if="kpisVisibles.inactivos > 0"
               @click="setFiltroEstadoCliente('inactivos')"
               class="flex px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-md items-center gap-1.5 font-bold cursor-pointer hover:bg-rose-100 transition-colors shadow-2xs"
               title="Clic para ver únicamente clientes inactivos"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-              <span class="tabular-nums">{{ kpis.inactivos }} Inactivos</span>
+              <span class="tabular-nums">{{ kpisVisibles.inactivos }} Inactivos</span>
             </div>
 
             <!-- KPI Varios Días (Multidía) -->
             <div
-              v-if="kpis.total_multidia > 0"
+              v-if="kpisVisibles.total_multidia > 0"
               @click="toggleFiltroMultidia"
               class="flex px-2 py-0.5 rounded-md items-center gap-1.5 font-bold cursor-pointer transition-colors shadow-2xs"
               :class="filtroSoloMultidia ? 'bg-purple-600 text-white border border-purple-700' : 'bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100'"
               :title="filtroSoloMultidia ? 'Clic para mostrar todos los clientes' : 'Clic para filtrar únicamente clientes con más de un día de visita'"
             >
               <span class="w-1.5 h-1.5 rounded-full" :class="filtroSoloMultidia ? 'bg-white' : 'bg-purple-500'"></span>
-              <span class="tabular-nums">{{ kpis.total_multidia }} Varios Días</span>
+              <span class="tabular-nums">{{ kpisVisibles.total_multidia }} Varios Días</span>
             </div>
 
-            <div v-if="modoPrincipal === 'ajuste_rtm' && (kpis.total_propuestas || kpis.con_cambios) > 0" class="flex px-2 py-0.5 bg-slate-100 text-slate-900 border border-slate-300 rounded-md items-center gap-1.5">
+            <div v-if="modoPrincipal === 'ajuste_rtm' && (kpisVisibles.total_propuestas || kpisVisibles.con_cambios) > 0" class="flex px-2 py-0.5 bg-slate-100 text-slate-900 border border-slate-300 rounded-md items-center gap-1.5">
               <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
               <span class="font-bold tabular-nums">
-                {{ `${kpis.con_cambios} cambios aplicados` }}
+                {{ `${kpisVisibles.con_cambios} cambios aplicados` }}
               </span>
             </div>
 
-            <div v-if="kpis.sin_gps > 0" class="flex px-2 py-0.5 bg-slate-50 text-slate-500 border border-slate-200 rounded-md items-center gap-1.5">
-              <span class="font-medium tabular-nums">{{ kpis.sin_gps }} sin GPS</span>
+            <div v-if="kpisVisibles.sin_gps > 0" class="flex px-2 py-0.5 bg-slate-50 text-slate-500 border border-slate-200 rounded-md items-center gap-1.5">
+              <span class="font-medium tabular-nums">{{ kpisVisibles.sin_gps }} sin GPS</span>
             </div>
           </div>
         </div>
@@ -333,11 +333,11 @@
             />
             <span class="text-xs font-semibold">Varios Días</span>
             <span
-              v-if="kpis.total_multidia > 0"
+              v-if="kpisVisibles.total_multidia > 0"
               class="px-1.5 py-0.2 text-[10px] rounded-full font-mono font-bold transition-colors"
               :class="filtroSoloMultidia ? 'bg-purple-200 text-purple-900' : 'bg-purple-100 text-purple-700'"
             >
-              {{ kpis.total_multidia }}
+              {{ kpisVisibles.total_multidia }}
             </span>
           </label>
 
@@ -1080,7 +1080,7 @@
 
               <!-- 5B. Filtro Clientes Multidía (Varios Días) Móvil como Checkbox -->
               <label
-                v-if="kpis.total_multidia > 0"
+                v-if="kpisVisibles.total_multidia > 0"
                 class="p-3 rounded-xl border flex items-center justify-between cursor-pointer select-none transition-all shadow-2xs"
                 :class="filtroSoloMultidia ? 'bg-purple-50/90 border-purple-300 text-purple-950 shadow-xs' : 'bg-slate-50 border-slate-200 hover:bg-slate-100/70 text-slate-700'"
               >
@@ -1098,7 +1098,7 @@
                         class="px-1.5 py-0.2 text-[10px] rounded-full font-mono font-bold"
                         :class="filtroSoloMultidia ? 'bg-purple-200 text-purple-900' : 'bg-purple-100 text-purple-700'"
                       >
-                        {{ kpis.total_multidia }}
+                        {{ kpisVisibles.total_multidia }}
                       </span>
                     </div>
                     <div class="text-[10.5px] text-slate-500 mt-0.5">
@@ -1252,19 +1252,19 @@
               <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1 text-[11px] font-mono">
                 <div class="flex items-center justify-between">
                   <span class="text-slate-500">Total Clientes:</span>
-                  <span class="font-bold text-slate-900">{{ kpis.total }}</span>
+                  <span class="font-bold text-slate-900">{{ kpisVisibles.total }}</span>
                 </div>
                 <div class="flex items-center justify-between">
                   <span class="text-slate-500">Con GPS:</span>
-                  <span class="font-bold text-slate-900">{{ kpis.con_gps }}</span>
+                  <span class="font-bold text-slate-900">{{ kpisVisibles.con_gps }}</span>
                 </div>
-                <div v-if="kpis.inactivos > 0" class="flex items-center justify-between text-rose-700 font-bold">
+                <div v-if="kpisVisibles.inactivos > 0" class="flex items-center justify-between text-rose-700 font-bold">
                   <span>Inactivos:</span>
-                  <span>{{ kpis.inactivos }}</span>
+                  <span>{{ kpisVisibles.inactivos }}</span>
                 </div>
-                <div v-if="modoPrincipal === 'ajuste_rtm' && (kpis.total_propuestas || kpis.con_cambios) > 0" class="flex items-center justify-between text-sky-900 font-bold">
+                <div v-if="modoPrincipal === 'ajuste_rtm' && (kpisVisibles.total_propuestas || kpisVisibles.con_cambios) > 0" class="flex items-center justify-between text-sky-900 font-bold">
                   <span>Propuestas / Cambios:</span>
-                  <span>{{ kpis.total_propuestas || kpis.con_cambios }}</span>
+                  <span>{{ kpisVisibles.total_propuestas || kpisVisibles.con_cambios }}</span>
                 </div>
               </div>
             </div>
@@ -2183,7 +2183,7 @@
                 class="px-2 py-0.5 rounded transition-all cursor-pointer"
                 :class="filtroMatrizInferior === 'todos' ? 'bg-white font-bold text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
               >
-                Todos ({{ clientes.length }})
+                Todos ({{ clientesFiltradosPorContexto.length }})
               </button>
             </div>
 
@@ -2353,7 +2353,7 @@
                 @click="filtroMatrizInferior = 'todos'"
                 class="px-3 py-1 bg-white border border-slate-300 text-slate-700 rounded text-xs font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
               >
-                Ver Todos los Clientes ({{ clientes.length }})
+                Ver Todos los Clientes ({{ clientesFiltradosPorContexto.length }})
               </button>
             </div>
           </div>
@@ -2367,12 +2367,12 @@
               No se registran cambios o propuestas de ruteo en la selección actual. Al ajustar rutas o días en el mapa, los cambios se listarán aquí.
             </div>
             <button
-              v-if="clientes.length > 0 && filtroMatrizInferior === 'cambios'"
+              v-if="clientesFiltradosPorContexto.length > 0 && filtroMatrizInferior === 'cambios'"
               type="button"
               @click="filtroMatrizInferior = 'todos'"
               class="mt-1 px-3 py-1 bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
             >
-              Ver todos los {{ clientes.length }} clientes de la selección con sus históricos de venta
+              Ver todos los {{ clientesFiltradosPorContexto.length }} clientes de la selección con sus históricos de venta
             </button>
           </div>
 
@@ -3871,7 +3871,15 @@ function cumpleFiltroCluster(c) {
 
 const clustersDisponibles = computed(() => {
   const mapCounts = new Map();
+  const setRutasPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  if (setRutasPermitidas.size === 0) return [];
+  const setDiasPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
+    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
+    : null;
+
   (clientes.value || []).forEach(c => {
+    if (!setRutasPermitidas.has(normalizarRutaClave(c.ruta))) return;
+    if (setDiasPermitidos && !setDiasPermitidos.has(normalizarDiaClave(c.dia_norm))) return;
     const key = getClusterClaveCliente(c);
     if (!mapCounts.has(key)) {
       mapCounts.set(key, {
@@ -4307,14 +4315,73 @@ const rutasFiltradasParaAjuste = computed(() => {
   return getRutasParaSelectorPropuesta();
 });
 
-const clientesFiltradosLista = computed(() => {
-  let list = clientes.value;
-
-  if (filtroClusters.value.length > 0) {
-    list = list.filter(c => cumpleFiltroCluster(c));
+const clientesBasePorFiltros = computed(() => {
+  const setRutasPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  if (setRutasPermitidas.size === 0) {
+    return [];
   }
 
-  if (filtroSoloMultidia.value || filtroSubListaLateral.value === 'multidia') {
+  const setDiasPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
+    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
+    : null;
+
+  return clientes.value.filter(c => {
+    if (!setRutasPermitidas.has(normalizarRutaClave(c.ruta))) {
+      return false;
+    }
+    if (setDiasPermitidos && !setDiasPermitidos.has(normalizarDiaClave(c.dia_norm))) {
+      return false;
+    }
+    if (filtroClusters.value.length > 0 && !cumpleFiltroCluster(c)) {
+      return false;
+    }
+    return true;
+  });
+});
+
+const clientesFiltradosPorContexto = computed(() => {
+  if (filtroSoloMultidia.value) {
+    return clientesBasePorFiltros.value.filter(c => Boolean(c.es_multidia));
+  }
+  return clientesBasePorFiltros.value;
+});
+
+const kpisVisibles = computed(() => {
+  const lista = clientesFiltradosPorContexto.value;
+  const total = lista.length;
+  let conGps = 0;
+  let sinGps = 0;
+  let inactivos = 0;
+  let activos = 0;
+  let conCambios = 0;
+
+  for (const c of lista) {
+    if (c.tiene_gps) conGps++;
+    else sinGps++;
+    const est = (c.estado || '').toLowerCase();
+    if (est && est !== 'activo') inactivos++;
+    else activos++;
+    if (c.tiene_cambio || c.tiene_propuesta) conCambios++;
+  }
+
+  const totalMultidia = clientesBasePorFiltros.value.filter(c => Boolean(c.es_multidia)).length;
+
+  return {
+    total,
+    activos,
+    inactivos,
+    con_gps: conGps,
+    sin_gps: sinGps,
+    total_multidia: totalMultidia,
+    con_cambios: conCambios,
+    total_propuestas: Math.max(conCambios, clientesConCambio.value.length),
+  };
+});
+
+const clientesFiltradosLista = computed(() => {
+  let list = clientesFiltradosPorContexto.value;
+
+  if (filtroSubListaLateral.value === 'multidia') {
     list = list.filter(c => Boolean(c.es_multidia));
   } else if (filtroSubListaLateral.value === 'cambios') {
     list = list.filter(c => Boolean(c.tiene_cambio));
@@ -4520,7 +4587,7 @@ const tituloCodificacionLeyenda = computed(() => {
 });
 
 const totalClientesMultiples = computed(() => {
-  return clientes.value.filter(c => c.es_multidia || c.es_multiruta).length;
+  return clientesFiltradosPorContexto.value.filter(c => c.es_multidia || c.es_multiruta).length;
 });
 
 // Elementos dinámicos para la leyenda del mapa
@@ -4852,22 +4919,41 @@ function seleccionarTodosMesesHistoricos() {
 }
 
 const clientesConCambio = computed(() => {
-  return clientes.value.filter(c => Boolean(c.tiene_cambio) || Boolean(c.tiene_propuesta));
+  const setRutasPermitidas = new Set(filtroRutas.value.map(r => normalizarRutaClave(r)));
+  if (setRutasPermitidas.size === 0) return [];
+
+  const setDiasPermitidos = (filtroDias.value.length > 0 && filtroDias.value.length < diasSemana.length)
+    ? new Set(filtroDias.value.map(d => normalizarDiaClave(d)))
+    : null;
+
+  return clientes.value.filter(c => {
+    if (!Boolean(c.tiene_cambio) && !Boolean(c.tiene_propuesta)) return false;
+
+    const rAct = normalizarRutaClave(c.ruta);
+    const rOrig = normalizarRutaClave(c.ruta_original || c.ruta);
+    if (!setRutasPermitidas.has(rAct) && !setRutasPermitidas.has(rOrig)) return false;
+
+    if (setDiasPermitidos) {
+      const dAct = normalizarDiaClave(c.dia_norm);
+      const dOrig = normalizarDiaClave(c.dia_original || c.dia_norm);
+      if (!setDiasPermitidos.has(dAct) && !setDiasPermitidos.has(dOrig)) return false;
+    }
+
+    if (filtroClusters.value.length > 0 && !cumpleFiltroCluster(c)) return false;
+    if (filtroSoloMultidia.value && !c.es_multidia) return false;
+
+    return true;
+  });
 });
 
 const clientesMatrizInferior = computed(() => {
-  let base;
   if (filtroMatrizInferior.value === 'todos') {
-    base = clientes.value;
-  } else if (filtroMatrizInferior.value === 'multiples') {
-    base = clientes.value.filter(c => c.es_multidia || c.es_multiruta);
-  } else {
-    base = clientesConCambio.value;
+    return clientesFiltradosPorContexto.value;
   }
-  if (filtroClusters.value.length > 0) {
-    return base.filter(c => cumpleFiltroCluster(c));
+  if (filtroMatrizInferior.value === 'multiples') {
+    return clientesFiltradosPorContexto.value.filter(c => c.es_multidia || c.es_multiruta);
   }
-  return base;
+  return clientesConCambio.value;
 });
 
 const columnaOrden = ref('cliente_id');
