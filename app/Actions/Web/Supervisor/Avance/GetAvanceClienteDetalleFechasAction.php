@@ -663,6 +663,7 @@ class GetAvanceClienteDetalleFechasAction
             $brechaFinal = round(max(0.0, $cuotaCliente - $totalSugeridoBs), 2);
 
             // Actualizar estado de cumplimiento en mes actual para cada producto con match y tope
+            $totalSkusCumplidosMtd = 0;
             foreach ($productosResultado as &$p) {
                 $cantMtd = (int) ($p['total_cantidad_mes_actual'] ?? 0);
                 $montoMtd = (float) ($p['total_bs_mes_actual'] ?? 0.0);
@@ -675,6 +676,9 @@ class GetAvanceClienteDetalleFechasAction
                     if ($p['compro_mes_actual']) {
                         $totalSkusCubiertosMtd++;
                     }
+                    if ($p['cumple_sugerido']) {
+                        $totalSkusCumplidosMtd++;
+                    }
                     $p['monto_match_mtd'] = round(min($montoMtd, $montoSug), 2);
                     $p['cant_match_mtd'] = min($cantMtd, $cantSug);
                 } else {
@@ -684,6 +688,7 @@ class GetAvanceClienteDetalleFechasAction
             }
             unset($p);
         } else {
+            $totalSkusCumplidosMtd = 0;
             $cuotaCliente = $cuotaObjetivo ?? 0.0;
             $estadoDesarrollo = 'consolidado';
             $excesoBs = 0.0;
@@ -782,6 +787,8 @@ class GetAvanceClienteDetalleFechasAction
                 'cumple_umbral' => $cumpleUmbral,
                 'total_skus_3m' => $totalSkus3m,
                 'total_skus_cubiertos_mtd' => $totalSkusCubiertosMtd,
+                'total_skus_cumplidos_mtd' => $totalSkusCumplidosMtd,
+                'cumple_sugerido_total' => ($totalSkus3m > 0 && $totalSkusCumplidosMtd === $totalSkus3m),
                 'total_unidades_sugeridas' => $totalSugeridoUnidades,
                 'total_monto_sugerido_bs' => $habitoTotalBs,
                 'habito_total_bs' => $habitoTotalBs,

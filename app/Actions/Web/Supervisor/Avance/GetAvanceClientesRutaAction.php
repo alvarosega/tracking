@@ -879,6 +879,8 @@ class GetAvanceClientesRutaAction
         $clientesLista = [];
 
         foreach ($cartera as $cid => $item) {
+            $skusSugeridosCli = 0;
+            $skusCumplidosCli = 0;
             if ($kpiClave === 'cob_core') {
                 $habs = $sugeridosPorClienteMap[$cid] ?? [];
                 if (empty($habs)) {
@@ -893,9 +895,11 @@ class GetAvanceClientesRutaAction
                     foreach ($habs as $pk => $hInfo) {
                         $montoSug = (float) ($hInfo['monto_sugerido'] ?? 0.0);
                         $cantSug = (int) ($hInfo['cant_sugerida'] ?? 0);
-                        if ($montoSug <= 0.0) {
+                        if ($montoSug <= 0.0 || $cantSug <= 0) {
                             continue;
                         }
+
+                        $skusSugeridosCli++;
 
                         $compradoMonto = $mtdClienteProdsMap[$cid][$pk]['monto'] ?? 0.0;
                         $compradoCant = $mtdClienteProdsMap[$cid][$pk]['cantidad'] ?? 0;
@@ -905,13 +909,17 @@ class GetAvanceClientesRutaAction
                             $compradoCant = $mtdClienteCodMap[$cid][$cod]['cantidad'] ?? 0;
                         }
 
+                        if ($compradoCant >= $cantSug) {
+                            $skusCumplidosCli++;
+                        }
+
                         $montoMatchSum += min($compradoMonto, $montoSug);
                         $cantMatchSum += min($compradoCant, $cantSug);
                     }
 
                     $montoBsCli = round($montoMatchSum, 2);
                     $cantMtdCli = $cantMatchSum;
-                    $tieneLogro = ($montoBsCli > 0);
+                    $tieneLogro = ($skusSugeridosCli > 0 && $skusCumplidosCli === $skusSugeridosCli);
                     $valLogro = $tieneLogro ? 1 : 0;
                 }
             } else {
@@ -1010,6 +1018,9 @@ class GetAvanceClientesRutaAction
                 'estado_desarrollo' => $estadoDesarrolloClienteMap[$cid] ?? ($totalSugeridoCli > 0 ? 'consolidado' : 'pendiente_desarrollo'),
                 'meses_con_compra' => $mesesConCompra,
                 'tiene_historico' => ($totalCli3m > 0),
+                'skus_sugeridos' => $skusSugeridosCli,
+                'skus_cumplidos' => $skusCumplidosCli,
+                'cumple_sugerido_total' => ($kpiClave === 'cob_core') ? $tieneLogro : false,
                 'sugeridos' => array_values($sugeridosPorClienteMap[$cid] ?? []),
             ];
         }

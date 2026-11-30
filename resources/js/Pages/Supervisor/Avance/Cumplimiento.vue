@@ -1240,9 +1240,20 @@
                                   <td class="py-1.5 px-2.5 text-center">
                                     <span
                                       v-if="cli.tiene_logro"
-                                      class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800"
+                                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800"
+                                      :title="`Completó todo su pedido sugerido (${cli.skus_cumplidos || 0}/${cli.skus_sugeridos || 0} productos)`"
                                     >
-                                      Compró
+                                      <svg class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                      </svg>
+                                      <span>Compró</span>
+                                    </span>
+                                    <span
+                                      v-else-if="(cli.monto_bs || 0) > 0 || (cli.cantidad || 0) > 0"
+                                      class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800"
+                                      :title="`Compra parcial: ${cli.skus_cumplidos || 0}/${cli.skus_sugeridos || 0} productos del pedido sugerido completados`"
+                                    >
+                                      Parcial
                                     </span>
                                     <span
                                       v-else
@@ -1618,14 +1629,38 @@
                                                     <span v-else class="text-[9px] text-[#86868B] italic">-</span>
                                                   </td>
 
-                                                  <!-- 3. Compra MTD: estado (Compró / Sin compra) y monto (u) -->
+                                                  <!-- 3. Compra MTD: estado (Compró completo / Parcial / Sin compra) y monto (u) -->
                                                   <td class="py-2 px-3 text-right bg-emerald-50/20">
                                                     <div class="inline-flex items-center justify-end gap-2">
                                                       <span
-                                                        class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-bold"
-                                                        :class="(prod.total_cantidad_mes_actual || 0) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-[#86868B]'"
+                                                        v-if="(prod.cant_sugerida || 0) > 0 && (prod.cumple_sugerido || (prod.total_cantidad_mes_actual || 0) >= (prod.cant_sugerida || 0))"
+                                                        class="inline-flex items-center gap-0.5 text-[8.5px] px-1.5 py-0.5 rounded font-sans font-bold bg-emerald-100 text-emerald-800"
+                                                        title="Cumplió la cantidad sugerida de este producto"
                                                       >
-                                                        {{ (prod.total_cantidad_mes_actual || 0) > 0 ? 'Compró' : 'Sin compra' }}
+                                                        <svg class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                        </svg>
+                                                        <span>Compró</span>
+                                                      </span>
+                                                      <span
+                                                        v-else-if="(prod.cant_sugerida || 0) > 0 && (prod.total_cantidad_mes_actual || 0) > 0"
+                                                        class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-bold bg-amber-100 text-amber-800"
+                                                        :title="`Compró ${prod.total_cantidad_mes_actual || 0} de ${prod.cant_sugerida || 0} u sugeridas`"
+                                                      >
+                                                        Parcial
+                                                      </span>
+                                                      <span
+                                                        v-else-if="(prod.cant_sugerida || 0) <= 0 && (prod.total_cantidad_mes_actual || 0) > 0"
+                                                        class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-medium bg-slate-100 text-slate-600"
+                                                        title="Producto fuera del pedido sugerido"
+                                                      >
+                                                        Extra
+                                                      </span>
+                                                      <span
+                                                        v-else
+                                                        class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-bold bg-gray-100 text-[#86868B]"
+                                                      >
+                                                        Sin compra
                                                       </span>
                                                       <template v-if="(prod.total_cantidad_mes_actual || 0) > 0">
                                                         <span
@@ -1810,7 +1845,7 @@
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
                               </td>
                               <td class="py-1.5 px-2.5 text-center text-[10px] text-emerald-800 font-sans">
-                                {{ clientesConCompra.length }} comp.
+                                {{ clientesCubiertos.length }} comp.
                               </td>
                             </tr>
                           </tfoot>
@@ -3666,8 +3701,9 @@ const clientesRutaFiltrados = computed(() => {
       return Number(b.monto_bs || 0) - Number(a.monto_bs || 0)
     }
     if (col === 'tiene_logro') {
-      const logroA = a.tiene_logro ? 1 : 0
-      const logroB = b.tiene_logro ? 1 : 0
+      const rankEstado = c => (c.tiene_logro ? 2 : (((c.monto_bs || 0) > 0 || (c.cantidad || 0) > 0) ? 1 : 0))
+      const logroA = rankEstado(a)
+      const logroB = rankEstado(b)
       if (logroA !== logroB) {
         return dir * (logroA - logroB)
       }
