@@ -1449,30 +1449,26 @@
             </template>
           </div>
 
-          <!-- Guía Visual de Modelado RTM: Relleno = Ruta | Borde = Día | Segmentado = Modificado -->
+          <!-- Guía Visual de Modelado RTM: Color único según selector (Ruta / Día / Canal) | Segmentado = Modificado -->
           <div class="hidden lg:flex items-center gap-2 text-[11px] font-mono whitespace-nowrap shrink-0 py-0.5">
             <span class="text-slate-400 font-bold uppercase text-[10px]">Modelado:</span>
             <div class="flex items-center gap-1.5 px-2 py-0.5 bg-white border border-slate-300 rounded shadow-2xs">
-              <span class="w-3 h-3 rounded-full bg-slate-800 shrink-0"></span>
-              <span class="text-slate-700 font-medium">Relleno: Ruta</span>
-            </div>
-            <div class="flex items-center gap-1.5 px-2 py-0.5 bg-white border border-slate-300 rounded shadow-2xs">
-              <span class="w-3 h-3 rounded-full border-2 border-sky-600 bg-white shrink-0"></span>
-              <span class="text-slate-700 font-medium">Borde: Día</span>
+              <span class="w-3 h-3 rounded-full bg-sky-600 border border-white ring-1 ring-slate-300 shrink-0"></span>
+              <span class="text-slate-700 font-medium">Pin: {{ labelModoColor }}</span>
             </div>
             <div class="flex items-center gap-1.5 px-2 py-0.5 bg-white border border-slate-300 rounded shadow-2xs">
               <span class="w-3 h-3 rounded-full border-2 border-dashed border-slate-900 bg-white shrink-0"></span>
               <span class="text-slate-900 font-bold">Segmentado: Modificado</span>
             </div>
 
-            <!-- Chips de Días -->
-            <div class="flex items-center gap-1 pl-1">
+            <!-- Chips de Días (solo cuando se colorea por Día) -->
+            <div v-if="modoColor === 'dia'" class="flex items-center gap-1 pl-1">
               <span
                 v-for="d in diasSemanaConfig"
                 :key="d.key"
                 class="px-1.5 py-0.2 rounded text-[9.5px] font-bold border font-mono"
                 :style="{ backgroundColor: d.bg, color: d.text, borderColor: d.color }"
-                :title="`${d.label}: borde ${d.color}`"
+                :title="`${d.label}: ${d.color}`"
               >
                 {{ d.corto }}
               </span>
@@ -4634,37 +4630,21 @@ const balanceRutaSeleccionada = computed(() => {
   return balanceRtmPorRuta.value.find(b => normalizarRutaClave(b.ruta) === rKey) || null;
 });
 
-// Determina si solo hay una ruta seleccionada o cargada en el mapa (según filtrosAplicados)
-const tieneUnaSolaRutaMarcada = computed(() => {
-  const rutasAp = filtrosAplicados.value.rutas || [];
-  if (rutasAp.length === 1) return true;
-  if (rutasAp.length > 1) return false;
-  if (clientes.value.length > 0) {
-    const rutasUnicas = new Set(clientes.value.map(c => normalizarRutaClave(c.ruta)).filter(Boolean));
-    return rutasUnicas.size === 1;
-  }
-  return false;
-});
-
 const modoColorEfectivo = computed(() => {
-  if (modoPrincipal.value === 'ajuste_rtm') {
-    return tieneUnaSolaRutaMarcada.value ? 'dia' : 'ruta';
-  }
   return modoColor.value;
 });
 
 const tituloCodificacionLeyenda = computed(() => {
-  if (modoPrincipal.value === 'ajuste_rtm') {
-    return tieneUnaSolaRutaMarcada.value ? 'DÍA DE VISITA' : 'RUTA / DÍA';
-  }
-  return modoColor.value.toUpperCase();
+  if (modoColor.value === 'dia') return 'DÍA DE VISITA';
+  if (modoColor.value === 'canal') return 'CANAL';
+  return 'RUTA';
 });
 
 const totalClientesMultiples = computed(() => {
   return clientesFiltradosPorContexto.value.filter(c => c.es_multidia || c.es_multiruta).length;
 });
 
-// Elementos dinámicos para la leyenda del mapa (según filtrosAplicados)
+// Elementos dinámicos para la leyenda del mapa (según filtrosAplicados y modoColor)
 const elementosLeyenda = computed(() => {
   const ap = filtrosAplicados.value;
   const rutasAp = ap.rutas || [];
@@ -4677,8 +4657,6 @@ const elementosLeyenda = computed(() => {
     ? new Set(diasAp.map(d => normalizarDiaClave(d)))
     : null;
 
-  let conteoMultiples = 0;
-
   clientes.value.forEach(c => {
     if (!c.tiene_gps) return;
     if (!cumpleFiltroCluster(c)) return;
@@ -4687,11 +4665,6 @@ const elementosLeyenda = computed(() => {
     if (!setRutasPuntosPermitidas.has(rKey)) return;
     if (setDiasPermitidos && !setDiasPermitidos.has(normalizarDiaClave(c.dia_norm))) return;
 
-    if (modoPrincipal.value === 'ajuste_rtm' && (c.es_multidia || c.es_multiruta)) {
-      conteoMultiples++;
-      return;
-    }
-
     let key, nombre, color;
 
     if (modoEfectivo === 'dia') {
@@ -4699,7 +4672,7 @@ const elementosLeyenda = computed(() => {
       nombre = c.dia_norm || 'Sin Día';
       color = getDiaColor(c.dia_norm);
     } else if (modoEfectivo === 'canal') {
-      const rutaInfo = props.catalogo_rutas.find(r => r.ruta === c.ruta);
+      const rutaInfo = props.catalogo_rutas.find(r => normalizarRutaClave(r.ruta) === rKey);
       const canal = rutaInfo ? rutaInfo.canal : 'General';
       key = canal;
       nombre = canal;
@@ -4716,16 +4689,7 @@ const elementosLeyenda = computed(() => {
     mapCounts.get(key).conteo++;
   });
 
-  const list = Array.from(mapCounts.values()).sort((a, b) => b.conteo - a.conteo);
-  if (conteoMultiples > 0) {
-    list.unshift({
-      id: '__multiples__',
-      nombre: 'Múltiples Días/Rutas',
-      color: '#8B5CF6',
-      conteo: conteoMultiples,
-    });
-  }
-  return list;
+  return Array.from(mapCounts.values()).sort((a, b) => b.conteo - a.conteo);
 });
 
 // ── TABLA INFERIOR DE REGISTRO DE CAMBIOS ──
@@ -7590,7 +7554,8 @@ function getMarkerColor(c) {
     return getDiaColor(c.dia_norm);
   }
   if (modoColor.value === 'canal') {
-    const rutaInfo = props.catalogo_rutas.find(r => r.ruta === c.ruta);
+    const rKey = normalizarRutaClave(c.ruta);
+    const rutaInfo = props.catalogo_rutas.find(r => normalizarRutaClave(r.ruta) === rKey);
     return getCanalColor(rutaInfo ? rutaInfo.canal : 'General');
   }
   return getRutaColor(c.ruta);
@@ -7701,59 +7666,25 @@ function renderizarEnMapa(mantenerVista = false) {
       else if (cambioDia) etiquetaCambio = 'CAMBIO DE DÍA';
 
       const esInactivo = (c.estado || '').toLowerCase() !== 'activo' && Boolean(c.estado);
-      const esMultipleAsignacion = Boolean(c.es_multidia || c.es_multiruta);
       let markerColor, markerBorder, markerWeight, markerDashArray, markerRadius;
 
-      if (esModoAjusteRtm) {
-        // EN MODO AJUSTAR RTM:
-        if (esMultipleAsignacion) {
-          // Cliente con múltiples días de visita o múltiples rutas en padrón: TODO el punto de color morado
-          markerColor = '#8B5CF6'; // Relleno morado
-          markerBorder = tieneCambio ? '#0F172A' : (esInactivo ? '#E11D48' : '#581C87'); // Borde morado oscuro o dashed
-          markerWeight = tieneCambio ? 3.5 : (esInactivo ? 3 : 2.5);
-          markerDashArray = tieneCambio ? '3, 3' : (esInactivo ? '2, 2' : null);
-          markerRadius = 7;
-        } else if (tieneUnaSolaRutaMarcada.value) {
-          // Si solo tenemos una ruta marcada: se ven solo los colores del DÍA de visita
-          markerColor = getDiaColor(diaEfectivo);
-          markerBorder = tieneCambio ? '#0F172A' : (esInactivo ? '#E11D48' : '#FFFFFF');
-          markerWeight = (tieneCambio || esInactivo) ? 3 : 1.5;
-          markerDashArray = tieneCambio ? '3, 3' : (esInactivo ? '2, 2' : null);
-          markerRadius = (tieneCambio || esInactivo) ? 7 : 6;
-        } else {
-          // Si hay múltiples rutas marcadas:
-          // Relleno: Color definido para la RUTA (efectiva)
-          // Borde: Color definido para el DÍA de visita (efectivo) o rojo si es inactivo
-          markerColor = getRutaColor(rutaEfectiva);
-          markerBorder = esInactivo ? '#E11D48' : getDiaColor(diaEfectivo);
-          markerWeight = tieneCambio ? 3.5 : (esInactivo ? 3 : 2);
-          markerDashArray = tieneCambio ? '3, 3' : (esInactivo ? '2, 2' : null);
-          markerRadius = tieneCambio ? 7 : 6;
-        }
+      // Color único por pin tanto en Visualización como en Ajuste RTM (solo Ruta, Día o Canal según selector Color)
+      markerColor = getMarkerColor(c);
+      if (tieneCambio) {
+        markerBorder = '#0F172A';
+        markerWeight = 2.5;
+        markerDashArray = '3, 3';
+        markerRadius = 6.5;
+      } else if (esInactivo) {
+        markerBorder = '#E11D48';
+        markerWeight = 2.5;
+        markerDashArray = '2, 2';
+        markerRadius = 6.5;
       } else {
-        // EN MODO VISUALIZACIÓN:
-        markerColor = getMarkerColor(c);
-        if (c.es_multidia) {
-          markerBorder = '#7E22CE';
-          markerWeight = 3;
-          markerDashArray = null;
-          markerRadius = 7.5;
-        } else if (tieneCambio) {
-          markerBorder = '#0F172A';
-          markerWeight = 2.5;
-          markerDashArray = '3, 3';
-          markerRadius = 6.5;
-        } else if (esInactivo) {
-          markerBorder = '#E11D48';
-          markerWeight = 2.5;
-          markerDashArray = '2, 2';
-          markerRadius = 6.5;
-        } else {
-          markerBorder = '#FFFFFF';
-          markerWeight = 1.5;
-          markerDashArray = null;
-          markerRadius = 6;
-        }
+        markerBorder = '#FFFFFF';
+        markerWeight = 1.5;
+        markerDashArray = null;
+        markerRadius = 6;
       }
 
       const marker = L.circleMarker([c.latitud, c.longitud], {
