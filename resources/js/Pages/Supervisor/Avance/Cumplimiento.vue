@@ -483,24 +483,6 @@
                     <div class="bg-white/95 backdrop-blur-xl rounded-[12px] border border-black/[0.08] p-3 shadow-md space-y-2.5">
                       <!-- Cabecera del Desglose de Ruta con Switch Principal -->
                       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-                        <div v-if="modoActivo === 'cob_core'" class="flex items-center gap-2">
-                          <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3]"></span>
-                          <div>
-                            <div class="text-[12px] font-bold text-[#1D1D1F] flex items-center gap-1.5 flex-wrap">
-                              <span>Desglose de Ruta: {{ rutaExpandida || r.ruta }}</span>
-                              <span class="text-[10px] text-[#86868B] font-normal">({{ r.vendedor || 'Preventista no asignado' }})</span>
-                            </div>
-                            <div class="text-[10px] text-[#6E6E73]">
-                              {{ carteraClientes.length }} clientes registrados · 
-                              <strong class="text-blue-600 font-bold">{{ clientesConHistorico.length }} con histórico 3M</strong> ·
-                              <strong class="text-emerald-600 font-bold">{{ clientesConCompra.length }} compradores MTD</strong> ·
-                              Acumulado 3M: <strong class="text-[#0071E3] font-bold">Bs {{ formatNum(totales3mRuta.total_3m, 2) }}</strong> ·
-                              Objetivo Mes: <strong class="text-purple-700 font-bold">Bs {{ formatNum(totales3mRuta.objetivo_mes, 2) }}</strong> ·
-                              Venta MTD: <strong class="text-emerald-700 font-bold">Bs {{ formatNum(totalVentaCartera, 2) }}</strong>
-                            </div>
-                          </div>
-                        </div>
-
                         <!-- Switch Principal para Volumen: Por Fecha vs Por Cliente vs Por Producto -->
                         <div v-if="!esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
                           <button
