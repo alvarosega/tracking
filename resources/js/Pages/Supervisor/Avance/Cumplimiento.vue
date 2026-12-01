@@ -344,13 +344,25 @@
         class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
-          <table class="w-full text-left border-separate border-spacing-0 text-[11px]">
+          <table
+            class="w-full text-left border-separate border-spacing-0 text-[11px]"
+            :class="modoActivo === 'cob_core' ? 'table-fixed min-w-[920px]' : ''"
+          >
+            <colgroup v-if="modoActivo === 'cob_core'">
+              <col class="w-[44px]" />
+              <col />
+              <col class="w-[120px]" />
+              <col class="w-[155px]" />
+              <col class="w-[135px]" />
+              <col class="w-[135px]" />
+              <col class="w-[110px]" />
+            </colgroup>
             <thead class="text-[#1D1D1F] font-bold text-[10px] uppercase tracking-tight">
               <tr>
-                <th class="sticky top-0 left-0 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] w-10 text-center shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]">#</th>
+                <th class="sticky top-0 left-0 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] w-[44px] text-center shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]">#</th>
                 <th
                   @click="toggleSortKpi(esModoVendedorActivo && esVolumenKpi ? 'vendedor' : 'ruta')"
-                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[170px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors group/th"
+                  class="sticky top-0 left-[44px] z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[170px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors group/th"
                   :title="esModoVendedorActivo && esVolumenKpi ? 'Ordenar por Vendedor' : 'Ordenar por Ruta'"
                 >
                   <div class="flex items-center gap-1.5">
@@ -366,14 +378,14 @@
                 <template v-if="modoActivo === 'cob_core'">
                   <th
                     @click="toggleSortKpi('cartera')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'cartera' ? 'bg-black/[0.05]' : ''"
                   >
                     Cartera Oficial
                   </th>
                   <th
                     @click="toggleSortKpi('total_sugerido')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'total_sugerido' ? 'bg-black/[0.05]' : ''"
                     title="Compra sugerida consolidada de la ruta calculada por hábitos de clientes"
                   >
@@ -381,7 +393,7 @@
                   </th>
                   <th
                     @click="toggleSortKpi('objetivo_mes')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'objetivo_mes' ? 'bg-black/[0.05]' : ''"
                     title="Cuota de objetivo mensual asignada a la ruta"
                   >
@@ -389,7 +401,7 @@
                   </th>
                   <th
                     @click="toggleSortKpi('venta_mtd')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'venta_mtd' ? 'bg-black/[0.05]' : ''"
                     title="Venta acumulada del mes en curso de los clientes de la ruta (estricta de hábito y objetivo)"
                   >
@@ -397,7 +409,7 @@
                   </th>
                   <th
                     @click="toggleSortKpi('pct_avance_cob_core')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct_avance_cob_core' ? 'bg-black/[0.05]' : ''"
                     title="Porcentaje de avance sobre Compra Sugerida (Venta MTD / Compra Sugerida)"
                   >
@@ -469,7 +481,7 @@
                   <td class="py-2 px-3 text-center font-bold text-[#86868B] text-[10px] sticky left-0 z-20 bg-white group-hover:bg-blue-50/40">
                     {{ idx + 1 }}
                   </td>
-                  <td class="py-2 px-3 font-sans sticky left-10 z-20 bg-white group-hover:bg-blue-50/40 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
+                  <td class="py-2 px-3 font-sans sticky left-[44px] z-20 bg-white group-hover:bg-blue-50/40 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
                     <div class="flex items-center gap-1.5">
                       <button
                         type="button"
@@ -508,18 +520,18 @@
                     </div>
                   </td>
                   <template v-if="modoActivo === 'cob_core'">
-                    <td class="py-2 px-3 text-right font-medium text-[#48484A]">{{ r.cartera ?? 0 }} Cli</td>
-                    <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F]">
+                    <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">{{ r.cartera ?? 0 }} Cli</td>
+                    <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
                       Bs {{ formatNum(r.total_sugerido, 2) }}
                     </td>
-                    <td class="py-2 px-3 text-right font-mono font-medium text-[#48484A]">
+                    <td class="py-2 px-3 text-right font-mono font-medium text-[#48484A] whitespace-nowrap">
                       {{ (r.objetivo_mes || 0) > 0 ? `Bs ${formatNum(r.objetivo_mes, 2)}` : '-' }}
                     </td>
-                    <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F]">
+                    <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
                       Bs {{ formatNum(r.venta_mtd ?? r.logrado, 2) }}
                     </td>
                     <td
-                      class="py-2 px-3 text-right font-mono font-bold text-[12px]"
+                      class="py-2 px-3 text-right font-mono font-bold text-[12px] whitespace-nowrap"
                       :class="colorPct(r.pct_avance_cob_core)"
                     >
                       {{ formatNum(r.pct_avance_cob_core, 2) }}%
@@ -564,8 +576,15 @@
 
                 <!-- FILA EXPANDIBLE: Desglose directo de la Ruta (Venta por Día vs Por Clientes) -->
                 <tr v-if="isItemExpandido(r)" class="bg-black/[0.02]">
-                  <td :colspan="modoActivo === 'cob_core' ? 7 : (esCobertura ? 8 : 6)" class="p-3.5 border-y border-black/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] font-sans">
-                    <div class="bg-white/95 backdrop-blur-xl rounded-[12px] border border-black/[0.08] p-3 shadow-md space-y-2.5">
+                  <td
+                    :colspan="modoActivo === 'cob_core' ? 7 : (esCobertura ? 8 : 6)"
+                    class="border-y border-black/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] font-sans"
+                    :class="modoActivo === 'cob_core' ? 'py-2 pl-4 pr-0' : 'p-3.5'"
+                  >
+                    <div
+                      class="bg-white/95 backdrop-blur-xl shadow-md"
+                      :class="modoActivo === 'cob_core' ? 'rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/35 border-black/[0.08] overflow-hidden' : 'rounded-[12px] border border-black/[0.08] p-3 space-y-2.5'"
+                    >
                       <!-- Cabecera del Desglose de Ruta con Switch Principal (solo Volumen y Cobertura 100%; Cobertura Core abre directo por Día de Visita) -->
                       <div v-if="modoActivo !== 'cob_core'" class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
                         <!-- Switch Principal para Volumen: Por Fecha vs Por Cliente vs Por Producto -->
@@ -1034,18 +1053,27 @@
                       <!-- COBERTURA CORE: ACORDEÓN ANIDADO DE 5 NIVELES (Ruta -> Día de Visita -> Cliente -> Producto -> Histórico Producto) -->
                       <div
                         v-else-if="modoActivo === 'cob_core' && gruposDiaCobCore.length > 0"
-                        class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[8px] bg-white"
+                        class="bg-white"
                       >
-                        <table class="w-full text-left border-collapse text-[10px]">
-                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06]">
+                        <table class="w-full table-fixed text-left border-collapse text-[10px]">
+                          <colgroup>
+                            <col class="w-[44px]" />
+                            <col />
+                            <col class="w-[120px]" />
+                            <col class="w-[155px]" />
+                            <col class="w-[135px]" />
+                            <col class="w-[135px]" />
+                            <col class="w-[110px]" />
+                          </colgroup>
+                          <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                             <tr>
-                              <th class="py-2 px-2.5 w-12 text-center">#</th>
-                              <th class="py-2 px-2.5 font-sans text-[#1D1D1F]">Día de Visita</th>
-                              <th class="py-2 px-2.5 text-right font-mono text-[#1D1D1F]">Cartera Oficial</th>
-                              <th class="py-2 px-2.5 text-right font-mono text-[#1D1D1F]">Compra Sugerida del Día</th>
-                              <th class="py-2 px-2.5 text-right font-mono text-[#1D1D1F]">Objetivo por Día</th>
-                              <th class="py-2 px-2.5 text-right font-mono text-[#1D1D1F]">Venta MTD</th>
-                              <th class="py-2 px-2.5 text-right font-mono text-[#1D1D1F]">% Avance</th>
+                              <th class="py-2 px-3 text-center">#</th>
+                              <th class="py-2 px-3 font-sans text-[#1D1D1F] whitespace-nowrap">Día de Visita</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">Cartera Oficial</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Compra Sugerida del Día">Compra Sugerida</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Objetivo por Día">Objetivo</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">Venta MTD</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">% Avance</th>
                             </tr>
                           </thead>
                           <tbody class="divide-y divide-black/[0.04] bg-white font-mono tabular-nums">
@@ -1059,9 +1087,9 @@
                                   hayDiaCobCoreExpandido && !esDiaCobCoreExpandido(g.dia) ? 'focus-dimmed' : ''
                                 ]"
                               >
-                                <td class="py-2 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                <td class="py-2 px-3 text-center text-[#86868B] whitespace-nowrap">
                                   <span
-                                    class="inline-flex items-center justify-center w-4 h-4 mr-1 rounded text-[#6E6E73] transition-transform duration-200"
+                                    class="inline-flex items-center justify-center w-4 h-4 mr-0.5 rounded text-[#6E6E73] transition-transform duration-200"
                                     :class="esDiaCobCoreExpandido(g.dia) ? 'rotate-90 text-[#1D1D1F]' : ''"
                                   >
                                     <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -1070,37 +1098,46 @@
                                   </span>
                                   <span>{{ gidx + 1 }}</span>
                                 </td>
-                                <td class="py-2 px-2.5 font-sans font-bold text-[11px] text-[#1D1D1F]">
+                                <td class="py-2 px-3 font-sans font-bold text-[11px] text-[#1D1D1F] truncate">
                                   {{ g.dia }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-medium text-[#48484A]">
+                                <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">
                                   {{ g.total_clientes }} Cli
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-semibold text-[#1D1D1F]">
+                                <td class="py-2 px-3 text-right font-semibold text-[#1D1D1F] whitespace-nowrap">
                                   Bs {{ formatNum(g.total_sugerido, 2) }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-medium text-[#48484A]">
+                                <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">
                                   Bs {{ formatNum(g.total_objetivo, 2) }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-semibold" :class="g.total_mtd > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
+                                <td class="py-2 px-3 text-right font-semibold whitespace-nowrap" :class="g.total_mtd > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
                                   {{ g.total_mtd > 0 ? `Bs ${formatNum(g.total_mtd, 2)}` : '-' }}
                                 </td>
-                                <td class="py-2 px-2.5 text-right font-bold text-[11px]" :class="colorPct(g.pct_avance)">
+                                <td class="py-2 px-3 text-right font-bold text-[11px] whitespace-nowrap" :class="colorPct(g.pct_avance)">
                                   {{ formatNum(g.pct_avance, 2) }}%
                                 </td>
                               </tr>
 
                               <!-- NIVEL 3: Acordeón de Clientes del Día -->
                               <tr v-if="esDiaCobCoreExpandido(g.dia)" class="bg-[#F8F8FA]/80">
-                                <td colspan="7" class="p-2.5 border-y border-black/[0.06]">
-                                  <div class="bg-white rounded-[10px] border border-black/[0.06] overflow-hidden shadow-2xs">
-                                    <div class="overflow-y-auto custom-scroll max-h-[420px]">
-                                      <table class="w-full text-left border-collapse text-[10px]">
-                                        <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06]">
+                                <td colspan="7" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
+                                  <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/25 border-black/[0.07] overflow-hidden shadow-2xs">
+                                    <div>
+                                      <table class="w-full table-fixed text-left border-collapse text-[10px]">
+                                        <colgroup>
+                                          <col class="w-[44px]" />
+                                          <col class="w-[72px]" />
+                                          <col />
+                                          <col class="w-[56px]" />
+                                          <col class="w-[155px]" />
+                                          <col class="w-[135px]" />
+                                          <col class="w-[110px]" />
+                                        </colgroup>
+                                        <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                           <tr>
-                                            <th class="py-1.5 px-2.5 w-12 text-center">#</th>
+                                            <th class="py-2 px-3 text-center">#</th>
                                             <th
-                                              class="py-1.5 px-2.5 w-20 cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                              class="py-2 px-3 cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'cliente_id' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('cliente_id')"
                                               title="Ordenar por ID"
@@ -1110,12 +1147,12 @@
                                                 <span v-if="sortClientesCol === 'cliente_id'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                               </div>
                                             </th>
-                                            <th class="py-1.5 px-2.5 font-sans">
-                                              <div class="flex items-center gap-2.5">
+                                            <th class="py-1.5 px-3 font-sans">
+                                              <div class="flex items-center gap-2.5 min-w-0">
                                                 <button
                                                   type="button"
                                                   @click="ordenarClientes('cliente')"
-                                                  class="inline-flex items-center gap-1 cursor-pointer hover:text-[#1D1D1F] transition-colors uppercase"
+                                                  class="inline-flex items-center gap-1 cursor-pointer hover:text-[#1D1D1F] transition-colors uppercase shrink-0"
                                                   :class="sortClientesCol === 'cliente' ? 'text-[#1D1D1F]' : ''"
                                                 >
                                                   <span class="font-bold">Cliente</span>
@@ -1134,9 +1171,9 @@
                                                 </div>
                                               </div>
                                             </th>
-                                            <th class="py-1.5 px-2 text-center w-14 font-mono">Foto</th>
+                                            <th class="py-2 px-2 text-center font-mono whitespace-nowrap">Foto</th>
                                             <th
-                                              class="py-1.5 px-2.5 text-right w-28 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                              class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'total_sugerido' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('total_sugerido')"
                                               title="Ordenar por Compra Sugerida (Bs)"
@@ -1147,7 +1184,7 @@
                                               </div>
                                             </th>
                                             <th
-                                              class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                              class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'monto_bs' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('monto_bs')"
                                               title="Ordenar por Monto MTD (Bs)"
@@ -1158,7 +1195,7 @@
                                               </div>
                                             </th>
                                             <th
-                                              class="py-1.5 px-2.5 text-right w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                              class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'pct_avance_sugerido' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('pct_avance_sugerido')"
                                               title="Ordenar por % Avance del Cliente"
@@ -1180,9 +1217,9 @@
                                                 clienteExpandidoId !== null && clienteExpandidoId !== cli.cliente_id ? 'focus-dimmed' : ''
                                               ]"
                                             >
-                                              <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
+                                              <td class="py-1.5 px-3 text-center text-[#86868B] whitespace-nowrap">
                                                 <span
-                                                  class="inline-flex items-center justify-center w-4 h-4 mr-1 rounded text-[#6E6E73] transition-transform duration-200"
+                                                  class="inline-flex items-center justify-center w-4 h-4 mr-0.5 rounded text-[#6E6E73] transition-transform duration-200"
                                                   :class="clienteExpandidoId === cli.cliente_id ? 'rotate-90 text-[#1D1D1F]' : ''"
                                                 >
                                                   <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -1191,8 +1228,8 @@
                                                 </span>
                                                 <span>{{ cidx + 1 }}</span>
                                               </td>
-                                              <td class="py-1.5 px-2.5 font-bold text-[#6E6E73]">{{ cli.cliente_id }}</td>
-                                              <td class="py-1.5 px-2.5 font-sans font-medium text-[#1D1D1F]">{{ cli.cliente }}</td>
+                                              <td class="py-1.5 px-3 font-bold text-[#6E6E73] whitespace-nowrap">{{ cli.cliente_id }}</td>
+                                              <td class="py-1.5 px-3 font-sans font-medium text-[#1D1D1F] truncate" :title="cli.cliente">{{ cli.cliente }}</td>
                                               <td class="py-1 px-2 text-center whitespace-nowrap" @click.stop>
                                                 <button
                                                   v-if="cli.foto_pdv"
@@ -1227,7 +1264,7 @@
                                                   </svg>
                                                 </button>
                                               </td>
-                                              <td class="py-1.5 px-2.5 text-right font-semibold text-[#1D1D1F]">
+                                              <td class="py-1.5 px-3 text-right font-semibold text-[#1D1D1F] whitespace-nowrap">
                                                 <span v-if="(cli.total_sugerido || 0) > 0">
                                                   Bs {{ formatNum(cli.total_sugerido, 2) }}
                                                 </span>
@@ -1235,11 +1272,11 @@
                                                   Pendiente
                                                 </span>
                                               </td>
-                                              <td class="py-1.5 px-2.5 text-right" :class="(cli.monto_bs || 0) > 0 ? 'font-bold text-[#1D1D1F]' : 'text-[#86868B]'">
+                                              <td class="py-1.5 px-3 text-right whitespace-nowrap" :class="(cli.monto_bs || 0) > 0 ? 'font-bold text-[#1D1D1F]' : 'text-[#86868B]'">
                                                 {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                               </td>
                                               <td
-                                                class="py-1.5 px-2.5 text-right font-bold"
+                                                class="py-1.5 px-3 text-right font-bold whitespace-nowrap"
                                                 :class="(cli.monto_bs || 0) > 0 ? colorPct(pctAvanceClienteSugerido(cli)) : 'text-[#86868B] font-normal'"
                                               >
                                                 {{ (cli.monto_bs || 0) > 0 ? `${formatNum(pctAvanceClienteSugerido(cli), 1)}%` : '-' }}
@@ -1248,10 +1285,10 @@
 
                                             <!-- NIVEL 4: Acordeón de Productos del Cliente -->
                                             <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-[#F5F5F7]/80">
-                                              <td colspan="7" class="p-2.5 border-y border-black/[0.06]">
-                                                <div class="bg-white rounded-[10px] border border-black/[0.06] p-2.5 space-y-2.5 shadow-2xs">
+                                              <td colspan="7" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
+                                                <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/20 border-black/[0.07] overflow-hidden shadow-2xs">
                                                   <!-- Skeleton de productos -->
-                                                  <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="border border-black/[0.06] rounded-[8px] overflow-hidden bg-white">
+                                                  <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="overflow-hidden bg-white">
                                                     <div class="bg-[#F8F8FA] border-b border-black/[0.06] px-3 py-2 flex items-center justify-between gap-4">
                                                       <div class="flex items-center gap-2.5">
                                                         <div class="h-2.5 w-16 rounded bg-black/[0.08] animate-pulse"></div>
@@ -1279,39 +1316,44 @@
                                                   <template v-else-if="detalleClienteFechasMap[cli.cliente_id]">
                                                     <div
                                                       v-if="detalleClienteFechasMap[cli.cliente_id]?.resumen_cobertura?.estado_desarrollo === 'pendiente_desarrollo' || totalClienteSugeridoBs(cli.cliente_id) === 0"
-                                                      class="flex items-center gap-2"
+                                                      class="px-3 pt-2 flex items-center gap-2"
                                                     >
                                                       <div class="px-2 py-0.5 rounded bg-black/[0.04] text-[#48484A] border border-black/[0.08] text-[10px] font-sans font-semibold">
                                                         Pendiente de desarrollo (Sin hábitos consolidados)
                                                       </div>
                                                     </div>
 
-                                                    <div class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[8px]">
-                                                      <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
-                                                        <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
+                                                    <div>
+                                                      <table class="w-full table-fixed text-left border-collapse text-[10px] font-mono whitespace-nowrap">
+                                                        <colgroup>
+                                                          <col />
+                                                          <col class="w-[155px]" />
+                                                          <col class="w-[245px]" />
+                                                        </colgroup>
+                                                        <thead class="bg-[#F8F8FA] text-[#48484A] uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                                           <tr>
-                                                            <th class="py-1.5 px-3 text-left font-sans">
-                                                              <div class="flex items-center gap-2.5">
+                                                            <th class="py-1.5 px-3 text-left font-sans whitespace-normal">
+                                                              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
                                                                 <button
                                                                   type="button"
                                                                   @click="ordenarProductos('producto')"
-                                                                  class="inline-flex items-center gap-1 cursor-pointer hover:text-[#1D1D1F] transition-colors uppercase"
+                                                                  class="inline-flex items-center gap-1 cursor-pointer hover:text-[#1D1D1F] transition-colors uppercase shrink-0"
                                                                 >
                                                                   <span class="text-[#1D1D1F] font-bold">Producto</span>
                                                                   <span v-if="sortProdCol === 'producto'" class="text-[8px] text-[#1D1D1F]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
                                                                 </button>
-                                                                <div class="relative normal-case font-normal" @click.stop>
+                                                                <div class="relative normal-case font-normal shrink-0" @click.stop>
                                                                   <input
                                                                     v-model="busquedaHistorialCliente"
                                                                     type="text"
                                                                     placeholder="Buscar producto..."
-                                                                    class="apple-control-pill rounded-[7px] pl-6 pr-2 py-0.5 text-[10px] w-48 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-black/20 font-sans"
+                                                                    class="apple-control-pill rounded-[7px] pl-6 pr-2 py-0.5 text-[10px] w-44 text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-black/20 font-sans"
                                                                   />
                                                                   <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                                                   </svg>
                                                                 </div>
-                                                                <div class="hidden sm:inline-flex items-center gap-3 normal-case font-medium text-[9px] text-[#48484A]">
+                                                                <div class="hidden sm:inline-flex items-center gap-3 normal-case font-medium text-[9px] text-[#48484A] shrink-0">
                                                                   <span class="inline-flex items-center gap-1">
                                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                                     <span class="border-b-[1.5px] border-emerald-500/60 pb-0.2">Hábito de compra</span>
@@ -1327,13 +1369,13 @@
                                                                 </div>
                                                               </div>
                                                             </th>
-                                                            <th class="py-2 px-3 text-right font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('monto_sugerido')">
+                                                            <th class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] whitespace-nowrap" @click="ordenarProductos('monto_sugerido')">
                                                               <div class="flex items-center justify-end gap-1">
                                                                 <span class="text-[#1D1D1F] font-bold">Sugerido a Comprar</span>
                                                                 <span v-if="sortProdCol === 'monto_sugerido'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
                                                               </div>
                                                             </th>
-                                                            <th class="py-2 px-3 text-right font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('total_bs_mes_actual')">
+                                                            <th class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] whitespace-nowrap" @click="ordenarProductos('total_bs_mes_actual')">
                                                               <div class="flex items-center justify-end gap-1">
                                                                 <span class="text-[#1D1D1F] font-bold">Avance</span>
                                                                 <span v-if="sortProdCol === 'total_bs_mes_actual'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
@@ -1352,14 +1394,14 @@
                                                               ]"
                                                             >
                                                               <td
-                                                                class="py-2 px-3 font-sans"
+                                                                class="py-2 px-3 font-sans overflow-hidden"
                                                                 :class="{
                                                                   'border-l-[3px] border-l-emerald-500/80': tipoProductoCobCore(prod) === 'habito',
                                                                   'border-l-[3px] border-l-orange-500/85': tipoProductoCobCore(prod) === 'infaltable',
                                                                   'border-l-[3px] border-l-[#0071E3]/85': tipoProductoCobCore(prod) === 'innovacion',
                                                                 }"
                                                               >
-                                                                <div class="flex items-center gap-1.5">
+                                                                <div class="flex items-center gap-1.5 min-w-0">
                                                                   <span
                                                                     class="w-4 h-4 inline-flex items-center justify-center rounded text-[#6E6E73] transition-transform duration-150 shrink-0"
                                                                     :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'rotate-90 text-[#1D1D1F]' : ''"
@@ -1369,17 +1411,17 @@
                                                                     </svg>
                                                                   </span>
                                                                   <span
-                                                                    class="font-medium text-[#1D1D1F]"
+                                                                    class="font-medium text-[#1D1D1F] truncate"
                                                                     :class="{
                                                                       'border-b-[1.5px] border-emerald-500/60 pb-0.5': tipoProductoCobCore(prod) === 'habito',
                                                                       'border-b-[1.5px] border-orange-500/70 pb-0.5': tipoProductoCobCore(prod) === 'infaltable',
                                                                       'border-b-[1.5px] border-[#0071E3]/70 pb-0.5': tipoProductoCobCore(prod) === 'innovacion',
                                                                     }"
-                                                                    :title="tipoProductoCobCore(prod) === 'habito'
-                                                                      ? 'Hábito de compra (histórico propio del cliente)'
+                                                                    :title="`${prod.producto || ''}${tipoProductoCobCore(prod) === 'habito'
+                                                                      ? ' — Hábito de compra (histórico propio del cliente)'
                                                                       : (tipoProductoCobCore(prod) === 'infaltable'
-                                                                        ? 'Infaltables (mix principal de la ruta)'
-                                                                        : (tipoProductoCobCore(prod) === 'innovacion' ? 'Innovación (compra MTD fuera de hábito e infaltables)' : ''))"
+                                                                        ? ' — Infaltables (mix principal de la ruta)'
+                                                                        : (tipoProductoCobCore(prod) === 'innovacion' ? ' — Innovación (compra MTD fuera de hábito e infaltables)' : ''))}`"
                                                                   >{{ prod.producto }}</span>
                                                                 </div>
                                                               </td>
@@ -1443,7 +1485,7 @@
 
                                                             <!-- NIVEL 5: Acordeón Histórico del Cliente específicamente del Producto -->
                                                             <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/80">
-                                                              <td colspan="3" class="p-2.5 border-y border-black/[0.06]">
+                                                              <td colspan="3" class="py-2.5 pl-4 pr-3 border-y border-black/[0.06] whitespace-normal">
                                                                 <div class="space-y-2.5">
                                                                   <div
                                                                     class="px-2.5 py-1.5 rounded-[8px] border border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F] text-[10px] font-sans flex flex-wrap items-center justify-between gap-2"
@@ -1477,7 +1519,7 @@
                                                                   </div>
 
                                                                   <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
-                                                                    <div class="px-2.5 py-1.5 bg-[#F8F8FA] border-b border-black/[0.06] flex items-center justify-between text-[10px]">
+                                                                    <div class="px-3 py-1.5 bg-[#F8F8FA] border-b border-black/[0.06] flex items-center justify-between text-[10px]">
                                                                       <div class="flex items-center gap-1.5 font-sans font-bold text-[#1D1D1F]">
                                                                         <span class="w-1.5 h-1.5 rounded-full bg-[#6E6E73]"></span>
                                                                         <span>Histórico de Compras (Últimos {{ mesesCerradosRuta.length || 3 }} Meses Cerrados)</span>
@@ -1487,25 +1529,31 @@
                                                                       </span>
                                                                     </div>
                                                                     <div class="max-h-[190px] overflow-y-auto custom-scroll">
-                                                                      <table class="w-full text-left text-[9px] font-mono">
-                                                                        <thead class="bg-[#FAFAFA] text-[#6E6E73] uppercase text-[8px] sticky top-0 border-b border-black/[0.05]">
+                                                                      <table class="w-full table-fixed text-left text-[9.5px] font-mono">
+                                                                        <colgroup>
+                                                                          <col class="w-[110px]" />
+                                                                          <col class="w-[90px]" />
+                                                                          <col class="w-[135px]" />
+                                                                          <col />
+                                                                        </colgroup>
+                                                                        <thead class="bg-[#FAFAFA] text-[#48484A] uppercase text-[8.5px] font-bold sticky top-0 border-b border-black/[0.05]">
                                                                           <tr>
-                                                                            <th class="py-1 px-2">Fecha</th>
-                                                                            <th class="py-1 px-2 text-right">Cant</th>
-                                                                            <th class="py-1 px-2 text-right">Total Bs</th>
-                                                                            <th class="py-1 px-2 font-sans">Preventista</th>
+                                                                            <th class="py-1.5 px-3">Fecha</th>
+                                                                            <th class="py-1.5 px-3 text-right">Cant</th>
+                                                                            <th class="py-1.5 px-3 text-right">Total Bs</th>
+                                                                            <th class="py-1.5 px-3 font-sans">Preventista</th>
                                                                           </tr>
                                                                         </thead>
                                                                         <tbody class="divide-y divide-black/[0.02]">
                                                                           <tr v-for="(it, itidx) in (prod.compras_3m || [])" :key="itidx" class="hover:bg-black/[0.02]">
-                                                                            <td class="py-1 px-2 font-semibold text-[#1D1D1F]">{{ it.fecha }}</td>
-                                                                            <td class="py-1 px-2 text-right font-semibold text-[#48484A]">{{ it.cantidad }} u</td>
-                                                                            <td class="py-1 px-2 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(it.monto_bs, 2) }}</td>
-                                                                            <td class="py-1 px-2 font-sans text-[#6E6E73] truncate max-w-[140px]">{{ it.vendedor }}</td>
+                                                                            <td class="py-1.5 px-3 font-semibold text-[#1D1D1F]">{{ it.fecha }}</td>
+                                                                            <td class="py-1.5 px-3 text-right font-semibold text-[#48484A]">{{ it.cantidad }} u</td>
+                                                                            <td class="py-1.5 px-3 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(it.monto_bs, 2) }}</td>
+                                                                            <td class="py-1.5 px-3 font-sans text-[#6E6E73] truncate">{{ it.vendedor }}</td>
                                                                           </tr>
                                                                           <tr v-if="!(prod.compras_3m && prod.compras_3m.length > 0)">
                                                                             <td colspan="4" class="py-3 text-center text-[#86868B] font-sans">
-                                                                              {{ prod.es_core_pareto ? 'Sin compras propias en los últimos 3 meses cerrados (sugerido por Core Pareto de la ruta).' : 'Sin compras registradas en los últimos 3 meses cerrados.' }}
+                                                                              {{ prod.es_core_pareto ? 'Sin compras propias en los últimos 3 meses cerrados (sugerido en Infaltables de la ruta).' : 'Sin compras registradas en los últimos 3 meses cerrados.' }}
                                                                             </td>
                                                                           </tr>
                                                                         </tbody>
@@ -1514,7 +1562,7 @@
                                                                   </div>
 
                                                                   <div v-if="prod.compras_mes_actual && prod.compras_mes_actual.length > 0" class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
-                                                                    <div class="px-2.5 py-1.5 bg-[#F8F8FA] border-b border-black/[0.06] flex items-center justify-between text-[10px]">
+                                                                    <div class="px-3 py-1.5 bg-[#F8F8FA] border-b border-black/[0.06] flex items-center justify-between text-[10px]">
                                                                       <div class="flex items-center gap-1.5 font-sans font-bold text-[#1D1D1F]">
                                                                         <span class="w-1.5 h-1.5 rounded-full bg-[#1D1D1F]"></span>
                                                                         <span>Compras Mes Actual (MTD)</span>
@@ -1524,21 +1572,27 @@
                                                                       </span>
                                                                     </div>
                                                                     <div class="max-h-[160px] overflow-y-auto custom-scroll">
-                                                                      <table class="w-full text-left text-[9px] font-mono">
-                                                                        <thead class="bg-[#FAFAFA] text-[#6E6E73] uppercase text-[8px] sticky top-0 border-b border-black/[0.05]">
+                                                                      <table class="w-full table-fixed text-left text-[9.5px] font-mono">
+                                                                        <colgroup>
+                                                                          <col class="w-[110px]" />
+                                                                          <col class="w-[90px]" />
+                                                                          <col class="w-[135px]" />
+                                                                          <col />
+                                                                        </colgroup>
+                                                                        <thead class="bg-[#FAFAFA] text-[#48484A] uppercase text-[8.5px] font-bold sticky top-0 border-b border-black/[0.05]">
                                                                           <tr>
-                                                                            <th class="py-1 px-2">Fecha</th>
-                                                                            <th class="py-1 px-2 text-right">Cant</th>
-                                                                            <th class="py-1 px-2 text-right">Total Bs</th>
-                                                                            <th class="py-1 px-2 font-sans">Preventista</th>
+                                                                            <th class="py-1.5 px-3">Fecha</th>
+                                                                            <th class="py-1.5 px-3 text-right">Cant</th>
+                                                                            <th class="py-1.5 px-3 text-right">Total Bs</th>
+                                                                            <th class="py-1.5 px-3 font-sans">Preventista</th>
                                                                           </tr>
                                                                         </thead>
                                                                         <tbody class="divide-y divide-black/[0.02]">
                                                                           <tr v-for="(it, itidx) in (prod.compras_mes_actual || [])" :key="itidx" class="hover:bg-black/[0.02]">
-                                                                            <td class="py-1 px-2 font-semibold text-[#1D1D1F]">{{ it.fecha }}</td>
-                                                                            <td class="py-1 px-2 text-right font-semibold text-[#48484A]">{{ it.cantidad }} u</td>
-                                                                            <td class="py-1 px-2 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(it.monto_bs, 2) }}</td>
-                                                                            <td class="py-1 px-2 font-sans text-[#6E6E73] truncate max-w-[140px]">{{ it.vendedor }}</td>
+                                                                            <td class="py-1.5 px-3 font-semibold text-[#1D1D1F]">{{ it.fecha }}</td>
+                                                                            <td class="py-1.5 px-3 text-right font-semibold text-[#48484A]">{{ it.cantidad }} u</td>
+                                                                            <td class="py-1.5 px-3 text-right font-bold text-[#1D1D1F]">Bs {{ formatNum(it.monto_bs, 2) }}</td>
+                                                                            <td class="py-1.5 px-3 font-sans text-[#6E6E73] truncate">{{ it.vendedor }}</td>
                                                                           </tr>
                                                                         </tbody>
                                                                       </table>
@@ -1589,18 +1643,18 @@
                                             </td>
                                           </tr>
                                         </tbody>
-                                        <tfoot class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-10 font-mono tabular-nums border-t border-black/[0.08]">
+                                        <tfoot class="bg-[#F8F8FA] text-[#1D1D1F] font-bold font-mono tabular-nums border-t border-black/[0.08]">
                                           <tr>
-                                            <td colspan="4" class="py-1.5 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
+                                            <td colspan="4" class="py-1.5 px-3 text-left text-[10px] text-[#6E6E73] font-sans">
                                               TOTAL {{ g.dia.toUpperCase() }} ({{ clientesDelDiaFiltrados(g).length }} clientes)
                                             </td>
-                                            <td class="py-1.5 px-2.5 text-right text-[#1D1D1F]">
+                                            <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_sugerido, 2) }}
                                             </td>
-                                            <td class="py-1.5 px-2.5 text-right text-[#1D1D1F]">
+                                            <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_mtd, 2) }}
                                             </td>
-                                            <td class="py-1.5 px-2.5 text-right" :class="colorPct(g.pct_avance)">
+                                            <td class="py-1.5 px-3 text-right whitespace-nowrap" :class="colorPct(g.pct_avance)">
                                               {{ formatNum(g.pct_avance, 2) }}%
                                             </td>
                                           </tr>
@@ -1612,24 +1666,24 @@
                               </tr>
                             </template>
                           </tbody>
-                          <tfoot class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
+                          <tfoot class="bg-[#F8F8FA] text-[#1D1D1F] font-bold font-mono tabular-nums border-t border-black/[0.08]">
                             <tr>
-                              <td colspan="2" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
+                              <td colspan="2" class="py-2 px-3 text-left text-[10px] text-[#6E6E73] font-sans">
                                 TOTAL RUTA {{ r.ruta }} ({{ gruposDiaCobCore.length }} días)
                               </td>
-                              <td class="py-2 px-2.5 text-right text-[#48484A]">
+                              <td class="py-2 px-3 text-right text-[#48484A] whitespace-nowrap">
                                 {{ carteraClientes.length }} Cli
                               </td>
-                              <td class="py-2 px-2.5 text-right text-[#1D1D1F]">
+                              <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                 Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}
                               </td>
-                              <td class="py-2 px-2.5 text-right text-[#48484A]">
+                              <td class="py-2 px-3 text-right text-[#48484A] whitespace-nowrap">
                                 Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}
                               </td>
-                              <td class="py-2 px-2.5 text-right text-[#1D1D1F]">
+                              <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
                               </td>
-                              <td class="py-2 px-2.5 text-right" :class="colorPct(pctAvanceTotalRutaSugerido)">
+                              <td class="py-2 px-3 text-right whitespace-nowrap" :class="colorPct(pctAvanceTotalRutaSugerido)">
                                 {{ formatNum(pctAvanceTotalRutaSugerido, 2) }}%
                               </td>
                             </tr>
@@ -3106,16 +3160,16 @@
             <tfoot v-if="totalesKpi" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-30 font-mono tabular-nums shadow-[inset_0_1px_0_rgba(0,0,0,0.08)]">
               <tr>
                 <td class="py-2.5 px-3 text-center text-[10px] text-[#6E6E73] sticky bottom-0 left-0 z-40 bg-[#F8F8FA] font-sans">TOTAL</td>
-                <td class="py-2.5 px-3 text-[10px] text-[#6E6E73] sticky bottom-0 left-10 z-40 bg-[#F8F8FA] font-sans shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
+                <td class="py-2.5 px-3 text-[10px] text-[#6E6E73] sticky bottom-0 left-[44px] z-40 bg-[#F8F8FA] font-sans shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
                   CONSOLIDADO ({{ itemsMonograficoFiltrados.length }})
                 </td>
                 <template v-if="modoActivo === 'cob_core'">
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A]">{{ totalesKpi?.cartera ?? 0 }} Cli</td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] font-semibold">Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] whitespace-nowrap">{{ totalesKpi?.cartera ?? 0 }} Cli</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] font-semibold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</td>
                   <td
-                    class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-mono font-bold text-[12px]"
+                    class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-mono font-bold text-[12px] whitespace-nowrap"
                     :class="colorPct(totalesKpi?.pct_avance_cob_core)"
                   >
                     {{ formatNum(totalesKpi?.pct_avance_cob_core, 2) }}%
