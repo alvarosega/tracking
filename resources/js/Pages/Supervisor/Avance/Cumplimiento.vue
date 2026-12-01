@@ -106,7 +106,7 @@
                   <div class="h-2.5 w-28 rounded bg-black/[0.08] animate-pulse"></div>
                 </th>
                 <th
-                  v-for="col in (modoActivo === 'cob_core' ? 5 : 4)"
+                  v-for="col in (modoActivo === 'cob_core' ? 5 : (esCobertura ? 6 : 4))"
                   :key="col"
                   class="py-3 px-3 border-b border-black/[0.08] text-right"
                 >
@@ -129,7 +129,7 @@
                   </div>
                 </td>
                 <td
-                  v-for="col in (modoActivo === 'cob_core' ? 5 : 4)"
+                  v-for="col in (modoActivo === 'cob_core' ? 5 : (esCobertura ? 6 : 4))"
                   :key="col"
                   class="py-2.5 px-3 text-right"
                 >
@@ -148,7 +148,7 @@
             <div class="h-3 w-32 rounded bg-black/[0.08] animate-pulse"></div>
           </div>
           <div class="flex items-center gap-6">
-            <div v-for="col in (modoActivo === 'cob_core' ? 5 : 4)" :key="col" class="h-3 w-16 rounded bg-black/[0.08] animate-pulse"></div>
+            <div v-for="col in (modoActivo === 'cob_core' ? 5 : (esCobertura ? 6 : 4))" :key="col" class="h-3 w-16 rounded bg-black/[0.08] animate-pulse"></div>
           </div>
         </div>
       </div>
@@ -407,6 +407,7 @@
                     Logrado
                   </th>
                   <th
+                    v-if="!esCobertura"
                     @click="toggleSortKpi('pct')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
                     :class="sortKpiCol === 'pct' ? 'bg-blue-50/70' : ''"
@@ -434,6 +435,14 @@
                     class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
                   >
                     Venta Repetición
+                  </th>
+                  <th
+                    v-if="esCobertura"
+                    @click="toggleSortKpi('pct')"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    :class="sortKpiCol === 'pct' ? 'bg-blue-50/70' : ''"
+                  >
+                    % Avance
                   </th>
                 </template>
               </tr>
@@ -493,7 +502,10 @@
                     <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F]">
                       Bs {{ formatNum(r.venta_mtd ?? r.logrado, 2) }}
                     </td>
-                    <td class="py-2 px-3 text-right font-mono font-bold text-[12px] text-[#1D1D1F]">
+                    <td
+                      class="py-2 px-3 text-right font-mono font-bold text-[12px]"
+                      :class="colorPct(r.pct_avance_cob_core)"
+                    >
                       {{ formatNum(r.pct_avance_cob_core, 2) }}%
                     </td>
                   </template>
@@ -501,6 +513,7 @@
                     <td class="py-2 px-3 text-right font-medium text-[#1D1D1F]">{{ formatValorKpi(r.meta) }}</td>
                     <td class="py-2 px-3 text-right font-bold text-[#1D1D1F]">{{ formatValorKpi(r.logrado) }}</td>
                     <td
+                      v-if="!esCobertura"
                       class="py-2 px-3 text-right font-bold text-[12px]"
                       :class="colorAvanceKpi(r)"
                     >
@@ -522,6 +535,13 @@
                         <span v-if="(r.clientes_repeticion || 0) > 0" class="text-[#0071E3] font-semibold">{{ r.clientes_repeticion }} cli ({{ formatPct(r.pct_repeticion) }})</span>
                         <span v-else>0 cli (0%)</span>
                       </div>
+                    </td>
+                    <td
+                      v-if="esCobertura"
+                      class="py-2 px-3 text-right font-bold text-[12px]"
+                      :class="colorAvanceKpi(r)"
+                    >
+                      {{ formatPct(r.pct) }}
                     </td>
                   </template>
                 </tr>
@@ -2412,7 +2432,10 @@
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] font-semibold">Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-mono font-bold text-[12px]">
+                  <td
+                    class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-mono font-bold text-[12px]"
+                    :class="colorPct(totalesKpi?.pct_avance_cob_core)"
+                  >
                     {{ formatNum(totalesKpi?.pct_avance_cob_core, 2) }}%
                   </td>
                 </template>
@@ -2420,6 +2443,7 @@
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA]">{{ formatValorKpi(totalesKpi.meta) }}</td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA]">{{ formatValorKpi(totalesKpi.logrado) }}</td>
                   <td
+                    v-if="!esCobertura"
                     class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-bold text-[12px]"
                     :class="colorAvanceKpi(totalesKpi)"
                   >
@@ -2433,6 +2457,13 @@
                   <td v-if="esCobertura" class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA]">
                     <div class="text-[#0071E3]">Bs {{ formatNum(totalesKpi.venta_repeticion, 1) }}</div>
                     <div class="text-[9px] text-[#6E6E73] font-sans font-normal">{{ formatPct(totalesKpi.pct_repeticion) }}</div>
+                  </td>
+                  <td
+                    v-if="esCobertura"
+                    class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-bold text-[12px]"
+                    :class="colorAvanceKpi(totalesKpi)"
+                  >
+                    {{ formatPct(totalesKpi.pct) }}
                   </td>
                 </template>
               </tr>
