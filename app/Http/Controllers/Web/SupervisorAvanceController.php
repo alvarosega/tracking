@@ -30,6 +30,9 @@ use App\Actions\Web\Supervisor\Avance\GetAvanceParetoAmplitudAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceParetoClienteHistorialAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceParetoDataAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceParetoFrecuenciaAction;
+use App\Actions\Web\Supervisor\Ruteo\GetCatalogoRutasAction;
+use App\Actions\Web\Supervisor\Ruteo\GetRuteoDataAction;
+use App\Http\Requests\Web\Ruteo\GetRuteoDataRequest;
 use Carbon\Carbon;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -91,6 +94,38 @@ class SupervisorAvanceController extends Controller
             'mes_default' => $initData['mes'],
             'dias_calendario' => $initData['dias_calendario'],
         ]);
+    }
+
+    /**
+     * Muestra la vista NEXO > Mapa de Padrón y Fronteras de Ruta.
+     */
+    public function nexoMapaPadron(GetCatalogoRutasAction $action): Response
+    {
+        $catalogoData = $action->execute();
+
+        return Inertia::render('Supervisor/Nexo/MapaPadron', [
+            'catalogo_rutas' => $catalogoData['catalogo'],
+            'canales' => $catalogoData['canales'],
+        ]);
+    }
+
+    /**
+     * Devuelve puntos del padrón de clientes y polígonos de fronteras de ruta para NEXO.
+     */
+    public function nexoMapaPadronData(GetRuteoDataRequest $request, GetRuteoDataAction $action): JsonResponse
+    {
+        $resultado = $action->execute(
+            canales: $request->canales(),
+            rutas: $request->rutas(),
+            dias: $request->dias(),
+            verFronteraRutas: $request->verFronteraRutas(),
+            verFronteraDias: false,
+            soloActivos: $request->soloActivos(),
+            modoVista: 'original',
+            estadoCliente: $request->estadoCliente()
+        );
+
+        return response()->json($resultado);
     }
 
     /**

@@ -257,9 +257,11 @@ class User extends Authenticatable
             $modulesMap['nexo'] = true;
             $submodulesMap['nexo.coberturas-core'] = true;
             $submodulesMap['nexo.pizarra-preventas'] = true;
+            $submodulesMap['nexo.mapa-padron'] = true;
             $canWriteMap['nexo'] = $canWriteMap['avance.cumplimiento'] ?? false;
             $canWriteMap['nexo.coberturas-core'] = $canWriteMap['avance.cumplimiento'] ?? false;
             $canWriteMap['nexo.pizarra-preventas'] = $canWriteMap['avance.cumplimiento'] ?? false;
+            $canWriteMap['nexo.mapa-padron'] = $canWriteMap['avance.cumplimiento'] ?? false;
         }
 
         return [

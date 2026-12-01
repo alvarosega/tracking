@@ -63,10 +63,11 @@ class ModuleCatalogService
             [
                 'id' => 'nexo',
                 'name' => 'NEXO',
-                'description' => 'Coberturas Core y Pizarra de Preventas acumulada MTD',
+                'description' => 'Coberturas Core, Pizarra de Preventas y Mapa de Padrón',
                 'submodules' => [
                     ['id' => 'coberturas-core', 'name' => 'Coberturas Core'],
                     ['id' => 'pizarra-preventas', 'name' => 'Pizarra de Preventas'],
+                    ['id' => 'mapa-padron', 'name' => 'Mapa de Padrón'],
                 ],
             ],
             [

@@ -133,11 +133,11 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::post('/dias-habiles', [SupervisorAvanceController::class, 'diasHabiles'])->name('dias-habiles');
     });
 
-    // Módulo NEXO (Coberturas Core y Pizarra de Preventas)
+    // Módulo NEXO (Coberturas Core, Pizarra de Preventas y Mapa de Padrón)
     Route::prefix('nexo')->name('nexo.')->middleware('module.access:nexo')->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
             $user = $request->user();
-            $submodules = ['coberturas-core', 'pizarra-preventas'];
+            $submodules = ['coberturas-core', 'pizarra-preventas', 'mapa-padron'];
             foreach ($submodules as $sub) {
                 if ($user->hasModuleAccess('nexo', $sub)) {
                     return redirect()->route("supervisor.nexo.{$sub}");
@@ -152,6 +152,11 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
 
         Route::middleware('module.access:nexo,pizarra-preventas')->group(function () {
             Route::get('/pizarra-preventas', [SupervisorAvanceController::class, 'nexoPizarraPreventas'])->name('pizarra-preventas');
+        });
+
+        Route::middleware('module.access:nexo,mapa-padron')->group(function () {
+            Route::get('/mapa-padron', [SupervisorAvanceController::class, 'nexoMapaPadron'])->name('mapa-padron');
+            Route::post('/mapa-padron/data', [SupervisorAvanceController::class, 'nexoMapaPadronData'])->name('mapa-padron.data');
         });
 
         Route::post('/data', [SupervisorAvanceController::class, 'cumplimientoData'])->name('data');

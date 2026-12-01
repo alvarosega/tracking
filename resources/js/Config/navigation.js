@@ -167,7 +167,7 @@ export const navigationConfig = {
       icon: 'Squares2X2Icon',
       badge: 'CORE',
       badgeColor: 'blue',
-      description: 'Coberturas Core y Pizarra de Preventas acumulada MTD',
+      description: 'Coberturas Core, Pizarra de Preventas y Mapa de Padrón',
       submodules: [
         {
           id: 'coberturas-core',
@@ -182,6 +182,13 @@ export const navigationConfig = {
           route: 'supervisor.nexo.pizarra-preventas',
           component: 'Supervisor/Nexo/PizarraPreventas',
           icon: 'TableCellsIcon'
+        },
+        {
+          id: 'mapa-padron',
+          name: 'Mapa de Padrón',
+          route: 'supervisor.nexo.mapa-padron',
+          component: 'Supervisor/Nexo/MapaPadron',
+          icon: 'MapPinIcon'
         }
       ]
     },
