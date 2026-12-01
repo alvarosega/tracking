@@ -63,7 +63,8 @@ class GetAvanceCumplimientoDataAction
         int $mesesHistorico = 3,
         int $frecuenciaMinima = 1,
         int $cantidadMinima = 1,
-        bool $validarApp = false
+        bool $validarApp = false,
+        bool $evaluarPorVendedor = false
     ): array {
         $modoTemporal = in_array(strtolower($modoTemporal), ['acumulado', 'diario'], true) ? strtolower($modoTemporal) : 'acumulado';
         $mesesHistorico = max(1, min(8, $mesesHistorico));
@@ -303,6 +304,8 @@ class GetAvanceCumplimientoDataAction
         // Acumuladores de montos por cliente para validar cobertura según umbrales de canal
         $montoClienteCob = [];
         $montoClienteCobDia = [];
+        $montoClienteCobVendedor = [];
+        $montoClienteCobDiaVendedor = [];
         $vendedorDisplayName = [];
         $vendedorFacturoEnUniverso = [];
         $rutasFacturadasVendedor = [];
@@ -362,13 +365,21 @@ class GetAvanceCumplimientoDataAction
                                 $vendedorFacturoEnUniverso[$vFactNorm] = true;
                             }
                         }
-                    } elseif ($cid > 0 && $enUniverso) {
-                        $montoClienteCob[$targetRuta][$kId][$cid] = ($montoClienteCob[$targetRuta][$kId][$cid] ?? 0.0) + $monto;
-                        if ($necesitaComprasCob && $kId === $kpiClave) {
-                            $comprasCob[$targetRuta][$kId][$cid][] = [$fVStr, $monto];
+                    } elseif ($cid > 0) {
+                        if ($enUniverso) {
+                            $montoClienteCob[$targetRuta][$kId][$cid] = ($montoClienteCob[$targetRuta][$kId][$cid] ?? 0.0) + $monto;
+                            if ($necesitaComprasCob && $kId === $kpiClave) {
+                                $comprasCob[$targetRuta][$kId][$cid][] = [$fVStr, $monto];
+                            }
+                            if ($esDiaCorte) {
+                                $montoClienteCobDia[$targetRuta][$kId][$cid] = ($montoClienteCobDia[$targetRuta][$kId][$cid] ?? 0.0) + $monto;
+                            }
                         }
-                        if ($esDiaCorte) {
-                            $montoClienteCobDia[$targetRuta][$kId][$cid] = ($montoClienteCobDia[$targetRuta][$kId][$cid] ?? 0.0) + $monto;
+                        if ($vista === 'resumen' && $evaluarPorVendedor) {
+                            $montoClienteCobVendedor[$vFactNorm][$kId][$cid] = ($montoClienteCobVendedor[$vFactNorm][$kId][$cid] ?? 0.0) + $monto;
+                            if ($esDiaCorte) {
+                                $montoClienteCobDiaVendedor[$vFactNorm][$kId][$cid] = ($montoClienteCobDiaVendedor[$vFactNorm][$kId][$cid] ?? 0.0) + $monto;
+                            }
                         }
                     }
                 }
@@ -417,70 +428,217 @@ class GetAvanceCumplimientoDataAction
                 $totalesCol[$kId] = ['meta' => 0.0, 'logrado' => 0.0];
             }
 
-            foreach ($universoRutas as $ruta) {
-                $infoDim = $rutasCatalogo[$ruta] ?? ['canal' => 'SIN CANAL', 'vendedor' => 'No Asignado'];
-                $metasR = $metasTodas[$ruta] ?? [];
-                $kpisInfo = [];
-                $pctList = [];
+            if ($evaluarPorVendedor) {
+                // Resumen Multi-KPI agrupado por Vendedor (en base a lo seleccionado en Volumen General)
+                $hayFiltroCanalORuta = !empty($canalesFiltroSet) || !empty($rutasFiltroSet);
+                $vendedoresResumen = [];
 
-                foreach ($kpisOrden as $kId) {
-                    $kObj = $kpisMap[$kId];
-                    $esVol = ($kObj['tipo'] === 'VOLUMEN');
-                    $metaMes = (float) ($metasR[$kId] ?? 0.0);
-                    $metaDia = ($esVol && $dTot > 0)
-                        ? round($metaMes / $dTot, 2)
-                        : (($metaMes > 0 && $dTot > 0) ? (int) ceil($metaMes / $dTot) : 0);
-
-                    $logradoMtd = $esVol ? (float) $acumVol[$ruta][$kId] : (float) count($acumCob[$ruta][$kId]);
-                    $logradoDia = $esVol ? (float) $acumVolDia[$ruta][$kId] : (float) count($acumCobDia[$ruta][$kId]);
-
-                    if ($modoTemporal === 'diario') {
-                        $logradoVal = $logradoDia;
-                        $metaVal = $metaDia;
-                        $metaCorte = $metaDia;
-                        $pct = $this->calcPct($logradoVal, $metaVal);
-                        $pctRitmo = $pct;
-                    } else {
-                        $logradoVal = $logradoMtd;
-                        $metaVal = $metaMes;
-                        if ($esVol) {
-                            $metaCorte = round(($metaVal / $dTot) * $dTransEval, 2);
-                            $pctRitmo = $this->calcPct($logradoVal, $metaCorte);
-                        } else {
-                            $metaCorte = $metaVal;
-                            $pctRitmo = $this->calcPct($logradoVal, $metaVal);
-                        }
-                        $pct = $this->calcPct($logradoVal, $metaVal);
+                foreach ($universoRutas as $r) {
+                    $infoDim = $rutasCatalogo[$r] ?? ['canal' => 'SIN CANAL', 'vendedor' => 'No Asignado'];
+                    $vNom = trim((string) preg_replace('/\s+/', ' ', (string) ($infoDim['vendedor'] ?? 'No Asignado')));
+                    $vKey = $this->normalizarVendedor($vNom);
+                    if ($vKey === '') {
+                        $vKey = 'no_asignado';
                     }
 
-                    $kpisInfo[$kId] = [
-                        'logrado' => $esVol ? round($logradoVal, 2) : (int) $logradoVal,
-                        'meta' => $esVol ? round((float) $metaVal, 2) : (int) $metaVal,
-                        'meta_corte' => $esVol ? round((float) $metaCorte, 2) : (int) $metaCorte,
-                        'pct' => $pct,
-                        'pct_ritmo' => $pctRitmo,
-                        'logrado_dia' => $esVol ? round($logradoDia, 2) : (int) $logradoDia,
-                        'meta_dia' => $metaDia,
-                        'logrado_mtd' => $esVol ? round($logradoMtd, 2) : (int) $logradoMtd,
-                        'meta_mtd' => $esVol ? round($metaMes, 2) : (int) $metaMes,
-                    ];
-
-                    if ($metaVal > 0) {
-                        $pctList[] = $pctRitmo;
+                    if (!isset($vendedoresResumen[$vKey])) {
+                        $vendedoresResumen[$vKey] = [
+                            'nombre' => $vNom,
+                            'rutas' => [],
+                            'canales' => [],
+                            'metas' => [],
+                        ];
                     }
-
-                    $totalesCol[$kId]['meta'] += (float) $metaVal;
-                    $totalesCol[$kId]['logrado'] += $logradoVal;
+                    if (!in_array($r, $vendedoresResumen[$vKey]['rutas'], true)) {
+                        $vendedoresResumen[$vKey]['rutas'][] = $r;
+                    }
+                    if (!empty($infoDim['canal'])) {
+                        $vendedoresResumen[$vKey]['canales'][$infoDim['canal']] = true;
+                    }
+                    $metasR = $metasTodas[$r] ?? [];
+                    foreach ($kpisOrden as $kId) {
+                        $vendedoresResumen[$vKey]['metas'][$kId] = ($vendedoresResumen[$vKey]['metas'][$kId] ?? 0.0) + (float) ($metasR[$kId] ?? 0.0);
+                    }
                 }
 
-                $scoreProm = !empty($pctList) ? round(array_sum($pctList) / count($pctList), 1) : 0.0;
-                $matrizRutas[] = [
-                    'ruta' => $ruta,
-                    'canal' => $infoDim['canal'],
-                    'vendedor' => $infoDim['vendedor'],
-                    'kpis' => $kpisInfo,
-                    'score_promedio' => $scoreProm,
-                ];
+                foreach ($acumVolVendedor as $vKey => $kpisVend) {
+                    if (!isset($vendedoresResumen[$vKey])) {
+                        if ($hayFiltroCanalORuta && empty($vendedorFacturoEnUniverso[$vKey])) {
+                            continue;
+                        }
+                        $canalesVend = $canalesFacturadosVendedor[$vKey] ?? ['SC' => true];
+                        $vendedoresResumen[$vKey] = [
+                            'nombre' => $vendedorDisplayName[$vKey] ?? ucwords($vKey),
+                            'rutas' => [],
+                            'canales' => $canalesVend,
+                            'metas' => [],
+                        ];
+                    }
+                }
+
+                foreach ($vendedoresResumen as $vKey => $vData) {
+                    $canalesKeys = array_keys($vData['canales']);
+                    $canalPrincipal = $canalesKeys[0] ?? 'SC';
+                    $rutaPrincipal = $vData['rutas'][0] ?? '';
+                    $kpisInfo = [];
+                    $pctList = [];
+
+                    foreach ($kpisOrden as $kId) {
+                        $kObj = $kpisMap[$kId];
+                        $esVol = ($kObj['tipo'] === 'VOLUMEN');
+                        $metaMes = (float) ($vData['metas'][$kId] ?? 0.0);
+                        $metaDia = ($esVol && $dTot > 0)
+                            ? round($metaMes / $dTot, 2)
+                            : (($metaMes > 0 && $dTot > 0) ? (int) ceil($metaMes / $dTot) : 0);
+
+                        if ($esVol) {
+                            $logradoMtd = (float) ($acumVolVendedor[$vKey][$kId] ?? 0.0);
+                            $logradoDia = (float) ($acumVolDiaVendedor[$vKey][$kId] ?? 0.0);
+                        } else {
+                            $cliMontos = $montoClienteCobVendedor[$vKey][$kId] ?? [];
+                            $cntMtd = 0;
+                            foreach ($cliMontos as $mTot) {
+                                $cumple = ($kId === 'cob_general')
+                                    ? $this->clienteCumpleCoberturaCanal((float) $mTot, $canalPrincipal, $rutaPrincipal)
+                                    : ($mTot > 0);
+                                if ($cumple) {
+                                    $cntMtd++;
+                                }
+                            }
+                            $cliMontosDia = $montoClienteCobDiaVendedor[$vKey][$kId] ?? [];
+                            $cntDia = 0;
+                            foreach ($cliMontosDia as $mDia) {
+                                $cumpleDia = ($kId === 'cob_general')
+                                    ? $this->clienteCumpleCoberturaCanal((float) $mDia, $canalPrincipal, $rutaPrincipal)
+                                    : ($mDia > 0);
+                                if ($cumpleDia) {
+                                    $cntDia++;
+                                }
+                            }
+                            $logradoMtd = (float) $cntMtd;
+                            $logradoDia = (float) $cntDia;
+                        }
+
+                        if ($modoTemporal === 'diario') {
+                            $logradoVal = $logradoDia;
+                            $metaVal = $metaDia;
+                            $metaCorte = $metaDia;
+                            $pct = $this->calcPct($logradoVal, $metaVal);
+                            $pctRitmo = $pct;
+                        } else {
+                            $logradoVal = $logradoMtd;
+                            $metaVal = $metaMes;
+                            if ($esVol) {
+                                $metaCorte = round(($metaVal / $dTot) * $dTransEval, 2);
+                                $pctRitmo = $this->calcPct($logradoVal, $metaCorte);
+                            } else {
+                                $metaCorte = $metaVal;
+                                $pctRitmo = $this->calcPct($logradoVal, $metaVal);
+                            }
+                            $pct = $this->calcPct($logradoVal, $metaVal);
+                        }
+
+                        $kpisInfo[$kId] = [
+                            'logrado' => $esVol ? round($logradoVal, 2) : (int) $logradoVal,
+                            'meta' => $esVol ? round((float) $metaVal, 2) : (int) $metaVal,
+                            'meta_corte' => $esVol ? round((float) $metaCorte, 2) : (int) $metaCorte,
+                            'pct' => $pct,
+                            'pct_ritmo' => $pctRitmo,
+                            'logrado_dia' => $esVol ? round($logradoDia, 2) : (int) $logradoDia,
+                            'meta_dia' => $metaDia,
+                            'logrado_mtd' => $esVol ? round($logradoMtd, 2) : (int) $logradoMtd,
+                            'meta_mtd' => $esVol ? round($metaMes, 2) : (int) $metaMes,
+                        ];
+
+                        if ($metaVal > 0) {
+                            $pctList[] = $pctRitmo;
+                        }
+
+                        $totalesCol[$kId]['meta'] += (float) $metaVal;
+                        $totalesCol[$kId]['logrado'] += $logradoVal;
+                    }
+
+                    $scoreProm = !empty($pctList) ? round(array_sum($pctList) / count($pctList), 1) : 0.0;
+                    $rutasFacturadas = array_keys($rutasFacturadasVendedor[$vKey] ?? []);
+                    sort($rutasFacturadas);
+
+                    $matrizRutas[] = [
+                        'clave_id' => $vData['nombre'],
+                        'ruta' => implode(', ', $vData['rutas']),
+                        'rutas' => $vData['rutas'],
+                        'rutas_facturadas' => $rutasFacturadas,
+                        'canal' => implode(', ', $canalesKeys) ?: 'SC',
+                        'vendedor' => $vData['nombre'],
+                        'kpis' => $kpisInfo,
+                        'score_promedio' => $scoreProm,
+                    ];
+                }
+            } else {
+                foreach ($universoRutas as $ruta) {
+                    $infoDim = $rutasCatalogo[$ruta] ?? ['canal' => 'SIN CANAL', 'vendedor' => 'No Asignado'];
+                    $metasR = $metasTodas[$ruta] ?? [];
+                    $kpisInfo = [];
+                    $pctList = [];
+
+                    foreach ($kpisOrden as $kId) {
+                        $kObj = $kpisMap[$kId];
+                        $esVol = ($kObj['tipo'] === 'VOLUMEN');
+                        $metaMes = (float) ($metasR[$kId] ?? 0.0);
+                        $metaDia = ($esVol && $dTot > 0)
+                            ? round($metaMes / $dTot, 2)
+                            : (($metaMes > 0 && $dTot > 0) ? (int) ceil($metaMes / $dTot) : 0);
+
+                        $logradoMtd = $esVol ? (float) $acumVol[$ruta][$kId] : (float) count($acumCob[$ruta][$kId]);
+                        $logradoDia = $esVol ? (float) $acumVolDia[$ruta][$kId] : (float) count($acumCobDia[$ruta][$kId]);
+
+                        if ($modoTemporal === 'diario') {
+                            $logradoVal = $logradoDia;
+                            $metaVal = $metaDia;
+                            $metaCorte = $metaDia;
+                            $pct = $this->calcPct($logradoVal, $metaVal);
+                            $pctRitmo = $pct;
+                        } else {
+                            $logradoVal = $logradoMtd;
+                            $metaVal = $metaMes;
+                            if ($esVol) {
+                                $metaCorte = round(($metaVal / $dTot) * $dTransEval, 2);
+                                $pctRitmo = $this->calcPct($logradoVal, $metaCorte);
+                            } else {
+                                $metaCorte = $metaVal;
+                                $pctRitmo = $this->calcPct($logradoVal, $metaVal);
+                            }
+                            $pct = $this->calcPct($logradoVal, $metaVal);
+                        }
+
+                        $kpisInfo[$kId] = [
+                            'logrado' => $esVol ? round($logradoVal, 2) : (int) $logradoVal,
+                            'meta' => $esVol ? round((float) $metaVal, 2) : (int) $metaVal,
+                            'meta_corte' => $esVol ? round((float) $metaCorte, 2) : (int) $metaCorte,
+                            'pct' => $pct,
+                            'pct_ritmo' => $pctRitmo,
+                            'logrado_dia' => $esVol ? round($logradoDia, 2) : (int) $logradoDia,
+                            'meta_dia' => $metaDia,
+                            'logrado_mtd' => $esVol ? round($logradoMtd, 2) : (int) $logradoMtd,
+                            'meta_mtd' => $esVol ? round($metaMes, 2) : (int) $metaMes,
+                        ];
+
+                        if ($metaVal > 0) {
+                            $pctList[] = $pctRitmo;
+                        }
+
+                        $totalesCol[$kId]['meta'] += (float) $metaVal;
+                        $totalesCol[$kId]['logrado'] += $logradoVal;
+                    }
+
+                    $scoreProm = !empty($pctList) ? round(array_sum($pctList) / count($pctList), 1) : 0.0;
+                    $matrizRutas[] = [
+                        'ruta' => $ruta,
+                        'canal' => $infoDim['canal'],
+                        'vendedor' => $infoDim['vendedor'],
+                        'kpis' => $kpisInfo,
+                        'score_promedio' => $scoreProm,
+                    ];
+                }
             }
 
             usort($matrizRutas, fn ($a, $b) => $b['score_promedio'] <=> $a['score_promedio']);
@@ -503,6 +661,7 @@ class GetAvanceCumplimientoDataAction
 
             return [
                 'modo' => 'resumen',
+                'evaluar_por_vendedor' => $evaluarPorVendedor,
                 'modo_temporal' => $modoTemporal,
                 'fecha_inicio' => $fechaInicio,
                 'fecha_corte' => $fechaCorte,

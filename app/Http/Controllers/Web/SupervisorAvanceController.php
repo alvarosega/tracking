@@ -77,6 +77,7 @@ class SupervisorAvanceController extends Controller
             : ($kpi === 'cob_core' ? 4 : ($omitirUnitarios ? 2 : 1));
         $validarApp = filter_var($request->input('validar_app', false), FILTER_VALIDATE_BOOLEAN)
             || filter_var($request->input('estricto_horario', false), FILTER_VALIDATE_BOOLEAN);
+        $evaluarPorVendedor = filter_var($request->input('evaluar_por_vendedor', false), FILTER_VALIDATE_BOOLEAN);
 
         $data = $action->execute(
             vista: $vista,
@@ -90,7 +91,8 @@ class SupervisorAvanceController extends Controller
             mesesHistorico: $mesesHistorico,
             frecuenciaMinima: $frecuenciaMinima,
             cantidadMinima: $cantidadMinima,
-            validarApp: $validarApp
+            validarApp: $validarApp,
+            evaluarPorVendedor: $evaluarPorVendedor
         );
 
         return response()->json($data);

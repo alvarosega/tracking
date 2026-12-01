@@ -4,11 +4,11 @@
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="ejecutarConsulta">
         <template #after-rutas>
-          <!-- Selector Único para evaluar por Ruta o por Vendedor (KPI Volumen) al lado de los filtros -->
+          <!-- Selector Único para evaluar por Ruta o por Vendedor (KPI Volumen y Resumen Multi-KPI) al lado de los filtros -->
           <div
-            v-if="esVolumenKpi"
+            v-if="esVolumenKpi || modoActivo === 'resumen'"
             class="flex items-center gap-1.5 apple-control-pill rounded-[10px] p-0.5"
-            title="Alternar reporte de Volumen entre ventas por Ruta (fact_ventas.ruta) o por Vendedor (fact_ventas.vendedor)"
+            title="Alternar medición entre ventas por Ruta (fact_ventas.ruta) o por Vendedor (fact_ventas.vendedor)"
           >
             <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider pl-2">Ver:</span>
             <div class="inline-flex items-center rounded-[8px] bg-black/[0.04] p-0.5 text-[10.5px] font-bold">
@@ -179,7 +179,9 @@
                   title="Ordenar por Ruta"
                 >
                   <div class="flex items-center gap-1.5">
-                    <span :class="sortResumenCol === 'ruta' ? 'text-[#0071E3] font-bold' : ''">Ruta / Preventista</span>
+                    <span :class="sortResumenCol === 'ruta' ? 'text-[#0071E3] font-bold' : ''">
+                      {{ esModoVendedorActivo ? 'Vendedor / Rutas' : 'Ruta / Preventista' }}
+                    </span>
                     <svg v-if="sortResumenCol === 'ruta'" class="w-3 h-3 text-[#0071E3] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path v-if="sortResumenDir === 'desc'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
                       <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7" />
@@ -228,18 +230,29 @@
             <tbody class="divide-y divide-black/[0.04] bg-white/70">
               <tr
                 v-for="(r, idx) in rutasFiltradas"
-                :key="r.ruta"
+                :key="esModoVendedorActivo ? (r.clave_id || r.vendedor || idx) : r.ruta"
                 class="hover:bg-blue-50/40 transition-colors group"
               >
                 <td class="py-2 px-3 text-center font-mono font-bold text-[#86868B] text-[10px] sticky left-0 z-20 bg-white group-hover:bg-blue-50/40">
                   {{ idx + 1 }}
                 </td>
                 <td class="py-2 px-3 font-sans sticky left-10 z-20 bg-white group-hover:bg-blue-50/40 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
-                  <div class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer inline-flex items-center gap-1.5" @click="cambiarModo('vol_general')">
-                    <span>{{ r.ruta }}</span>
-                    <span v-if="r.canal" class="text-[9px] font-mono px-1 py-0.2 rounded bg-black/[0.04] text-[#6E6E73]">{{ r.canal }}</span>
-                  </div>
-                  <div class="text-[10px] text-[#6E6E73] truncate max-w-[150px]">{{ r.vendedor || 'No Asignado' }}</div>
+                  <template v-if="esModoVendedorActivo">
+                    <div class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer inline-flex items-center gap-1.5" @click="cambiarModo('vol_general')">
+                      <span class="truncate max-w-[155px]" :title="r.vendedor">{{ r.vendedor || 'No Asignado' }}</span>
+                      <span v-if="r.canal" class="text-[9px] font-mono px-1 py-0.2 rounded bg-black/[0.04] text-[#6E6E73] shrink-0">{{ r.canal }}</span>
+                    </div>
+                    <div class="text-[10px] text-[#6E6E73] truncate max-w-[175px]" :title="resumenRutasVendedor(r)">
+                      {{ resumenRutasVendedor(r) }}
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer inline-flex items-center gap-1.5" @click="cambiarModo('vol_general')">
+                      <span>{{ r.ruta }}</span>
+                      <span v-if="r.canal" class="text-[9px] font-mono px-1 py-0.2 rounded bg-black/[0.04] text-[#6E6E73]">{{ r.canal }}</span>
+                    </div>
+                    <div class="text-[10px] text-[#6E6E73] truncate max-w-[150px]">{{ r.vendedor || 'No Asignado' }}</div>
+                  </template>
                 </td>
                 <td
                   v-for="kpi in kpisListaVisible"
@@ -593,24 +606,45 @@
                         </div>
 
                         <div v-if="modoDetalleRuta === 'clientes'" class="flex flex-wrap items-center justify-between gap-2 w-full" :class="!esCobertura ? 'w-auto' : ''">
-                          <!-- Switch Cobertura Core: Clientes vs Histórico Clientes -->
-                          <div v-if="modoActivo === 'cob_core'" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
-                            <button
-                              type="button"
-                              @click="cambiarVistaCobCore('clientes')"
-                              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
-                              :class="vistaCobCore === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                            >
-                              Clientes
-                            </button>
-                            <button
-                              type="button"
-                              @click="cambiarVistaCobCore('historico')"
-                              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
-                              :class="vistaCobCore === 'historico' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                            >
-                              Histórico Clientes
-                            </button>
+                          <!-- Switch Cobertura Core: Clientes vs Histórico Clientes + Agrupación Por Día / Todos -->
+                          <div v-if="modoActivo === 'cob_core'" class="flex flex-wrap items-center gap-1.5">
+                            <div class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
+                              <button
+                                type="button"
+                                @click="cambiarVistaCobCore('clientes')"
+                                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                :class="vistaCobCore === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                              >
+                                Clientes
+                              </button>
+                              <button
+                                type="button"
+                                @click="cambiarVistaCobCore('historico')"
+                                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                :class="vistaCobCore === 'historico' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                              >
+                                Histórico Clientes
+                              </button>
+                            </div>
+
+                            <div class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]" title="Agrupar clientes por su primer día de visita del padrón (Lunes a Sábado) o ver lista plana">
+                              <button
+                                type="button"
+                                @click="agruparCobCorePorDia = true"
+                                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                :class="agruparCobCorePorDia ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                              >
+                                Por Día
+                              </button>
+                              <button
+                                type="button"
+                                @click="agruparCobCorePorDia = false"
+                                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold"
+                                :class="!agruparCobCorePorDia ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                              >
+                                Todos ({{ clientesRutaFiltrados.length }})
+                              </button>
+                            </div>
                           </div>
 
                           <!-- Controles secundarios de clientes (solo para Cobertura 100%) -->
@@ -1209,7 +1243,68 @@
                             </tr>
                           </thead>
                           <tbody class="divide-y divide-black/[0.03] bg-white font-mono tabular-nums">
-                            <template v-for="(cli, cidx) in clientesRutaFiltrados" :key="cli.cliente_id">
+                            <template v-for="fila in filasTablaClientes" :key="fila.key">
+                              <!-- Fila de Agrupación por Día de Visita (Cobertura Core) -->
+                              <tr
+                                v-if="fila.tipo === 'dia'"
+                                @click="toggleDiaCobCore(fila.grupo.dia)"
+                                class="bg-[#F4F6FA] hover:bg-blue-50/70 transition-colors cursor-pointer border-y border-black/[0.06]"
+                              >
+                                <td colspan="5" class="py-2 px-2.5 font-sans">
+                                  <div class="flex items-center gap-2">
+                                    <span
+                                      class="inline-flex items-center justify-center w-4 h-4 rounded bg-white border border-black/[0.08] text-[#0071E3] transition-transform duration-200"
+                                      :class="esDiaCobCoreExpandido(fila.grupo.dia) ? 'rotate-90' : ''"
+                                    >
+                                      <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                                      </svg>
+                                    </span>
+                                    <span class="font-bold text-[11px] text-[#1D1D1F] uppercase tracking-wide">
+                                      {{ fila.grupo.dia }}
+                                    </span>
+                                    <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white border border-black/[0.08] text-[#6E6E73]">
+                                      {{ fila.grupo.total_clientes }} {{ fila.grupo.total_clientes === 1 ? 'cliente' : 'clientes' }}
+                                    </span>
+                                  </div>
+                                </td>
+                                <template v-if="vistaCobCore === 'clientes'">
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
+                                    Bs {{ formatNum(fila.grupo.total_sugerido, 2) }}
+                                  </td>
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
+                                    Bs {{ formatNum(fila.grupo.total_mtd, 2) }}
+                                  </td>
+                                  <td
+                                    class="py-2 px-2.5 text-right font-mono font-bold"
+                                    :class="colorPct(fila.grupo.pct_avance)"
+                                    :title="`Avance del día contra sugerido: ${formatNum(fila.grupo.pct_avance, 1)}% · Aporte al sugerido de la ruta: ${formatNum(fila.grupo.pct_aporte_ruta, 2)}%`"
+                                  >
+                                    {{ formatNum(fila.grupo.pct_avance, 1) }}%
+                                    <span class="text-[8.5px] font-normal text-[#86868B] ml-0.5">({{ formatNum(fila.grupo.pct_aporte_ruta, 1) }}% ruta)</span>
+                                  </td>
+                                </template>
+                                <template v-else>
+                                  <td
+                                    v-for="mesObj in mesesCerradosRuta"
+                                    :key="mesObj.ym"
+                                    class="py-2 px-2.5 text-right font-mono font-semibold text-[#48484A]"
+                                  >
+                                    {{ (fila.grupo.meses_bs[mesObj.ym] || 0) > 0 ? `Bs ${formatNum(fila.grupo.meses_bs[mesObj.ym], 2)}` : '-' }}
+                                  </td>
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
+                                    Bs {{ formatNum(fila.grupo.total_monto_3m, 2) }}
+                                  </td>
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#48484A]">
+                                    {{ formatNum(fila.grupo.peso_3m, 1) }}%
+                                  </td>
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
+                                    Bs {{ formatNum(fila.grupo.total_sugerido, 2) }}
+                                  </td>
+                                </template>
+                              </tr>
+                              <template v-else>
+                                <template v-for="{ cli, cidx } in [fila]" :key="cli.cliente_id">
                               <tr class="hover:bg-blue-50/30 transition-colors">
                                 <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                   <button
@@ -1975,6 +2070,8 @@
                                   </div>
                                 </td>
                               </tr>
+                                </template>
+                              </template>
                             </template>
                           </tbody>
                           <tfoot v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
@@ -2936,9 +3033,13 @@ const esModoVendedorActivo = computed(() => {
 
 function setEvaluarPorVendedor(val) {
   const flag = Boolean(val)
+  const cambio = Boolean(store.evaluarPorVendedor) !== flag
   store.evaluarPorVendedor = flag
   if (store.filtrosAplicados) {
     store.filtrosAplicados.evaluarPorVendedor = flag
+  }
+  if (cambio && modoActivo.value === 'resumen') {
+    store.cargarCumplimiento()
   }
 }
 
@@ -3543,7 +3644,54 @@ const nombreMesActualCorto = computed(() => {
 
 const filtroClientesTab = ref('compradores')
 const vistaCobCore = ref('clientes') // 'clientes' | 'historico'
+const agruparCobCorePorDia = ref(true)
+const diasCobCoreExpandidos = ref({})
 const busquedaClienteTexto = ref('')
+
+const ORDEN_DIAS_VISITA = {
+  'Lunes': 1,
+  'Martes': 2,
+  'Miércoles': 3,
+  'Jueves': 4,
+  'Viernes': 5,
+  'Sábado': 6,
+  'Domingo': 7,
+  'Sin Día': 8,
+}
+
+function obtenerPrimerDiaVisita(diaStr) {
+  if (!diaStr) return 'Sin Día'
+  const primerToken = String(diaStr).split(/[,;/|]+/)[0].trim()
+  if (!primerToken) return 'Sin Día'
+  const norm = primerToken
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+  if (norm.startsWith('LUN')) return 'Lunes'
+  if (norm.startsWith('MAR')) return 'Martes'
+  if (norm.startsWith('MIE')) return 'Miércoles'
+  if (norm.startsWith('JUE')) return 'Jueves'
+  if (norm.startsWith('VIE')) return 'Viernes'
+  if (norm.startsWith('SAB')) return 'Sábado'
+  if (norm.startsWith('DOM')) return 'Domingo'
+  return 'Sin Día'
+}
+
+function toggleDiaCobCore(dia) {
+  diasCobCoreExpandidos.value = {
+    ...diasCobCoreExpandidos.value,
+    [dia]: !diasCobCoreExpandidos.value[dia],
+  }
+}
+
+function esDiaCobCoreExpandido(dia) {
+  if (busquedaClienteTexto.value.trim()) return true
+  return Boolean(diasCobCoreExpandidos.value[dia])
+}
+
+watch(rutaExpandida, () => {
+  diasCobCoreExpandidos.value = {}
+})
 
 function cambiarVistaCobCore(vista) {
   if (vistaCobCore.value === vista) return
@@ -3921,6 +4069,72 @@ const clientesRutaFiltrados = computed(() => {
   return copia
 })
 
+const gruposDiaCobCore = computed(() => {
+  if (modoActivo.value !== 'cob_core') return []
+  const mapDias = new Map()
+  const totalSugRuta = Number(totales3mRuta.value?.total_sugerido || totalSugeridoCartera.value || 0)
+
+  clientesRutaFiltrados.value.forEach(cli => {
+    const dia = obtenerPrimerDiaVisita(cli.dia_visita || cli.dia)
+    if (!mapDias.has(dia)) {
+      mapDias.set(dia, {
+        dia,
+        orden: ORDEN_DIAS_VISITA[dia] ?? 99,
+        clientes: [],
+        total_clientes: 0,
+        total_sugerido: 0,
+        total_mtd: 0,
+        total_monto_3m: 0,
+        peso_3m: 0,
+        meses_bs: {},
+        pct_avance: 0,
+        pct_aporte_ruta: 0,
+      })
+    }
+    const g = mapDias.get(dia)
+    g.clientes.push(cli)
+    g.total_clientes++
+    g.total_sugerido += Number(cli.total_sugerido || 0)
+    g.total_mtd += Number(cli.monto_bs || 0)
+    g.total_monto_3m += Number(cli.total_monto_3m || 0)
+    g.peso_3m += Number(cli.peso_3m || 0)
+    if (cli.meses_bs && typeof cli.meses_bs === 'object') {
+      Object.entries(cli.meses_bs).forEach(([ym, val]) => {
+        g.meses_bs[ym] = (g.meses_bs[ym] || 0) + Number(val || 0)
+      })
+    }
+  })
+
+  return Array.from(mapDias.values())
+    .map(g => ({
+      ...g,
+      pct_avance: g.total_sugerido > 0 ? Number(((g.total_mtd / g.total_sugerido) * 100).toFixed(1)) : 0,
+      pct_aporte_ruta: totalSugRuta > 0 ? Number(((g.total_mtd / totalSugRuta) * 100).toFixed(2)) : 0,
+    }))
+    .sort((a, b) => a.orden - b.orden)
+})
+
+const filasTablaClientes = computed(() => {
+  if (modoActivo.value === 'cob_core' && agruparCobCorePorDia.value) {
+    const out = []
+    gruposDiaCobCore.value.forEach(g => {
+      out.push({ tipo: 'dia', key: `dia_${g.dia}`, grupo: g })
+      if (esDiaCobCoreExpandido(g.dia)) {
+        g.clientes.forEach((cli, idx) => {
+          out.push({ tipo: 'cliente', key: `cli_${g.dia}_${cli.cliente_id}`, cli, cidx: idx })
+        })
+      }
+    })
+    return out
+  }
+  return clientesRutaFiltrados.value.map((cli, idx) => ({
+    tipo: 'cliente',
+    key: `cli_${cli.cliente_id}`,
+    cli,
+    cidx: idx,
+  }))
+})
+
 function pctAvanceClienteSugerido(cli) {
   if (cli?.pct_avance_sugerido !== undefined && cli?.pct_avance_sugerido !== null) {
     return Number(cli.pct_avance_sugerido) || 0
@@ -4021,6 +4235,9 @@ const rutasFiltradas = computed(() => {
 
     copia.sort((a, b) => {
       if (col === 'ruta') {
+        if (esModoVendedorActivo.value) {
+          return dir * String(a.vendedor || '').localeCompare(String(b.vendedor || ''), undefined, { numeric: true })
+        }
         return dir * String(a.ruta || '').localeCompare(String(b.ruta || ''), undefined, { numeric: true })
       }
       if (col === 'score_promedio') {
@@ -4044,6 +4261,9 @@ const rutasFiltradas = computed(() => {
 
     copia.sort((a, b) => {
       if (col === 'ruta') {
+        if (esModoVendedorActivo.value) {
+          return dir * String(a.vendedor || '').localeCompare(String(b.vendedor || ''), undefined, { numeric: true })
+        }
         return dir * String(a.ruta || '').localeCompare(String(b.ruta || ''), undefined, { numeric: true })
       }
       if (col.startsWith('mes_')) {

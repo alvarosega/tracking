@@ -374,7 +374,8 @@ async function cargarCumplimiento() {
       frecuencia_minima: Math.max(1, Number(frecuenciaMinima.value) || 1),
       cantidad_minima: Math.max(1, Number(cantidadMinima.value) || 1),
       validar_app: Boolean(validarApp.value),
-      estricto_horario: Boolean(validarApp.value)
+      estricto_horario: Boolean(validarApp.value),
+      evaluar_por_vendedor: Boolean(evaluarPorVendedor.value)
     })
     datosCumplimiento.value = res.data
     if (res.data?.dias_calendario) {
