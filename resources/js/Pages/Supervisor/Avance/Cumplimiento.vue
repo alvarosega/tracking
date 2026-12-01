@@ -1293,6 +1293,10 @@
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                                                   </svg>
                                                                 </div>
+                                                                <div class="hidden sm:inline-flex items-center gap-2.5 normal-case font-normal text-[9px] text-[#6E6E73]">
+                                                                  <span class="border-b-2 border-emerald-400/75 pb-0.2">Histórico</span>
+                                                                  <span class="border-b-2 border-orange-400/80 pb-0.2">Mix</span>
+                                                                </div>
                                                               </div>
                                                             </th>
                                                             <th class="py-2 px-3 text-right font-sans cursor-pointer hover:bg-black/[0.04]" @click="ordenarProductos('monto_sugerido')">
@@ -1326,7 +1330,15 @@
                                                                       <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                                                     </svg>
                                                                   </span>
-                                                                  <span class="font-medium text-[#1D1D1F]">{{ prod.producto }}</span>
+                                                                  <span
+                                                                    class="font-medium text-[#1D1D1F]"
+                                                                    :class="(prod.cant_sugerida || 0) > 0
+                                                                      ? (prod.es_core_pareto ? 'border-b-2 border-orange-400/80 pb-0.5' : 'border-b-2 border-emerald-400/75 pb-0.5')
+                                                                      : ''"
+                                                                    :title="(prod.cant_sugerida || 0) > 0
+                                                                      ? (prod.es_core_pareto ? 'Sugerido del mix de ruta (Core Pareto)' : 'Sugerido por histórico del cliente')
+                                                                      : ''"
+                                                                  >{{ prod.producto }}</span>
                                                                 </div>
                                                               </td>
                                                               <td class="py-2 px-3 text-right">
