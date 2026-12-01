@@ -462,7 +462,10 @@
             </thead>
             <tbody class="divide-y divide-black/[0.04] bg-white/70 font-mono tabular-nums">
               <template v-for="(r, idx) in itemsMonograficoFiltrados" :key="r.clave_id || r.ruta">
-                <tr class="hover:bg-blue-50/40 transition-colors group">
+                <tr
+                  class="hover:bg-blue-50/40 transition-colors group"
+                  :class="{ 'focus-dimmed': hayItemExpandido && !isItemExpandido(r) }"
+                >
                   <td class="py-2 px-3 text-center font-bold text-[#86868B] text-[10px] sticky left-0 z-20 bg-white group-hover:bg-blue-50/40">
                     {{ idx + 1 }}
                   </td>
@@ -773,7 +776,10 @@
                           </thead>
                           <tbody class="divide-y divide-black/[0.03] bg-white font-mono tabular-nums">
                             <template v-for="(dia, didx) in diasRutaOrdenados" :key="dia.fecha">
-                              <tr class="hover:bg-blue-50/30 transition-colors">
+                              <tr
+                                class="hover:bg-blue-50/30 transition-colors"
+                                :class="{ 'focus-dimmed': diaSeleccionadoInline !== null && diaSeleccionadoInline !== dia.fecha }"
+                              >
                                 <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                   <button
                                     type="button"
@@ -852,7 +858,10 @@
                                             <tr
                                               @click="toggleSubDiaExpandido(`c:${cDia.cliente_id}`)"
                                               class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                              :class="subDiaExpandidoKey === `c:${cDia.cliente_id}` ? 'bg-blue-50/25' : ''"
+                                              :class="[
+                                                subDiaExpandidoKey === `c:${cDia.cliente_id}` ? 'bg-blue-50/25' : '',
+                                                subDiaExpandidoKey !== null && subDiaExpandidoKey !== `c:${cDia.cliente_id}` ? 'focus-dimmed' : ''
+                                              ]"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                                 <span
@@ -948,7 +957,10 @@
                                             <tr
                                               @click="toggleSubDiaExpandido(`p:${pDia.producto_key}`)"
                                               class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                              :class="subDiaExpandidoKey === `p:${pDia.producto_key}` ? 'bg-blue-50/25' : ''"
+                                              :class="[
+                                                subDiaExpandidoKey === `p:${pDia.producto_key}` ? 'bg-blue-50/25' : '',
+                                                subDiaExpandidoKey !== null && subDiaExpandidoKey !== `p:${pDia.producto_key}` ? 'focus-dimmed' : ''
+                                              ]"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                                 <span
@@ -1042,7 +1054,10 @@
                               <tr
                                 @click="toggleDiaCobCore(g.dia)"
                                 class="hover:bg-black/[0.025] transition-colors cursor-pointer"
-                                :class="esDiaCobCoreExpandido(g.dia) ? 'bg-[#F8F8FA]' : ''"
+                                :class="[
+                                  esDiaCobCoreExpandido(g.dia) ? 'bg-[#F8F8FA]' : '',
+                                  hayDiaCobCoreExpandido && !esDiaCobCoreExpandido(g.dia) ? 'focus-dimmed' : ''
+                                ]"
                               >
                                 <td class="py-2 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                   <span
@@ -1160,7 +1175,10 @@
                                             <tr
                                               @click="toggleClienteAccordion(cli, r.ruta || cli.ruta || '')"
                                               class="hover:bg-black/[0.025] transition-colors cursor-pointer"
-                                              :class="clienteExpandidoId === cli.cliente_id ? 'bg-black/[0.03]' : ''"
+                                              :class="[
+                                                clienteExpandidoId === cli.cliente_id ? 'bg-black/[0.03]' : '',
+                                                clienteExpandidoId !== null && clienteExpandidoId !== cli.cliente_id ? 'focus-dimmed' : ''
+                                              ]"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                                 <span
@@ -1328,7 +1346,10 @@
                                                             <tr
                                                               @click="toggleProductoExpandido(prod.producto || prod.codigo)"
                                                               class="hover:bg-black/[0.025] transition-colors cursor-pointer"
-                                                              :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-black/[0.03]' : ''"
+                                                              :class="[
+                                                                productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-black/[0.03]' : '',
+                                                                productoExpandidoKey !== null && productoExpandidoKey !== (prod.producto || prod.codigo) ? 'focus-dimmed' : ''
+                                                              ]"
                                                             >
                                                               <td
                                                                 class="py-2 px-3 font-sans"
@@ -1868,7 +1889,10 @@
                               </tr>
                               <template v-else>
                                 <template v-for="{ cli, cidx } in [fila]" :key="cli.cliente_id">
-                              <tr class="hover:bg-blue-50/30 transition-colors">
+                              <tr
+                                class="hover:bg-blue-50/30 transition-colors"
+                                :class="{ 'focus-dimmed': clienteExpandidoId !== null && clienteExpandidoId !== cli.cliente_id }"
+                              >
                                 <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                   <button
                                     v-if="modoActivo === 'cob_core' ? (cli.tiene_logro || (cli.monto_bs || 0) > 0 || (cli.total_monto_3m || 0) > 0 || (cli.total_sugerido || 0) > 0) : (cli.tiene_logro || (cli.monto_bs || 0) > 0)"
@@ -2084,7 +2108,10 @@
                                               <tr
                                                 @click="toggleFechaClienteExpandida(fItem.fecha)"
                                                 class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                                :class="fechaClienteExpandida === fItem.fecha ? 'bg-blue-50/25' : ''"
+                                                :class="[
+                                                  fechaClienteExpandida === fItem.fecha ? 'bg-blue-50/25' : '',
+                                                  fechaClienteExpandida !== null && fechaClienteExpandida !== fItem.fecha ? 'focus-dimmed' : ''
+                                                ]"
                                               >
                                                 <td class="py-2 px-3 font-bold text-[#1D1D1F]">
                                                   <div class="flex items-center gap-1.5">
@@ -2286,7 +2313,10 @@
                                               <tr
                                                 @click="toggleProductoExpandido(prod.producto || prod.codigo)"
                                                 class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                                :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : ''"
+                                                :class="[
+                                                  productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : '',
+                                                  productoExpandidoKey !== null && productoExpandidoKey !== (prod.producto || prod.codigo) ? 'focus-dimmed' : ''
+                                                ]"
                                               >
                                                 <!-- 1. Producto -->
                                                 <td class="py-2 px-3 font-sans">
@@ -2795,7 +2825,10 @@
                               <tr
                                 @click="toggleProductoVolumenExpandido(pVol.producto_key)"
                                 class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                :class="productoVolExpandidoKey === pVol.producto_key ? 'bg-blue-50/25' : ''"
+                                :class="[
+                                  productoVolExpandidoKey === pVol.producto_key ? 'bg-blue-50/25' : '',
+                                  productoVolExpandidoKey !== null && productoVolExpandidoKey !== pVol.producto_key ? 'focus-dimmed' : ''
+                                ]"
                               >
                                 <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                   <span
@@ -2876,7 +2909,10 @@
                                             <tr
                                               @click="toggleSubProdExpandido(`c:${cProd.cliente_id}`)"
                                               class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                              :class="subProdExpandidoKey === `c:${cProd.cliente_id}` ? 'bg-blue-50/25' : ''"
+                                              :class="[
+                                                subProdExpandidoKey === `c:${cProd.cliente_id}` ? 'bg-blue-50/25' : '',
+                                                subProdExpandidoKey !== null && subProdExpandidoKey !== `c:${cProd.cliente_id}` ? 'focus-dimmed' : ''
+                                              ]"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                                 <span
@@ -2972,7 +3008,10 @@
                                             <tr
                                               @click="toggleSubProdExpandido(`f:${fProd.fecha}`)"
                                               class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                                              :class="subProdExpandidoKey === `f:${fProd.fecha}` ? 'bg-blue-50/25' : ''"
+                                              :class="[
+                                                subProdExpandidoKey === `f:${fProd.fecha}` ? 'bg-blue-50/25' : '',
+                                                subProdExpandidoKey !== null && subProdExpandidoKey !== `f:${fProd.fecha}` ? 'focus-dimmed' : ''
+                                              ]"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
                                                 <span
@@ -4242,11 +4281,15 @@ function obtenerPrimerDiaVisita(diaStr) {
 
 function toggleDiaCobCore(dia) {
   if (hayTextoSeleccionado()) return
-  diasCobCoreExpandidos.value = {
-    ...diasCobCoreExpandidos.value,
-    [dia]: !diasCobCoreExpandidos.value[dia],
-  }
+  const estabaAbierto = Boolean(diasCobCoreExpandidos.value[dia])
+  diasCobCoreExpandidos.value = estabaAbierto ? {} : { [dia]: true }
+  clienteExpandidoId.value = null
+  productoExpandidoKey.value = null
 }
+
+const hayDiaCobCoreExpandido = computed(() => {
+  return Object.values(diasCobCoreExpandidos.value || {}).some(Boolean)
+})
 
 function esDiaCobCoreExpandido(dia) {
   return Boolean(diasCobCoreExpandidos.value[dia])
@@ -5009,6 +5052,13 @@ const itemsMonograficoFiltrados = computed(() => {
     return vendedoresFiltrados.value
   }
   return rutasFiltradas.value
+})
+
+const hayItemExpandido = computed(() => {
+  if (esModoVendedorActivo.value && esVolumenKpi.value) {
+    return Boolean(vendedorExpandido.value)
+  }
+  return Boolean(rutaExpandida.value)
 })
 
 function isItemExpandido(r) {
