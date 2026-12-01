@@ -1,6 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Cluster vs LY">
-    <div class="space-y-2.5 font-sans select-none">
+    <div class="space-y-2.5 font-sans">
       <!-- ── BARRA SUPERIOR DE FILTROS Y CONFIGURACIÓN (Apple Glass) ── -->
       <section
         class="apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-black/[0.06] shadow-xs relative transition-all"
@@ -526,7 +526,7 @@
 
           <!-- Lienzo SVG del Gráfico de Líneas -->
           <div
-            class="relative w-full h-[240px] select-none"
+            class="relative w-full h-[240px]"
             ref="svgContainerRef"
             @mousemove="onSvgMouseMove"
             @mouseleave="hoverMesIdx = null"
@@ -907,7 +907,7 @@
                 >
                   <!-- Columna Nombre y Chevron de Desglose (Fijada) -->
                   <td
-                    class="sticky left-0 z-20 bg-white group-hover:bg-[#f8faff] py-1.5 pr-3 border-r border-black/[0.06] select-none shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]"
+                    class="sticky left-0 z-20 bg-white group-hover:bg-[#f8faff] py-1.5 pr-3 border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]"
                     :class="nodoSeleccionadoId === fila.id ? 'bg-blue-50/60 font-bold' : ''"
                     :style="{ paddingLeft: (12 + fila.nivel * 16) + 'px' }"
                   >
@@ -980,7 +980,7 @@
 
                       <span
                         v-else-if="fila.tipo === 'cliente' && fila.cliente_id > 0"
-                        class="inline-flex items-center gap-0.5 text-[8px] text-[#86868B] px-1 py-0.5 rounded bg-black/[0.02] border border-black/[0.04] shrink-0 select-none ml-1"
+                        class="inline-flex items-center gap-0.5 text-[8px] text-[#86868B] px-1 py-0.5 rounded bg-black/[0.02] border border-black/[0.04] shrink-0 ml-1"
                         title="Sin fotografías registradas"
                       >
                         <svg class="w-2.5 h-2.5 text-[#C7C7CC]" fill="none" stroke="currentColor" viewBox="0 0 24 24">

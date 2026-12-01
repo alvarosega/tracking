@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 mb-2.5 select-none font-sans transition-all duration-150"
+    class="relative apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 mb-2.5 font-sans transition-all duration-150"
     :class="menuCanalAbierto || menuRutasAbierto || props.menuExtraAbierto ? 'z-[100]' : 'z-30'"
   >
     <!-- Grupo de Filtros Izquierda -->
@@ -62,7 +62,7 @@
             <label
               v-for="c in canalesDisponiblesLimpios"
               :key="c"
-              class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors select-none"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors"
             >
               <input
                 type="checkbox"
@@ -126,7 +126,7 @@
             <label
               v-for="r in rutasOpcionesFiltradas"
               :key="r.ruta"
-              class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors select-none"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors"
             >
               <input
                 type="checkbox"
@@ -170,7 +170,7 @@
         type="button"
         @click="onConsultarClick"
         :disabled="store.cargandoCumplimiento"
-        class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all duration-150 shadow-[0_2px_8px_rgba(0,113,227,0.35)] hover:shadow-[0_4px_12px_rgba(0,113,227,0.45)] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed select-none shrink-0"
+        class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all duration-150 shadow-[0_2px_8px_rgba(0,113,227,0.35)] hover:shadow-[0_4px_12px_rgba(0,113,227,0.45)] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed shrink-0"
       >
         <svg
           v-if="store.cargandoCumplimiento"

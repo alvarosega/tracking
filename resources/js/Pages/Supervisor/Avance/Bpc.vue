@@ -126,7 +126,7 @@
                 <label
                   v-for="c in canalesDisponibles"
                   :key="c"
-                  class="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer select-none text-xs"
+                  class="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer text-xs"
                 >
                   <input
                     type="checkbox"
@@ -177,7 +177,7 @@
                   <label
                     v-for="r in catalogoRutas"
                     :key="r.ruta"
-                    class="flex items-center gap-2 px-2 py-1 hover:bg-slate-50 rounded-lg cursor-pointer select-none text-xs"
+                    class="flex items-center gap-2 px-2 py-1 hover:bg-slate-50 rounded-lg cursor-pointer text-xs"
                   >
                     <input
                       type="checkbox"
@@ -213,7 +213,7 @@
                 <label
                   v-for="cl in clustersDisponibles"
                   :key="cl"
-                  class="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer select-none text-xs"
+                  class="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded-lg cursor-pointer text-xs"
                 >
                   <input
                     type="checkbox"
@@ -322,7 +322,7 @@
           <!-- Contenedor con Scroll de la Tabla 1 -->
           <div class="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[380px] custom-scroll relative">
             <table class="w-full text-left text-xs text-[#1D1D1F] border-separate border-spacing-0">
-              <thead class="bg-slate-100 text-[#6E6E73] font-bold text-[10px] uppercase tracking-tight sticky top-0 z-20 select-none shadow-xs">
+              <thead class="bg-slate-100 text-[#6E6E73] font-bold text-[10px] uppercase tracking-tight sticky top-0 z-20 shadow-xs">
                 <tr>
                   <th
                     @click="ordenarPor('cluster')"
@@ -427,7 +427,7 @@
               <!-- Footer Sticky Tabla 1 -->
               <tfoot
                 v-if="!cargando && filasFiltradasTotales.length > 0"
-                class="bg-slate-100 border-t-2 border-black/[0.08] font-bold text-[#1D1D1F] text-xs sticky bottom-0 z-10 select-none shadow-xs"
+                class="bg-slate-100 border-t-2 border-black/[0.08] font-bold text-[#1D1D1F] text-xs sticky bottom-0 z-10 shadow-xs"
               >
                 <tr>
                   <td class="py-2.5 px-3 uppercase text-[10px] font-mono tracking-wider">TOTAL GENERAL</td>
@@ -470,7 +470,7 @@
           <!-- Contenedor con Scroll de la Tabla 2 -->
           <div class="overflow-x-auto max-h-[calc(100vh-320px)] min-h-[380px] custom-scroll relative">
             <table class="w-full text-left text-xs text-[#1D1D1F] border-separate border-spacing-0">
-              <thead class="bg-slate-100 text-[#6E6E73] font-bold text-[10px] uppercase tracking-tight sticky top-0 z-20 select-none shadow-xs">
+              <thead class="bg-slate-100 text-[#6E6E73] font-bold text-[10px] uppercase tracking-tight sticky top-0 z-20 shadow-xs">
                 <tr>
                   <th
                     @click="ordenarPor('cluster')"
@@ -575,7 +575,7 @@
               <!-- Footer Sticky Tabla 2 -->
               <tfoot
                 v-if="!cargando && filasFiltradasParetos.length > 0"
-                class="bg-slate-100 border-t-2 border-black/[0.08] font-bold text-[#1D1D1F] text-xs sticky bottom-0 z-10 select-none shadow-xs"
+                class="bg-slate-100 border-t-2 border-black/[0.08] font-bold text-[#1D1D1F] text-xs sticky bottom-0 z-10 shadow-xs"
               >
                 <tr>
                   <td class="py-2.5 px-3 uppercase text-[10px] font-mono tracking-wider">TOTAL GENERAL</td>

@@ -1,6 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Paretos & Scoring Multicriterio">
-    <div class="space-y-2.5 font-sans select-none">
+    <div class="space-y-2.5 font-sans">
       <!-- ── Barra de Filtros Centralizada (Fechas, Canales, Rutas, Clientes, Búsqueda) ── -->
       <AvanceFiltrosBar :menu-extra-abierto="menuClientesAbierto" @consultar="ejecutarConsulta">
         <template #after-rutas>
@@ -55,7 +55,7 @@
                 <label
                   v-for="c in clientesOpcionesFiltradas"
                   :key="c.cliente_id"
-                  class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors select-none"
+                  class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors"
                 >
                   <input
                     type="checkbox"
@@ -86,7 +86,7 @@
       </AvanceFiltrosBar>
 
       <!-- ── Barra Superior: Presets Split, Filtros Contextuales y Conteo ── -->
-      <section class="relative z-20 apple-glass-card rounded-[14px] p-2 shadow-xs flex flex-wrap items-center justify-between gap-2 select-none border border-black/[0.06]">
+      <section class="relative z-20 apple-glass-card rounded-[14px] p-2 shadow-xs flex flex-wrap items-center justify-between gap-2 border border-black/[0.06]">
         <!-- Presets de División Pantalla Split -->
         <div class="flex items-center gap-1.5">
           <span class="text-[10px] font-bold text-[#86868B] uppercase tracking-wider hidden sm:inline">Vista Split:</span>
@@ -172,7 +172,7 @@
           </div>
 
           <!-- Toggle Inactivos -->
-          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] apple-control-pill cursor-pointer text-[11px] font-semibold text-[#1D1D1F] select-none">
+          <label class="flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] apple-control-pill cursor-pointer text-[11px] font-semibold text-[#1D1D1F]">
             <input
               type="checkbox"
               v-model="mostrarInactivos"
@@ -221,7 +221,7 @@
           :style="{ width: anchoTablaPct + '%' }"
         >
           <!-- Encabezado del Panel Tabla -->
-          <div class="px-3 py-2 bg-slate-50/90 border-b border-black/[0.06] flex items-center justify-between gap-2 select-none shrink-0">
+          <div class="px-3 py-2 bg-slate-50/90 border-b border-black/[0.06] flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2 h-2 rounded-full bg-[#0071E3] shrink-0"></span>
               <span class="font-bold text-[12px] text-[#1D1D1F] truncate">Grid Multicriterio de Clientes</span>
@@ -254,7 +254,7 @@
           <!-- Tabla con Scroll Interno y Encabezado Fijo -->
           <div class="flex-1 overflow-x-auto overflow-y-auto custom-scroll relative">
             <table v-if="clientesFiltrados.length > 0" class="w-full text-left border-separate border-spacing-0 font-sans text-[11px]">
-              <thead class="bg-slate-100 text-[#6E6E73] font-bold text-[9px] uppercase tracking-tight border-b border-black/[0.08] sticky top-0 z-20 select-none shadow-xs">
+              <thead class="bg-slate-100 text-[#6E6E73] font-bold text-[9px] uppercase tracking-tight border-b border-black/[0.08] sticky top-0 z-20 shadow-xs">
                 <tr>
                   <th class="py-2 px-1 border-b border-r border-black/[0.06] w-6 text-center" title="Desglosar comportamiento 6 meses"></th>
                   <th class="py-2 px-2 border-b border-r border-black/[0.06] w-7 text-center">#</th>
@@ -632,7 +632,7 @@
           </div>
 
           <!-- Barra Inferior de la Tabla -->
-          <div class="px-3 py-1.5 bg-slate-50 border-t border-black/[0.06] flex items-center justify-between gap-2 text-[10.5px] select-none font-mono shrink-0">
+          <div class="px-3 py-1.5 bg-slate-50 border-t border-black/[0.06] flex items-center justify-between gap-2 text-[10.5px] font-mono shrink-0">
             <div class="text-[#86868B]">
               Mostrando: <strong class="text-[#0071E3] font-bold">{{ clientesFiltrados.length }}</strong> clientes
             </div>
@@ -664,7 +664,7 @@
           :style="{ width: (100 - anchoTablaPct) + '%' }"
         >
           <!-- Barra de Control Analítica del Mapa -->
-          <div class="p-2 bg-white/95 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] select-none shrink-0 z-20">
+          <div class="p-2 bg-white/95 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0 z-20">
             <!-- Selector Principal de los 5 Mapas de Calor -->
             <div class="flex items-center gap-1.5">
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Mapa Analítico:</span>
@@ -857,7 +857,7 @@
 
             <!-- Leyenda Flotante Dinámica: Cantidad de Clientes por Rango en Mancha -->
             <div
-              class="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md border border-black/[0.08] rounded-xl shadow-float text-[11px] z-[400] transition-all duration-200 max-w-[310px] select-none pointer-events-auto"
+              class="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md border border-black/[0.08] rounded-xl shadow-float text-[11px] z-[400] transition-all duration-200 max-w-[310px] pointer-events-auto"
             >
               <!-- Encabezado de la Leyenda -->
               <div class="px-2.5 py-1.5 border-b border-black/[0.06] flex items-center justify-between gap-2.5 bg-slate-50/70 rounded-t-xl">

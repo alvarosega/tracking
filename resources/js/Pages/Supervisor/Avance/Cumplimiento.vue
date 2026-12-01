@@ -1,13 +1,13 @@
 <template>
   <SupervisorLayout title="Avance > Cumplimiento MTD">
-    <div class="space-y-2.5 font-sans select-none">
+    <div class="space-y-2.5 font-sans">
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="ejecutarConsulta">
         <template #after-rutas>
           <!-- Selector Único para evaluar por Ruta o por Vendedor (KPI Volumen) al lado de los filtros -->
           <div
             v-if="esVolumenKpi"
-            class="flex items-center gap-1.5 apple-control-pill rounded-[10px] p-0.5 select-none"
+            class="flex items-center gap-1.5 apple-control-pill rounded-[10px] p-0.5"
             title="Alternar reporte de Volumen entre ventas por Ruta (fact_ventas.ruta) o por Vendedor (fact_ventas.vendedor)"
           >
             <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider pl-2">Ver:</span>
@@ -16,7 +16,7 @@
                 type="button"
                 @click="setEvaluarPorVendedor(false)"
                 :class="!esModoVendedorActivo ? 'bg-white text-[#0071E3] font-bold shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer select-none"
+                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer"
               >
                 Por Ruta
               </button>
@@ -24,7 +24,7 @@
                 type="button"
                 @click="setEvaluarPorVendedor(true)"
                 :class="esModoVendedorActivo ? 'bg-white text-[#0071E3] font-bold shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer select-none"
+                class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer"
               >
                 Por Vendedor
               </button>
@@ -34,7 +34,7 @@
           <!-- Checkbox Validar App para Pizarra Unilever -->
           <label
             v-if="modoActivo === 'pizarra_unilever'"
-            class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer select-none"
+            class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             title="Al estar marcado (Modo Web y App), suma también lo registrado en la app móvil. Desmarcado: Modo Solo Web."
           >
             <input
@@ -50,7 +50,7 @@
       </AvanceFiltrosBar>
 
       <!-- Segmented Control de KPIs Oficiales -->
-      <div class="apple-glass-card rounded-[14px] p-1.5 flex items-center gap-1 w-full overflow-x-auto custom-scroll select-none">
+      <div class="apple-glass-card rounded-[14px] p-1.5 flex items-center gap-1 w-full overflow-x-auto custom-scroll">
         <button
           type="button"
           @click="cambiarModo('resumen')"
@@ -93,7 +93,7 @@
       <!-- SKELETON LOADER -->
       <div
         v-if="store.cargandoCumplimiento"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)] select-none"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <div class="flex-1 min-h-0 overflow-hidden">
           <table class="w-full text-left border-separate border-spacing-0">
@@ -161,7 +161,7 @@
       <!-- ── VISTA 1: RESUMEN MULTI-KPI ── -->
       <section
         v-else-if="modoActivo === 'resumen' && rutasFiltradas.length > 0"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <!-- Contenedor con SCROLL INTERNO (Vertical para filas + Horizontal para KPIs) -->
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
@@ -175,7 +175,7 @@
                 <!-- Columna Ruta congelada -->
                 <th
                   @click="toggleSortResumen('ruta')"
-                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[160px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none group/th"
+                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[160px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors group/th"
                   title="Ordenar por Ruta"
                 >
                   <div class="flex items-center gap-1.5">
@@ -191,7 +191,7 @@
                   v-for="kpi in kpisListaVisible"
                   :key="kpi.id"
                   @click="toggleSortResumen(kpi.id)"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-center whitespace-nowrap cursor-pointer hover:bg-black/[0.04] transition-colors shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] select-none group/th"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-center whitespace-nowrap cursor-pointer hover:bg-black/[0.04] transition-colors shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] group/th"
                   :class="sortResumenCol === kpi.id ? 'bg-blue-50/70' : ''"
                   :title="`Ordenar por ${kpi.nombre}`"
                 >
@@ -216,7 +216,7 @@
                 <!-- Columna Score Promedio -->
                 <th
                   @click="toggleSortResumen('score_promedio')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-center whitespace-nowrap cursor-pointer hover:bg-black/[0.04] transition-colors shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-center whitespace-nowrap cursor-pointer hover:bg-black/[0.04] transition-colors shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]"
                   title="Ordenar por Score Promedio"
                 >
                   <div class="flex items-center justify-center gap-1">
@@ -328,7 +328,7 @@
       <!-- ── VISTA 2: DETALLE MONOGRÁFICO POR KPI (1 al 7) ── -->
       <section
         v-else-if="modoActivo !== 'resumen' && modoActivo !== 'pizarra_unilever' && itemsMonograficoFiltrados.length > 0"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table class="w-full text-left border-separate border-spacing-0 text-[11px]">
@@ -337,7 +337,7 @@
                 <th class="sticky top-0 left-0 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] w-10 text-center shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]">#</th>
                 <th
                   @click="toggleSortKpi(esModoVendedorActivo && esVolumenKpi ? 'vendedor' : 'ruta')"
-                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[170px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none group/th"
+                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[170px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors group/th"
                   :title="esModoVendedorActivo && esVolumenKpi ? 'Ordenar por Vendedor' : 'Ordenar por Ruta'"
                 >
                   <div class="flex items-center gap-1.5">
@@ -353,14 +353,14 @@
                 <template v-if="modoActivo === 'cob_core'">
                   <th
                     @click="toggleSortKpi('cartera')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'cartera' ? 'bg-black/[0.05]' : ''"
                   >
                     Cartera Oficial
                   </th>
                   <th
                     @click="toggleSortKpi('total_sugerido')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'total_sugerido' ? 'bg-black/[0.05]' : ''"
                     title="Compra sugerida consolidada de la ruta calculada por hábitos de clientes"
                   >
@@ -368,7 +368,7 @@
                   </th>
                   <th
                     @click="toggleSortKpi('objetivo_mes')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'objetivo_mes' ? 'bg-black/[0.05]' : ''"
                     title="Cuota de objetivo mensual asignada a la ruta"
                   >
@@ -376,7 +376,7 @@
                   </th>
                   <th
                     @click="toggleSortKpi('venta_mtd')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'venta_mtd' ? 'bg-black/[0.05]' : ''"
                     title="Venta acumulada del mes en curso de los clientes de la ruta (estricta de hábito y objetivo)"
                   >
@@ -384,7 +384,7 @@
                   </th>
                   <th
                     @click="toggleSortKpi('pct_avance_cob_core')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct_avance_cob_core' ? 'bg-black/[0.05]' : ''"
                     title="Porcentaje de avance sobre Compra Sugerida (Venta MTD / Compra Sugerida)"
                   >
@@ -394,14 +394,14 @@
                 <template v-else>
                   <th
                     @click="toggleSortKpi('meta')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'meta' ? 'bg-blue-50/70' : ''"
                   >
                     Meta Mes
                   </th>
                   <th
                     @click="toggleSortKpi('logrado')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'logrado' ? 'bg-blue-50/70' : ''"
                   >
                     Logrado
@@ -409,14 +409,14 @@
                   <th
                     v-if="!esCobertura"
                     @click="toggleSortKpi('pct')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct' ? 'bg-blue-50/70' : ''"
                   >
                     % Avance
                   </th>
                   <th
                     @click="toggleSortKpi('brecha')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'brecha' ? 'bg-blue-50/70' : ''"
                   >
                     Brecha
@@ -425,21 +425,21 @@
                   <th
                     v-if="esCobertura"
                     @click="toggleSortKpi('venta_apertura')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   >
                     Venta Apertura
                   </th>
                   <th
                     v-if="esCobertura"
                     @click="toggleSortKpi('venta_repeticion')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   >
                     Venta Repetición
                   </th>
                   <th
                     v-if="esCobertura"
                     @click="toggleSortKpi('pct')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct' ? 'bg-blue-50/70' : ''"
                   >
                     % Avance
@@ -718,7 +718,7 @@
                         class="overflow-y-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[450px]"
                       >
                         <table class="w-full text-left border-collapse text-[10px]">
-                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06] select-none">
+                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06]">
                             <tr>
                               <th class="py-1.5 px-2.5 w-12 text-center">#</th>
                               <th
@@ -858,7 +858,7 @@
                                           <template v-for="(cDia, cDiaIdx) in clientesPorFechaVolumen(dia.fecha)" :key="cDia.cliente_id">
                                             <tr
                                               @click="toggleSubDiaExpandido(`c:${cDia.cliente_id}`)"
-                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                               :class="subDiaExpandidoKey === `c:${cDia.cliente_id}` ? 'bg-blue-50/25' : ''"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
@@ -954,7 +954,7 @@
                                           <template v-for="(pDia, pDiaIdx) in productosPorFechaVolumen(dia.fecha)" :key="pDia.producto_key">
                                             <tr
                                               @click="toggleSubDiaExpandido(`p:${pDia.producto_key}`)"
-                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                               :class="subDiaExpandidoKey === `p:${pDia.producto_key}` ? 'bg-blue-50/25' : ''"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
@@ -1032,7 +1032,7 @@
                         class="overflow-y-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[450px]"
                       >
                         <table class="w-full text-left border-collapse text-[10px]">
-                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06] select-none">
+                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06]">
                             <tr>
                               <th class="py-1.5 px-2.5 w-12 text-center">#</th>
                               <th
@@ -1058,7 +1058,7 @@
                                 </div>
                               </th>
                               <th
-                                class="py-1.5 px-2 text-center w-14 font-mono select-none"
+                                class="py-1.5 px-2 text-center w-14 font-mono"
                                 title="Fotografía del Punto de Venta (visitas)"
                               >
                                 <span>Foto</span>
@@ -1179,17 +1179,6 @@
                                   <div class="flex items-center justify-end gap-1">
                                     <span>Cant (u)</span>
                                     <span v-if="sortClientesCol === 'cantidad'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
-                                </th>
-                                <th
-                                  class="py-1.5 px-2.5 text-right w-20 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'pct_ruta' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('pct_ruta')"
-                                  title="Ordenar por % Aporte a la Ruta"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>% Aporte</span>
-                                    <span v-if="sortClientesCol === 'pct_ruta'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
                                 </th>
                               </template>
@@ -1329,9 +1318,6 @@
                                   <td class="py-1.5 px-2.5 text-right font-mono" :class="cli.cantidad > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
                                     {{ (cli.cantidad || 0) > 0 ? `${cli.cantidad} u` : '-' }}
                                   </td>
-                                  <td class="py-1.5 px-2.5 text-right text-[#6E6E73]">
-                                    {{ (cli.monto_bs || 0) > 0 ? formatPct(cli.pct_ruta) : '-' }}
-                                  </td>
                                 </template>
                                 <template v-else>
                                   <td class="py-1.5 px-2.5 text-right font-bold text-[#1D1D1F]">
@@ -1344,7 +1330,7 @@
                               </tr>
                               <!-- Detalle acordeón de productos, sugeridos y compras del cliente -->
                               <tr v-if="clienteExpandidoId === cli.cliente_id" :class="modoActivo === 'cob_core' ? 'bg-[#F8F8FA]/80' : 'bg-blue-50/20'">
-                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 8) : (esCobertura ? 8 : 7)" class="p-3 border-y border-black/[0.05]">
+                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 8) : 7" class="p-3 border-y border-black/[0.05]">
                                   <div class="apple-glass-card rounded-[12px] p-3 space-y-3 bg-white/95 border border-black/[0.06] shadow-sm">
                                     <!-- Indicador de carga (Skeleton de productos) -->
                                     <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="border border-black/[0.06] rounded-[10px] overflow-hidden bg-white">
@@ -1426,7 +1412,7 @@
                                         class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]"
                                       >
                                         <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
-                                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
+                                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
                                             <tr>
                                               <th class="py-2 px-3 text-left font-sans text-[#1D1D1F] font-bold">Fecha</th>
                                               <th class="py-2 px-3 text-left font-sans text-[#1D1D1F] font-bold">Factura(s)</th>
@@ -1439,7 +1425,7 @@
                                             <template v-for="fItem in fechasHistorialFiltradas(cli.cliente_id)" :key="fItem.fecha">
                                               <tr
                                                 @click="toggleFechaClienteExpandida(fItem.fecha)"
-                                                class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                                class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                                 :class="fechaClienteExpandida === fItem.fecha ? 'bg-blue-50/25' : ''"
                                               >
                                                 <td class="py-2 px-3 font-bold text-[#1D1D1F]">
@@ -1514,7 +1500,7 @@
                                         class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]"
                                       >
                                         <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
-                                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
+                                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
                                             <!-- Headers Cobertura Core: Clientes (Sugerido vs Compra MTD) -->
                                             <tr v-if="modoActivo === 'cob_core' && vistaCobCore === 'clientes'">
                                               <!-- Columna 1: Producto + Buscador inline -->
@@ -1641,7 +1627,7 @@
                                               <!-- Fila Principal del Producto -->
                                               <tr
                                                 @click="toggleProductoExpandido(prod.producto || prod.codigo)"
-                                                class="hover:bg-blue-50/30 transition-colors select-none cursor-pointer"
+                                                class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                                 :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-blue-50/25' : ''"
                                               >
                                                 <!-- 1. Producto -->
@@ -2041,9 +2027,6 @@
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
                                 {{ totalCantidadCartera }} u
                               </td>
-                              <td class="py-2 px-2.5 text-right font-mono font-bold text-[#0071E3]">
-                                100.0%
-                              </td>
                             </tr>
                           </tfoot>
                           <tfoot v-else class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
@@ -2076,7 +2059,7 @@
                         class="overflow-y-auto custom-scroll border border-black/[0.06] rounded-[8px] max-h-[450px]"
                       >
                         <table class="w-full text-left border-collapse text-[10px]">
-                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06] select-none">
+                          <thead class="bg-[#F8F8FA] text-[#6E6E73] font-bold uppercase sticky top-0 z-10 text-[9px] tracking-wider border-b border-black/[0.06]">
                             <tr>
                               <th class="py-1.5 px-2.5 w-12 text-center">#</th>
                               <th
@@ -2151,7 +2134,7 @@
                             <template v-for="(pVol, pvIdx) in productosVolumenOrdenados" :key="pVol.producto_key">
                               <tr
                                 @click="toggleProductoVolumenExpandido(pVol.producto_key)"
-                                class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                 :class="productoVolExpandidoKey === pVol.producto_key ? 'bg-blue-50/25' : ''"
                               >
                                 <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
@@ -2232,7 +2215,7 @@
                                           <template v-for="(cProd, cpIdx) in clientesPorProductoVolumen(pVol.producto_key)" :key="cProd.cliente_id">
                                             <tr
                                               @click="toggleSubProdExpandido(`c:${cProd.cliente_id}`)"
-                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                               :class="subProdExpandidoKey === `c:${cProd.cliente_id}` ? 'bg-blue-50/25' : ''"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
@@ -2328,7 +2311,7 @@
                                           <template v-for="(fProd, fpIdx) in fechasPorProductoVolumen(pVol.producto_key)" :key="fProd.fecha">
                                             <tr
                                               @click="toggleSubProdExpandido(`f:${fProd.fecha}`)"
-                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer select-none"
+                                              class="hover:bg-blue-50/30 transition-colors cursor-pointer"
                                               :class="subProdExpandidoKey === `f:${fProd.fecha}` ? 'bg-blue-50/25' : ''"
                                             >
                                               <td class="py-1.5 px-2.5 text-center text-[#86868B] whitespace-nowrap">
@@ -2475,7 +2458,7 @@
       <!-- ── VISTA 3: PIZARRA UNILEVER (ACUMULADO MTD) ── -->
       <section
         v-else-if="modoActivo === 'pizarra_unilever' && rutasFiltradas.length > 0"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden select-none border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
       >
         <!-- Tabla con Scroll -->
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
@@ -2485,7 +2468,7 @@
                 <th class="sticky top-0 left-0 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] w-10 text-center shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]">#</th>
                 <th
                   @click="toggleSortKpi('ruta')"
-                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[170px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none group/th"
+                  class="sticky top-0 left-10 z-40 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] min-w-[170px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08),inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors group/th"
                   title="Ordenar por Ruta"
                 >
                   <div class="flex items-center gap-1.5">
@@ -2498,7 +2481,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('score_promedio')"
-                  class="sticky top-0 z-30 bg-blue-50/70 text-[#0071E3] py-2.5 px-3 border-b border-blue-200 text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-blue-100/70 transition-colors select-none"
+                  class="sticky top-0 z-30 bg-blue-50/70 text-[#0071E3] py-2.5 px-3 border-b border-blue-200 text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-blue-100/70 transition-colors"
                   :class="sortKpiCol === 'score_promedio' ? 'bg-blue-100 font-bold' : ''"
                   title="Score Promedio Acumulado MTD sobre 100 puntos"
                 >
@@ -2506,7 +2489,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi1_horario')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi1_horario' ? 'bg-blue-50/70' : ''"
                   title="1. Horario (10 Pts)"
                 >
@@ -2514,7 +2497,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi2_visitas')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi2_visitas' ? 'bg-blue-50/70' : ''"
                   title="2. Visitas (5 Pts)"
                 >
@@ -2522,7 +2505,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi3_objetivo')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi3_objetivo' ? 'bg-blue-50/70' : ''"
                   title="3. Facturación / Objetivo (10 Pts)"
                 >
@@ -2530,7 +2513,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi4_efectividad')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi4_efectividad' ? 'bg-blue-50/70' : ''"
                   title="4. Efectividad (30 Pts)"
                 >
@@ -2538,7 +2521,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi5_compra_minima')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi5_compra_minima' ? 'bg-blue-50/70' : ''"
                   title="5. Compra Mínima (5 Pts)"
                 >
@@ -2546,7 +2529,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi6_reposicion')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi6_reposicion' ? 'bg-blue-50/70' : ''"
                   title="6. Reposición (15 Pts)"
                 >
@@ -2554,7 +2537,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi7_ampliacion')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi7_ampliacion' ? 'bg-blue-50/70' : ''"
                   title="7. Ampliación (20 Pts)"
                 >
@@ -2562,7 +2545,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('prom_kpi8_covers')"
-                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+                  class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-2.5 border-b border-black/[0.08] text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   :class="sortKpiCol === 'prom_kpi8_covers' ? 'bg-blue-50/70' : ''"
                   title="8. Covers (5 Pts)"
                 >
@@ -2570,7 +2553,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('dias_aprobados')"
-                  class="sticky top-0 z-30 bg-emerald-50/60 text-emerald-900 py-2.5 px-2.5 border-b border-emerald-100 text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-emerald-100/60 transition-colors select-none"
+                  class="sticky top-0 z-30 bg-emerald-50/60 text-emerald-900 py-2.5 px-2.5 border-b border-emerald-100 text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-emerald-100/60 transition-colors"
                   :class="sortKpiCol === 'dias_aprobados' ? 'bg-emerald-100 font-bold' : ''"
                   title="Días con Score >= 80 pts"
                 >
@@ -2578,7 +2561,7 @@
                 </th>
                 <th
                   @click="toggleSortKpi('pct_aprobacion')"
-                  class="sticky top-0 z-30 bg-emerald-50/60 text-emerald-900 py-2.5 px-2.5 border-b border-emerald-100 text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-emerald-100/60 transition-colors select-none"
+                  class="sticky top-0 z-30 bg-emerald-50/60 text-emerald-900 py-2.5 px-2.5 border-b border-emerald-100 text-center font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-emerald-100/60 transition-colors"
                   :class="sortKpiCol === 'pct_aprobacion' ? 'bg-emerald-100 font-bold' : ''"
                   title="% de Días Aprobados en el Mes"
                 >
@@ -2704,7 +2687,7 @@
                       <!-- Tabla Cronológica Día a Día -->
                       <div class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]">
                         <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
-                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06] select-none">
+                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
                             <tr>
                               <th class="py-2 px-3 text-center w-10 font-sans">#</th>
                               <th class="py-2 px-3 text-left font-sans">Fecha</th>
@@ -3043,7 +3026,12 @@ function ordenarDias(col) {
   }
 }
 
+function hayTextoSeleccionado() {
+  return Boolean(window.getSelection?.()?.toString()?.trim())
+}
+
 function toggleDiaInline(fecha) {
+  if (hayTextoSeleccionado()) return
   if (diaSeleccionadoInline.value === fecha) {
     diaSeleccionadoInline.value = null
     subDiaExpandidoKey.value = null
@@ -3070,6 +3058,7 @@ const subProdExpandidoKey = ref(null)
 const busquedaSubProdVolumen = ref('')
 
 function toggleSubDiaExpandido(key) {
+  if (hayTextoSeleccionado()) return
   subDiaExpandidoKey.value = subDiaExpandidoKey.value === key ? null : key
 }
 
@@ -3083,6 +3072,7 @@ function ordenarProductosVolumen(col) {
 }
 
 function toggleProductoVolumenExpandido(key) {
+  if (hayTextoSeleccionado()) return
   if (productoVolExpandidoKey.value === key) {
     productoVolExpandidoKey.value = null
     subProdExpandidoKey.value = null
@@ -3095,6 +3085,7 @@ function toggleProductoVolumenExpandido(key) {
 }
 
 function toggleSubProdExpandido(key) {
+  if (hayTextoSeleccionado()) return
   subProdExpandidoKey.value = subProdExpandidoKey.value === key ? null : key
 }
 
@@ -3590,6 +3581,7 @@ const cargandoAccordionCliente = ref(false)
 const productoExpandidoKey = ref(null)
 
 function toggleProductoExpandido(key) {
+  if (hayTextoSeleccionado()) return
   productoExpandidoKey.value = productoExpandidoKey.value === key ? null : key
 }
 
@@ -3634,6 +3626,7 @@ const fechaClienteExpandida = ref(null)
 const busquedaHistorialCliente = ref('')
 
 function toggleFechaClienteExpandida(fecha) {
+  if (hayTextoSeleccionado()) return
   fechaClienteExpandida.value = fechaClienteExpandida.value === fecha ? null : fecha
 }
 

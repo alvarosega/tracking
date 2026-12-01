@@ -1,6 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Acumulado Covers">
-    <div class="space-y-2.5 font-sans select-none">
+    <div class="space-y-2.5 font-sans">
       <!-- ── Barra Superior de Filtros Transversales ── -->
       <AvanceFiltrosBar @consultar="consultarCovers" />
 
@@ -98,7 +98,7 @@
         <div class="overflow-x-auto custom-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="bg-[#F8F8FA] border-b border-black/[0.06] text-[10.5px] font-bold text-[#86868B] uppercase tracking-wider select-none">
+              <tr class="bg-[#F8F8FA] border-b border-black/[0.06] text-[10.5px] font-bold text-[#86868B] uppercase tracking-wider">
                 <th class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('ruta')">
                   <div class="flex items-center gap-1">
                     <span>Ruta / Vendedor</span>
@@ -585,7 +585,7 @@
             </tbody>
 
             <!-- Fila Consolidada al Final -->
-            <tfoot v-if="rutasFiltradas.length > 0" class="bg-[#F8F8FA] border-t-2 border-black/[0.08] font-bold select-none sticky bottom-0 z-10">
+            <tfoot v-if="rutasFiltradas.length > 0" class="bg-[#F8F8FA] border-t-2 border-black/[0.08] font-bold sticky bottom-0 z-10">
               <tr>
                 <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-[#1D1D1F]">
                   CONSOLIDADO ({{ rutasFiltradas.length }} rutas)

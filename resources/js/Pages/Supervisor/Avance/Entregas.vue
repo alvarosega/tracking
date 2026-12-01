@@ -1,6 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Entregas (Cruce Preventa vs Facturación)">
-    <div class="space-y-2.5 font-sans select-none text-slate-800">
+    <div class="space-y-2.5 font-sans text-slate-800">
       <!-- ── Barra de Filtros Centralizada ── -->
       <AvanceFiltrosBar @consultar="ejecutarConsulta" />
 
@@ -102,7 +102,7 @@
         <div v-if="vistaActiva === 'rutas'" class="flex flex-col">
           <div class="overflow-x-auto h-[calc(100vh-165px)] min-h-[460px] custom-scroll relative">
             <table class="w-full text-left text-[11px] sm:text-[12px] text-slate-800 border-separate border-spacing-0 font-sans">
-              <thead class="bg-slate-100 text-slate-600 font-semibold text-[10px] uppercase tracking-wider sticky top-0 z-20 select-none border-b border-slate-200">
+              <thead class="bg-slate-100 text-slate-600 font-semibold text-[10px] uppercase tracking-wider sticky top-0 z-20 border-b border-slate-200">
                 <tr>
                   <th class="py-2 px-3 text-center w-10 sticky left-0 z-30 bg-slate-100 border-b border-r border-slate-200">
                     #
@@ -229,7 +229,7 @@
                   <!-- Fila de la Ruta -->
                   <tr
                     @click="toggleRuta(r)"
-                    class="hover:bg-slate-50/80 border-b border-slate-100 select-none text-[11px] sm:text-[12px] cursor-pointer group transition-colors"
+                    class="hover:bg-slate-50/80 border-b border-slate-100 text-[11px] sm:text-[12px] cursor-pointer group transition-colors"
                     :class="{ 'bg-slate-50 font-medium': rutasAbiertas[r.ruta] }"
                   >
                     <td class="py-2 px-3 text-center text-slate-400 sticky left-0 z-10 bg-white group-hover:bg-slate-50 border-r border-slate-200 font-mono tabular-nums">
@@ -458,7 +458,7 @@
                               >
                                 <tr
                                   @click="togglePedidoExpandido(p.nro_preventa)"
-                                  class="hover:bg-slate-50 transition-colors cursor-pointer select-none"
+                                  class="hover:bg-slate-50 transition-colors cursor-pointer"
                                   :class="{ 'bg-slate-50/70': pedidosExpandidos[p.nro_preventa] }"
                                 >
                                   <td class="py-1.5 px-2.5 text-center text-slate-400 font-mono text-[10px]">{{ pIdx + 1 }}</td>
@@ -799,7 +799,7 @@
                 >
                   <tr
                     @click="togglePedidoExpandido(p.nro_preventa)"
-                    class="hover:bg-slate-50 transition-colors cursor-pointer select-none"
+                    class="hover:bg-slate-50 transition-colors cursor-pointer"
                     :class="{ 'bg-slate-50/80': pedidosExpandidos[p.nro_preventa] }"
                   >
                     <td class="py-2 px-3 text-center text-slate-400 font-mono text-[10px] sticky left-0 z-10 bg-white border-r border-slate-200">

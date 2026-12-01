@@ -1,6 +1,6 @@
 <template>
   <SupervisorLayout title="Avance > Gráficos de Avance">
-    <div class="space-y-2.5 font-sans select-none">
+    <div class="space-y-2.5 font-sans">
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="consultarGraficos" />
 
@@ -70,7 +70,7 @@
 
         <!-- Toggle: Ritmo Ideal -->
         <div class="flex items-center gap-2 ml-auto">
-          <label class="flex items-center gap-1.5 text-[11px] text-zinc-600 hover:text-zinc-900 cursor-pointer select-none">
+          <label class="flex items-center gap-1.5 text-[11px] text-zinc-600 hover:text-zinc-900 cursor-pointer">
             <input
               type="checkbox"
               v-model="mostrarRitmoIdeal"
@@ -145,7 +145,7 @@
         <!-- Contenedor Responsive del Gráfico SVG -->
         <div class="relative w-full overflow-x-auto custom-scroll" ref="chartContainerRef">
           <svg
-            class="w-full h-80 sm:h-92 min-w-[650px] select-none"
+            class="w-full h-80 sm:h-92 min-w-[650px]"
             viewBox="0 0 1000 420"
             preserveAspectRatio="none"
             @mousemove="onSvgMouseMove"
@@ -362,7 +362,7 @@
         <div class="overflow-x-auto custom-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="bg-zinc-50/50 border-b border-zinc-100 text-[10px] font-semibold text-zinc-400 uppercase tracking-wider select-none">
+              <tr class="bg-zinc-50/50 border-b border-zinc-100 text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
                 <th class="py-2 px-3 whitespace-nowrap cursor-pointer hover:text-zinc-700" @click="ordenarPor('ruta')">
                   Ruta
                 </th>
