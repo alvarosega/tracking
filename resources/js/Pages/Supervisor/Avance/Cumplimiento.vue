@@ -1293,9 +1293,19 @@
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                                                   </svg>
                                                                 </div>
-                                                                <div class="hidden sm:inline-flex items-center gap-2.5 normal-case font-normal text-[9px] text-[#6E6E73]">
-                                                                  <span class="border-b-2 border-emerald-400/75 pb-0.2">Histórico</span>
-                                                                  <span class="border-b-2 border-orange-400/80 pb-0.2">Mix</span>
+                                                                <div class="hidden sm:inline-flex items-center gap-3 normal-case font-medium text-[9px] text-[#48484A]">
+                                                                  <span class="inline-flex items-center gap-1">
+                                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                                    <span class="border-b-[1.5px] border-emerald-500/60 pb-0.2">Hábito de compra</span>
+                                                                  </span>
+                                                                  <span class="inline-flex items-center gap-1">
+                                                                    <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+                                                                    <span class="border-b-[1.5px] border-orange-500/70 pb-0.2">Infaltables</span>
+                                                                  </span>
+                                                                  <span class="inline-flex items-center gap-1">
+                                                                    <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
+                                                                    <span class="border-b-[1.5px] border-[#0071E3]/70 pb-0.2">Innovación</span>
+                                                                  </span>
                                                                 </div>
                                                               </div>
                                                             </th>
@@ -1320,7 +1330,14 @@
                                                               class="hover:bg-black/[0.025] transition-colors cursor-pointer"
                                                               :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-black/[0.03]' : ''"
                                                             >
-                                                              <td class="py-2 px-3 font-sans">
+                                                              <td
+                                                                class="py-2 px-3 font-sans"
+                                                                :class="{
+                                                                  'border-l-[3px] border-l-emerald-500/80': tipoProductoCobCore(prod) === 'habito',
+                                                                  'border-l-[3px] border-l-orange-500/85': tipoProductoCobCore(prod) === 'infaltable',
+                                                                  'border-l-[3px] border-l-[#0071E3]/85': tipoProductoCobCore(prod) === 'innovacion',
+                                                                }"
+                                                              >
                                                                 <div class="flex items-center gap-1.5">
                                                                   <span
                                                                     class="w-4 h-4 inline-flex items-center justify-center rounded text-[#6E6E73] transition-transform duration-150 shrink-0"
@@ -1332,12 +1349,16 @@
                                                                   </span>
                                                                   <span
                                                                     class="font-medium text-[#1D1D1F]"
-                                                                    :class="(prod.cant_sugerida || 0) > 0
-                                                                      ? (prod.es_core_pareto ? 'border-b-2 border-orange-400/80 pb-0.5' : 'border-b-2 border-emerald-400/75 pb-0.5')
-                                                                      : ''"
-                                                                    :title="(prod.cant_sugerida || 0) > 0
-                                                                      ? (prod.es_core_pareto ? 'Sugerido del mix de ruta (Core Pareto)' : 'Sugerido por histórico del cliente')
-                                                                      : ''"
+                                                                    :class="{
+                                                                      'border-b-[1.5px] border-emerald-500/60 pb-0.5': tipoProductoCobCore(prod) === 'habito',
+                                                                      'border-b-[1.5px] border-orange-500/70 pb-0.5': tipoProductoCobCore(prod) === 'infaltable',
+                                                                      'border-b-[1.5px] border-[#0071E3]/70 pb-0.5': tipoProductoCobCore(prod) === 'innovacion',
+                                                                    }"
+                                                                    :title="tipoProductoCobCore(prod) === 'habito'
+                                                                      ? 'Hábito de compra (histórico propio del cliente)'
+                                                                      : (tipoProductoCobCore(prod) === 'infaltable'
+                                                                        ? 'Infaltables (mix principal de la ruta)'
+                                                                        : (tipoProductoCobCore(prod) === 'innovacion' ? 'Innovación (compra MTD fuera de hábito e infaltables)' : ''))"
                                                                   >{{ prod.producto }}</span>
                                                                 </div>
                                                               </td>
@@ -1369,10 +1390,10 @@
                                                                   </span>
                                                                   <span
                                                                     v-else-if="(prod.cant_sugerida || 0) <= 0 && (prod.total_cantidad_mes_actual || 0) > 0"
-                                                                    class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-medium bg-black/[0.04] text-[#6E6E73]"
-                                                                    title="Producto fuera del pedido sugerido"
+                                                                    class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-semibold bg-[#0071E3]/10 text-[#0071E3] border border-[#0071E3]/20"
+                                                                    title="Innovación: producto comprado en MTD fuera de Hábito de compra e Infaltables (no suma al % de avance del pedido sugerido)"
                                                                   >
-                                                                    Extra
+                                                                    Innovación
                                                                   </span>
                                                                   <span
                                                                     v-else
@@ -1386,8 +1407,13 @@
                                                                       <span class="font-normal text-[9.5px] text-[#6E6E73]">({{ cantMatchProductoCobCore(prod) }} u)</span>
                                                                       <span class="ml-1 font-bold" :class="colorPct(pctAvanceProductoCobCore(prod))">{{ formatNum(pctAvanceProductoCobCore(prod), 0) }}%</span>
                                                                     </span>
-                                                                    <span v-else class="text-[9.5px] text-[#86868B]">
-                                                                      Bs 0.00 ({{ prod.total_cantidad_mes_actual }} u)
+                                                                    <span
+                                                                      v-else
+                                                                      class="font-bold text-[#0071E3]"
+                                                                      title="Monto real facturado en MTD por innovación (excluido del % de avance del sugerido)"
+                                                                    >
+                                                                      Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}
+                                                                      <span class="font-normal text-[9.5px] text-[#0071E3]/75">({{ prod.total_cantidad_mes_actual }} u)</span>
                                                                     </span>
                                                                   </template>
                                                                 </div>
@@ -1398,23 +1424,30 @@
                                                             <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/80">
                                                               <td colspan="3" class="p-2.5 border-y border-black/[0.06]">
                                                                 <div class="space-y-2.5">
-                                                                  <div class="px-2.5 py-1.5 rounded-[8px] border border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F] text-[10px] font-sans flex flex-wrap items-center justify-between gap-2">
+                                                                  <div
+                                                                    class="px-2.5 py-1.5 rounded-[8px] border border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F] text-[10px] font-sans flex flex-wrap items-center justify-between gap-2"
+                                                                    :class="{
+                                                                      'border-l-[3px] border-l-emerald-500': tipoProductoCobCore(prod) === 'habito',
+                                                                      'border-l-[3px] border-l-orange-500': tipoProductoCobCore(prod) === 'infaltable',
+                                                                      'border-l-[3px] border-l-[#0071E3]': tipoProductoCobCore(prod) === 'innovacion',
+                                                                    }"
+                                                                  >
                                                                     <div class="font-medium text-[#48484A]">
-                                                                      <template v-if="(prod.total_cantidad_3m || 0) >= (Number(store.cantidadMinima) || 4)">
-                                                                        <span class="font-bold text-[#1D1D1F]">Reposición por hábito propio (3M):</span>
+                                                                      <template v-if="tipoProductoCobCore(prod) === 'habito'">
+                                                                        <span class="font-bold text-emerald-700">Hábito de compra (3M):</span>
                                                                         compró <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.total_cantidad_3m }} u</span> en <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.meses_distintos_3m || 1 }}</span> mes(es) (Bs <span class="font-mono font-bold text-[#1D1D1F]">{{ formatNum(prod.total_bs_3m, 2) }}</span>).
                                                                       </template>
-                                                                      <template v-else-if="(prod.total_cantidad_3m || 0) > 0">
-                                                                        <span class="font-bold text-[#1D1D1F]">Reposición por historial propio (3M):</span>
-                                                                        compró <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.total_cantidad_3m }} u</span> en <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.meses_distintos_3m || 1 }}</span> mes(es) (Bs <span class="font-mono font-bold text-[#1D1D1F]">{{ formatNum(prod.total_bs_3m, 2) }}</span>) para completar cuota.
+                                                                      <template v-else-if="tipoProductoCobCore(prod) === 'infaltable'">
+                                                                        <span class="font-bold text-orange-600">Infaltables (Mix de ruta):</span>
+                                                                        sin compras propias en los últimos 3M<template v-if="prod.pareto_ruta_info">; producto clave en la ruta (<span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</span> clientes, <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span> en 3M)</template>.
                                                                       </template>
-                                                                      <template v-else-if="prod.es_core_pareto">
-                                                                        <span class="font-bold text-[#1D1D1F]">Sugerido por Core Pareto de la ruta:</span>
-                                                                        sin compras propias en los últimos 3M<template v-if="prod.pareto_ruta_info">; producto top en la ruta (<span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</span> clientes, <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span> en 3M)</template>.
+                                                                      <template v-else-if="tipoProductoCobCore(prod) === 'innovacion'">
+                                                                        <span class="font-bold text-[#0071E3]">Innovación (MTD):</span>
+                                                                        compra nueva facturada este mes fuera de Hábito de compra e Infaltables (<span class="font-mono font-bold text-[#0071E3]">Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}</span> · <span class="font-mono font-bold text-[#0071E3]">{{ prod.total_cantidad_mes_actual }} u</span>; no suma al % de avance del sugerido).
                                                                       </template>
                                                                       <template v-else>
-                                                                        <span class="font-bold text-[#1D1D1F]">Compra fuera de sugerido:</span>
-                                                                        producto facturado en MTD sin sugerencia de reposición.
+                                                                        <span class="font-bold text-[#1D1D1F]">Sin sugerencia activa:</span>
+                                                                        producto sin pedido sugerido en el período actual.
                                                                       </template>
                                                                     </div>
                                                                     <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-[#1D1D1F] whitespace-nowrap">
@@ -4681,6 +4714,16 @@ function cantMatchProductoCobCore(prod) {
   return prod?.cant_match_mtd !== undefined
     ? Number(prod.cant_match_mtd) || 0
     : Math.min(Number(prod?.total_cantidad_mes_actual) || 0, cantSug)
+}
+
+function tipoProductoCobCore(prod) {
+  if ((Number(prod?.cant_sugerida) || 0) > 0) {
+    return prod?.es_core_pareto ? 'infaltable' : 'habito'
+  }
+  if ((Number(prod?.total_cantidad_mes_actual) || 0) > 0) {
+    return 'innovacion'
+  }
+  return 'otro'
 }
 
 function pctAvanceProductoCobCore(prod) {
