@@ -133,6 +133,33 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::post('/dias-habiles', [SupervisorAvanceController::class, 'diasHabiles'])->name('dias-habiles');
     });
 
+    // Módulo NEXO (Coberturas Core y Pizarra de Preventas)
+    Route::prefix('nexo')->name('nexo.')->middleware('module.access:nexo')->group(function () {
+        Route::get('/', function (\Illuminate\Http\Request $request) {
+            $user = $request->user();
+            $submodules = ['coberturas-core', 'pizarra-preventas'];
+            foreach ($submodules as $sub) {
+                if ($user->hasModuleAccess('nexo', $sub)) {
+                    return redirect()->route("supervisor.nexo.{$sub}");
+                }
+            }
+            return redirect()->route('supervisor.index')->with('warning', 'No tienes submódulos habilitados en NEXO.');
+        })->name('index');
+
+        Route::middleware('module.access:nexo,coberturas-core')->group(function () {
+            Route::get('/coberturas-core', [SupervisorAvanceController::class, 'nexoCoberturasCore'])->name('coberturas-core');
+        });
+
+        Route::middleware('module.access:nexo,pizarra-preventas')->group(function () {
+            Route::get('/pizarra-preventas', [SupervisorAvanceController::class, 'nexoPizarraPreventas'])->name('pizarra-preventas');
+        });
+
+        Route::post('/data', [SupervisorAvanceController::class, 'cumplimientoData'])->name('data');
+        Route::post('/clientes-ruta', [SupervisorAvanceController::class, 'clientesRuta'])->name('clientes-ruta');
+        Route::post('/cliente-detalle-fechas', [SupervisorAvanceController::class, 'clienteDetalleFechas'])->name('cliente-detalle-fechas');
+        Route::match(['get', 'post'], '/fotos/{clienteId}', [SupervisorAvanceController::class, 'fotosCliente'])->name('fotos');
+    });
+
     // Módulo Preventas & Cumplimiento Unilever
     Route::prefix('preventas')->name('preventas.')->middleware('module.access:preventas')->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {

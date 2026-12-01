@@ -1,5 +1,5 @@
 <template>
-  <SupervisorLayout title="Avance > Cumplimiento MTD">
+  <SupervisorLayout :title="tituloPagina">
     <div class="space-y-2.5 font-sans">
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="ejecutarConsulta">
@@ -46,11 +46,26 @@
             <span class="whitespace-nowrap">Validar App</span>
             <span class="text-[9.5px] font-normal text-[#86868B]">({{ store.validarApp ? 'Web + App' : 'Solo Web' }})</span>
           </label>
+
+          <!-- Botón de criterios cuando se abre en modo dedicado (NEXO) -->
+          <button
+            v-if="esModoFijo && kpiActualMeta"
+            type="button"
+            @click="abrirModalInfoKpi(kpiActualMeta)"
+            class="flex items-center gap-1 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#6E6E73] hover:text-[#0071E3] transition-colors cursor-pointer"
+            title="Ver criterio y parámetros de esta vista"
+          >
+            <span class="font-bold">?</span>
+            <span class="hidden sm:inline">Criterios</span>
+          </button>
         </template>
       </AvanceFiltrosBar>
 
-      <!-- Segmented Control de KPIs Oficiales -->
-      <div class="apple-glass-card rounded-[14px] p-1.5 flex items-center gap-1 w-full overflow-x-auto custom-scroll">
+      <!-- Segmented Control de KPIs Oficiales (oculto cuando se abre como vista dedicada en NEXO) -->
+      <div
+        v-if="!esModoFijo"
+        class="apple-glass-card rounded-[14px] p-1.5 flex items-center gap-1 w-full overflow-x-auto custom-scroll"
+      >
         <button
           type="button"
           @click="cambiarModo('resumen')"
@@ -93,7 +108,8 @@
       <!-- SKELETON LOADER -->
       <div
         v-if="store.cargandoCumplimiento"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        :class="alturaContenedorTabla"
       >
         <div class="flex-1 min-h-0 overflow-hidden">
           <table class="w-full text-left border-separate border-spacing-0">
@@ -341,7 +357,8 @@
       <!-- ── VISTA 2: DETALLE MONOGRÁFICO POR KPI (1 al 7) ── -->
       <section
         v-else-if="modoActivo !== 'resumen' && modoActivo !== 'pizarra_unilever' && itemsMonograficoFiltrados.length > 0"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        :class="alturaContenedorTabla"
       >
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table
@@ -3211,7 +3228,8 @@
       <!-- ── VISTA 3: PIZARRA UNILEVER (ACUMULADO MTD) ── -->
       <section
         v-else-if="modoActivo === 'pizarra_unilever' && rutasFiltradas.length > 0"
-        class="h-[calc(100vh-9.5rem)] flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        class="flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
+        :class="alturaContenedorTabla"
       >
         <!-- Tabla con Scroll -->
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
@@ -3644,6 +3662,7 @@
       <ClienteFotosModal
         :show="modalFotosVisible"
         :cliente="clienteParaFotos"
+        :endpoint-url="`${apiBaseNormalized}/fotos`"
         @close="cerrarModalFotos"
       />
     </div>
@@ -3665,18 +3684,28 @@ const props = defineProps({
   fecha_inicio_default: { type: String, default: '' },
   fecha_corte_default: { type: String, default: '' },
   mes_default: { type: String, default: '' },
-  dias_calendario: { type: Object, default: () => ({}) }
+  dias_calendario: { type: Object, default: () => ({}) },
+  modoFijo: { type: String, default: '' },
+  tituloPagina: { type: String, default: 'Avance > Avance KPIs' },
+  apiBase: { type: String, default: '/supervisor/avance/cumplimiento' }
 })
 
 const store = useAvanceStore()
+
+const esModoFijo = computed(() => Boolean(props.modoFijo))
+const apiBaseNormalized = computed(() => String(props.apiBase || '/supervisor/avance/cumplimiento').replace(/\/$/, ''))
+const apiDataUrl = computed(() => `${apiBaseNormalized.value}/data`)
+const alturaContenedorTabla = computed(() => esModoFijo.value ? 'h-[calc(100vh-6.25rem)]' : 'h-[calc(100vh-9.5rem)]')
 
 // KPIs visibles en la vista (se quitan Seda y Clinical de la vista pero se mantiene su lógica intacta)
 const kpisVisibleIds = ['vol_general', 'cob_general', 'cob_core', 'pizarra_unilever']
 
 const submodoGuardado = sessionStorage.getItem('avance_cumplimiento_submodo')
-const modoInicial = (submodoGuardado && (kpisVisibleIds.includes(submodoGuardado) || submodoGuardado === 'resumen'))
-  ? submodoGuardado
-  : 'resumen'
+const modoInicial = props.modoFijo
+  ? props.modoFijo
+  : ((submodoGuardado && (kpisVisibleIds.includes(submodoGuardado) || submodoGuardado === 'resumen'))
+      ? submodoGuardado
+      : 'resumen')
 const modoActivo = ref(modoInicial)
 
 const esVolumenKpi = computed(() => {
@@ -3695,7 +3724,7 @@ function setEvaluarPorVendedor(val) {
     store.filtrosAplicados.evaluarPorVendedor = flag
   }
   if (cambio && modoActivo.value === 'resumen') {
-    store.cargarCumplimiento()
+    store.cargarCumplimiento(apiDataUrl.value)
   }
 }
 
@@ -3751,6 +3780,10 @@ const kpisLista = [
 
 const kpisListaVisible = computed(() => {
   return kpisLista.filter(k => kpisVisibleIds.includes(k.id))
+})
+
+const kpiActualMeta = computed(() => {
+  return kpisLista.find(k => k.id === modoActivo.value) || null
 })
 
 const rutaExpandida = ref(null)
@@ -4578,7 +4611,7 @@ async function toggleClienteAccordion(cliente, ruta) {
   cargandoAccordionCliente.value = true
   try {
     const kpiParaDetalle = modoActivo.value !== 'resumen' ? modoActivo.value : (store.kpiActivo || 'vol_general')
-    const res = await axios.post('/supervisor/avance/cumplimiento/cliente-detalle-fechas', {
+    const res = await axios.post(`${apiBaseNormalized.value}/cliente-detalle-fechas`, {
       cliente_id: cliente.cliente_id,
       ruta,
       fecha_inicio: store.filtrosAplicados?.fechaInicio || store.fechaInicio,
@@ -5243,6 +5276,7 @@ function restaurarCanalesAntesDeCobCore() {
 }
 
 function cambiarModo(modo) {
+  if (esModoFijo.value) return
   if (modoActivo.value === modo) return
   const modoAnterior = modoActivo.value
   modoActivo.value = modo
@@ -5279,7 +5313,7 @@ function cambiarModo(modo) {
     store.vistaCumplimiento = 'kpi'
     store.kpiActivo = modo
   }
-  return store.cargarCumplimiento()
+  return store.cargarCumplimiento(apiDataUrl.value)
 }
 
 function ejecutarConsulta() {
@@ -5290,7 +5324,7 @@ function ejecutarConsulta() {
     store.vistaCumplimiento = 'kpi'
     store.kpiActivo = modoActivo.value
   }
-  return store.cargarCumplimiento()
+  return store.cargarCumplimiento(apiDataUrl.value)
 }
 
 function labelMesHistorico(idx, total) {
@@ -5320,7 +5354,7 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
       fInicio = `${fCorte.slice(0, 7)}-01`
     }
 
-    const res = await axios.post('/supervisor/avance/cumplimiento/clientes-ruta', {
+    const res = await axios.post(`${apiBaseNormalized.value}/clientes-ruta`, {
       ruta: paramsExtra.ruta || '',
       vendedor: paramsExtra.vendedor || null,
       modo_agrupacion: paramsExtra.modo_agrupacion || 'ruta',
@@ -5525,6 +5559,11 @@ onMounted(async () => {
   store.inicializarDesdeStorage(props)
   if (modoActivo.value === 'cob_core') {
     aplicarCanalTdbParaCobCore()
+    sortKpiCol.value = 'total_sugerido'
+    sortKpiDir.value = 'desc'
+  } else if (modoActivo.value === 'pizarra_unilever') {
+    sortKpiCol.value = 'score_promedio'
+    sortKpiDir.value = 'desc'
   }
   if (esCobertura.value) {
     modoDetalleRuta.value = 'clientes'
@@ -5535,7 +5574,7 @@ onMounted(async () => {
     store.vistaCumplimiento = 'kpi'
     store.kpiActivo = modoActivo.value
   }
-  await store.cargarCumplimiento()
+  await store.cargarCumplimiento(apiDataUrl.value)
 })
 
 onBeforeUnmount(() => {

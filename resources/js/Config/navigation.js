@@ -102,7 +102,7 @@ export const navigationConfig = {
       submodules: [
         {
           id: 'cumplimiento',
-          name: 'NEXO',
+          name: 'Avance KPIs',
           route: 'supervisor.avance.cumplimiento',
           component: 'Supervisor/Avance/Cumplimiento',
           icon: 'ChartBarIcon'
@@ -155,6 +155,33 @@ export const navigationConfig = {
           route: 'supervisor.avance.graficos',
           component: 'Supervisor/Avance/Graficos',
           icon: 'ChartPieIcon'
+        }
+      ]
+    },
+    {
+      id: 'nexo',
+      name: 'NEXO',
+      shortName: 'NEXO',
+      route: 'supervisor.nexo.coberturas-core',
+      componentPrefix: 'Supervisor/Nexo',
+      icon: 'Squares2X2Icon',
+      badge: 'CORE',
+      badgeColor: 'blue',
+      description: 'Coberturas Core y Pizarra de Preventas acumulada MTD',
+      submodules: [
+        {
+          id: 'coberturas-core',
+          name: 'Coberturas Core',
+          route: 'supervisor.nexo.coberturas-core',
+          component: 'Supervisor/Nexo/CoberturasCore',
+          icon: 'ChartBarIcon'
+        },
+        {
+          id: 'pizarra-preventas',
+          name: 'Pizarra de Preventas',
+          route: 'supervisor.nexo.pizarra-preventas',
+          component: 'Supervisor/Nexo/PizarraPreventas',
+          icon: 'TableCellsIcon'
         }
       ]
     },

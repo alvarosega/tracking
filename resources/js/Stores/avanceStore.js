@@ -350,7 +350,7 @@ async function cargarDiasHabiles() {
   }
 }
 
-async function cargarCumplimiento() {
+async function cargarCumplimiento(endpointUrl = '/supervisor/avance/cumplimiento/data') {
   cargandoCumplimiento.value = true
   errorCumplimiento.value = null
 
@@ -361,7 +361,7 @@ async function cargarCumplimiento() {
       fInicio = `${fCorte.slice(0, 7)}-01`
     }
 
-    const res = await axios.post('/supervisor/avance/cumplimiento/data', {
+    const res = await axios.post(endpointUrl || '/supervisor/avance/cumplimiento/data', {
       vista: vistaCumplimiento.value,
       kpi: kpiActivo.value,
       fecha_inicio: fInicio,

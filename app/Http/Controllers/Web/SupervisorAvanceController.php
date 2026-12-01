@@ -58,6 +58,42 @@ class SupervisorAvanceController extends Controller
     }
 
     /**
+     * Muestra la vista NEXO > Coberturas Core.
+     */
+    public function nexoCoberturasCore(GetAvanceInitDataAction $action): Response
+    {
+        $initData = $action->execute();
+
+        return Inertia::render('Supervisor/Nexo/CoberturasCore', [
+            'catalogo_rutas' => $initData['catalogo_rutas'],
+            'canales' => $initData['canales'],
+            'meses' => $initData['meses'],
+            'fecha_inicio_default' => $initData['fecha_inicio'],
+            'fecha_corte_default' => $initData['fecha_corte'],
+            'mes_default' => $initData['mes'],
+            'dias_calendario' => $initData['dias_calendario'],
+        ]);
+    }
+
+    /**
+     * Muestra la vista NEXO > Pizarra de Preventas (Pizarra Unilever MTD).
+     */
+    public function nexoPizarraPreventas(GetAvanceInitDataAction $action): Response
+    {
+        $initData = $action->execute();
+
+        return Inertia::render('Supervisor/Nexo/PizarraPreventas', [
+            'catalogo_rutas' => $initData['catalogo_rutas'],
+            'canales' => $initData['canales'],
+            'meses' => $initData['meses'],
+            'fecha_inicio_default' => $initData['fecha_inicio'],
+            'fecha_corte_default' => $initData['fecha_corte'],
+            'mes_default' => $initData['mes'],
+            'dias_calendario' => $initData['dias_calendario'],
+        ]);
+    }
+
+    /**
      * Devuelve la matriz de datos de cumplimiento (Resumen Multi-KPI o Detalle Monográfico por KPI).
      */
     public function cumplimientoData(Request $request, GetAvanceCumplimientoDataAction $action): JsonResponse

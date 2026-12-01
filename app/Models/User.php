@@ -116,6 +116,14 @@ class User extends Authenticatable
 
         $subKey = !empty($submoduleKey) ? (string)$submoduleKey : '';
 
+        // Compatibilidad NEXO: si no existen reglas explícitas para nexo, heredar de avance.cumplimiento
+        if ($moduleKey === 'nexo') {
+            $hasExplicitNexo = $permissions->contains(fn ($p) => $p->module_key === 'nexo');
+            if (!$hasExplicitNexo) {
+                return $this->hasModuleAccess('avance', 'cumplimiento', $requireWrite);
+            }
+        }
+
         // 1. Verificar módulo principal
         $mainPerm = $permissions->first(function ($p) use ($moduleKey) {
             $pSub = (string)($p->submodule_key ?? '');
@@ -243,6 +251,15 @@ class User extends Authenticatable
         if (isset($submodulesMap['preventas.cumplimiento']) && !isset($submodulesMap['preventas.entrega-preventas'])) {
             $submodulesMap['preventas.entrega-preventas'] = $submodulesMap['preventas.cumplimiento'];
             $canWriteMap['preventas.entrega-preventas'] = $canWriteMap['preventas.cumplimiento'] ?? false;
+        }
+
+        if (!isset($modulesMap['nexo']) && ($modulesMap['avance'] ?? false) && ($submodulesMap['avance.cumplimiento'] ?? false)) {
+            $modulesMap['nexo'] = true;
+            $submodulesMap['nexo.coberturas-core'] = true;
+            $submodulesMap['nexo.pizarra-preventas'] = true;
+            $canWriteMap['nexo'] = $canWriteMap['avance.cumplimiento'] ?? false;
+            $canWriteMap['nexo.coberturas-core'] = $canWriteMap['avance.cumplimiento'] ?? false;
+            $canWriteMap['nexo.pizarra-preventas'] = $canWriteMap['avance.cumplimiento'] ?? false;
         }
 
         return [

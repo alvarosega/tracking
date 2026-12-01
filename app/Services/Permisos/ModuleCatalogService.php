@@ -52,12 +52,21 @@ class ModuleCatalogService
                 'name' => 'Módulo Avance',
                 'description' => 'Cumplimiento de metas, scoring y los KPIs estratégicos de ventas',
                 'submodules' => [
-                    ['id' => 'cumplimiento', 'name' => 'Cumplimiento KPIs'],
+                    ['id' => 'cumplimiento', 'name' => 'Avance KPIs'],
                     ['id' => 'historico-preventas', 'name' => 'Preventas Históricas'],
                     ['id' => 'cluster', 'name' => 'Cluster vs LY'],
                     ['id' => 'paretos', 'name' => 'Paretos & Scoring'],
                     ['id' => 'entregas', 'name' => 'Avance Entregas'],
                     ['id' => 'bpc', 'name' => 'Sell Out y BPC'],
+                ],
+            ],
+            [
+                'id' => 'nexo',
+                'name' => 'NEXO',
+                'description' => 'Coberturas Core y Pizarra de Preventas acumulada MTD',
+                'submodules' => [
+                    ['id' => 'coberturas-core', 'name' => 'Coberturas Core'],
+                    ['id' => 'pizarra-preventas', 'name' => 'Pizarra de Preventas'],
                 ],
             ],
             [
