@@ -1,21 +1,14 @@
 <template>
   <SupervisorLayout full-bleed title="NEXO > Mapa de Padrón">
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden p-2.5 sm:p-3 gap-2.5 font-sans">
-      <!-- Backdrop invisible para cerrar dropdowns al hacer clic afuera -->
-      <div
-        v-if="menuAbierto !== null"
-        @click="menuAbierto = null"
-        class="fixed inset-0 z-40"
-      ></div>
-
       <!-- Barra de Filtros Compacta (No reactiva: se aplica al presionar Consultar) -->
-      <div class="relative z-50 apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="relative z-[900] apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <!-- 1. Canal -->
-          <div class="relative">
+          <div class="relative" ref="canalMenuRef">
             <button
               type="button"
-              @click.stop="toggleMenu('canales')"
+              @click="toggleMenu('canales')"
               class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
@@ -33,8 +26,7 @@
 
             <div
               v-if="menuAbierto === 'canales'"
-              @click.stop
-              class="absolute top-full left-0 mt-2 w-56 glass-dropdown rounded-[14px] z-[60] p-2 space-y-1 shadow-float"
+              class="absolute top-full left-0 mt-2 w-56 glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodosCanales" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todos</button>
@@ -56,17 +48,18 @@
                   <span class="font-bold text-[#1D1D1F] truncate flex-1">{{ c }}</span>
                 </label>
               </div>
-              <div class="pt-1 border-t border-black/[0.06] text-[9px] text-[#86868B] px-1">
-                Sin marcar = todos los canales
+              <div class="pt-1.5 border-t border-black/[0.06] flex items-center justify-between text-[9px] text-[#86868B] px-1">
+                <span>Sin marcar = todos</span>
+                <button type="button" @click="menuAbierto = null" class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer">Cerrar</button>
               </div>
             </div>
           </div>
 
           <!-- 2. Rutas -->
-          <div class="relative">
+          <div class="relative" ref="rutasMenuRef">
             <button
               type="button"
-              @click.stop="toggleMenu('rutas')"
+              @click="toggleMenu('rutas')"
               class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Rutas:</span>
@@ -84,8 +77,7 @@
 
             <div
               v-if="menuAbierto === 'rutas'"
-              @click.stop
-              class="absolute top-full left-0 mt-2 w-68 glass-dropdown rounded-[14px] z-[60] p-2 space-y-1 shadow-float"
+              class="absolute top-full left-0 mt-2 w-68 glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodasRutas" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todas</button>
@@ -127,10 +119,10 @@
           </div>
 
           <!-- 3. Días de Visita -->
-          <div class="relative">
+          <div class="relative" ref="diasMenuRef">
             <button
               type="button"
-              @click.stop="toggleMenu('dias')"
+              @click="toggleMenu('dias')"
               class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Días:</span>
@@ -148,8 +140,7 @@
 
             <div
               v-if="menuAbierto === 'dias'"
-              @click.stop
-              class="absolute top-full left-0 mt-2 w-52 glass-dropdown rounded-[14px] z-[60] p-2 space-y-1 shadow-float"
+              class="absolute top-full left-0 mt-2 w-52 glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodosDias" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todos</button>
@@ -171,8 +162,9 @@
                   <span class="font-semibold text-[#1D1D1F]">{{ d.label }}</span>
                 </label>
               </div>
-              <div class="pt-1 border-t border-black/[0.06] text-[9px] text-[#86868B] px-1">
-                Sin marcar = todos los días
+              <div class="pt-1.5 border-t border-black/[0.06] flex items-center justify-between text-[9px] text-[#86868B] px-1">
+                <span>Sin marcar = todos</span>
+                <button type="button" @click="menuAbierto = null" class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer">Cerrar</button>
               </div>
             </div>
           </div>
@@ -564,6 +556,9 @@ const filtrosAplicados = ref({
 })
 
 const menuAbierto = ref(null)
+const canalMenuRef = ref(null)
+const rutasMenuRef = ref(null)
+const diasMenuRef = ref(null)
 const leyendaAbierta = ref(true)
 const mostrarEtiquetasRuta = ref(true)
 const cargando = ref(false)
@@ -1018,18 +1013,39 @@ async function consultarDatos() {
   }
 }
 
+function handleClickOutside(e) {
+  if (!menuAbierto.value) return
+  const target = e.target
+  const dentroCanal = canalMenuRef.value && canalMenuRef.value.contains(target)
+  const dentroRutas = rutasMenuRef.value && rutasMenuRef.value.contains(target)
+  const dentroDias = diasMenuRef.value && diasMenuRef.value.contains(target)
+  if (!dentroCanal && !dentroRutas && !dentroDias) {
+    menuAbierto.value = null
+  }
+}
+
+function handleKeyDown(e) {
+  if (e.key === 'Escape' && menuAbierto.value) {
+    menuAbierto.value = null
+  }
+}
+
 watch(mostrarEtiquetasRuta, () => {
   renderFronteras()
 })
 
 onMounted(async () => {
   registerRutasCatalogo(props.catalogo_rutas)
+  document.addEventListener('pointerdown', handleClickOutside, true)
+  document.addEventListener('keydown', handleKeyDown)
   await nextTick()
   initMap()
   await consultarDatos()
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleClickOutside, true)
+  document.removeEventListener('keydown', handleKeyDown)
   if (map) {
     map.remove()
     map = null
