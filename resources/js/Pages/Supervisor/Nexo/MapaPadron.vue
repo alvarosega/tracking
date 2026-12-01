@@ -8,7 +8,7 @@
         class="fixed inset-0 z-40"
       ></div>
 
-      <!-- Barra de Filtros Compacta -->
+      <!-- Barra de Filtros Compacta (No reactiva: se aplica al presionar Consultar) -->
       <div class="relative z-50 apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <!-- 1. Canal -->
@@ -19,7 +19,7 @@
               class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
-              <span class="max-w-[110px] truncate font-bold text-[#0071E3]">{{ etiquetaCanales }}</span>
+              <span class="max-w-[115px] truncate font-bold text-[#0071E3]">{{ etiquetaCanales }}</span>
               <svg
                 class="w-3 h-3 text-[#86868B] transition-transform duration-150"
                 :class="menuAbierto === 'canales' ? 'rotate-180 text-[#0071E3]' : ''"
@@ -47,13 +47,17 @@
                   class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px]"
                 >
                   <input
+                    v-model="filtroCanales"
+                    :value="c"
                     type="checkbox"
-                    :checked="esCanalMarcado(c)"
-                    @change="toggleCanal(c)"
+                    @change="sincronizarRutasPorCanal"
                     class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer shrink-0"
                   />
                   <span class="font-bold text-[#1D1D1F] truncate flex-1">{{ c }}</span>
                 </label>
+              </div>
+              <div class="pt-1 border-t border-black/[0.06] text-[9px] text-[#86868B] px-1">
+                Sin marcar = todos los canales
               </div>
             </div>
           </div>
@@ -66,7 +70,7 @@
               class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Rutas:</span>
-              <span class="max-w-[120px] truncate font-bold text-[#0071E3]">{{ etiquetaRutas }}</span>
+              <span class="max-w-[125px] truncate font-bold text-[#0071E3]">{{ etiquetaRutas }}</span>
               <svg
                 class="w-3 h-3 text-[#86868B] transition-transform duration-150"
                 :class="menuAbierto === 'rutas' ? 'rotate-180 text-[#0071E3]' : ''"
@@ -100,9 +104,9 @@
                   class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px]"
                 >
                   <input
+                    v-model="filtroRutas"
+                    :value="r.ruta"
                     type="checkbox"
-                    :checked="esRutaMarcada(r.ruta)"
-                    @change="toggleRuta(r.ruta)"
                     class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer shrink-0"
                   />
                   <span
@@ -116,7 +120,7 @@
                 </label>
               </div>
               <div class="pt-1.5 border-t border-black/[0.06] flex items-center justify-between text-[9px] text-[#86868B] px-1">
-                <span>{{ rutasDisponiblesPorCanal.length }} rutas</span>
+                <span>Sin marcar = todas ({{ rutasDisponiblesPorCanal.length }})</span>
                 <button type="button" @click="menuAbierto = null" class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer">Cerrar</button>
               </div>
             </div>
@@ -130,7 +134,7 @@
               class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Días:</span>
-              <span class="max-w-[100px] truncate font-bold text-[#0071E3]">{{ etiquetaDias }}</span>
+              <span class="max-w-[115px] truncate font-bold text-[#0071E3]">{{ etiquetaDias }}</span>
               <svg
                 class="w-3 h-3 text-[#86868B] transition-transform duration-150"
                 :class="menuAbierto === 'dias' ? 'rotate-180 text-[#0071E3]' : ''"
@@ -145,7 +149,7 @@
             <div
               v-if="menuAbierto === 'dias'"
               @click.stop
-              class="absolute top-full left-0 mt-2 w-48 glass-dropdown rounded-[14px] z-[60] p-2 space-y-1 shadow-float"
+              class="absolute top-full left-0 mt-2 w-52 glass-dropdown rounded-[14px] z-[60] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodosDias" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todos</button>
@@ -158,14 +162,17 @@
                   class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px]"
                 >
                   <input
+                    v-model="filtroDias"
+                    :value="d.key"
                     type="checkbox"
-                    :checked="esDiaMarcado(d.key)"
-                    @change="toggleDia(d.key)"
                     class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer shrink-0"
                   />
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: d.color }"></span>
                   <span class="font-semibold text-[#1D1D1F]">{{ d.label }}</span>
                 </label>
+              </div>
+              <div class="pt-1 border-t border-black/[0.06] text-[9px] text-[#86868B] px-1">
+                Sin marcar = todos los días
               </div>
             </div>
           </div>
@@ -176,9 +183,9 @@
               v-for="est in estadosOpciones"
               :key="est.id"
               type="button"
-              @click="cambiarEstadoCliente(est.id)"
+              @click="filtroEstado = est.id"
               class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
-              :class="estadoCliente === est.id ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+              :class="filtroEstado === est.id ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
               {{ est.label }}
             </button>
@@ -189,17 +196,17 @@
             <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider pl-1.5">Color:</span>
             <button
               type="button"
-              @click="colorPor = 'ruta'"
+              @click="filtroColorPor = 'ruta'"
               class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
-              :class="colorPor === 'ruta' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+              :class="filtroColorPor === 'ruta' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
               Ruta
             </button>
             <button
               type="button"
-              @click="colorPor = 'dia'"
+              @click="filtroColorPor = 'dia'"
               class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
-              :class="colorPor === 'dia' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+              :class="filtroColorPor === 'dia' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
               Día
             </button>
@@ -208,49 +215,50 @@
           <!-- 6. Toggle Fronteras de Ruta -->
           <label
             class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
-            title="Mostrar u ocultar polígonos de fronteras de ruta"
+            title="Incluir o excluir polígonos de fronteras de ruta al consultar"
           >
             <input
-              v-model="verFronterasRuta"
+              v-model="filtroVerFronteras"
               type="checkbox"
-              @change="onToggleFronteras"
               class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer"
             />
             <span class="whitespace-nowrap">Fronteras Ruta</span>
           </label>
 
-          <!-- 7. Buscador Rápido de Cliente -->
+          <!-- 7. Buscador de Cliente -->
           <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
             <svg class="w-3.5 h-3.5 text-[#86868B] shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <input
-              v-model="busquedaCliente"
+              v-model="filtroBusqueda"
               type="text"
               placeholder="Buscar ID o cliente..."
-              @keyup.enter="enfocarPrimerClienteBuscado"
+              @keyup.enter="consultarDatos"
               class="bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-32 sm:w-40"
             />
             <button
-              v-if="busquedaCliente"
+              v-if="filtroBusqueda"
               type="button"
-              @click="busquedaCliente = ''"
+              @click="filtroBusqueda = ''"
               class="text-[#86868B] hover:text-[#1D1D1F] text-[10px] font-bold cursor-pointer"
-              title="Limpiar búsqueda"
+              title="Limpiar texto"
             >
               x
             </button>
           </div>
 
-          <!-- 8. Botón Consultar -->
+          <!-- 8. Botón Consultar Principal -->
           <button
             type="button"
             @click="consultarDatos"
             :disabled="cargando"
             class="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer disabled:opacity-70 shrink-0"
+            :class="hayFiltrosPendientes && !cargando ? 'ring-2 ring-amber-400/90' : ''"
+            :title="hayFiltrosPendientes ? 'Tienes filtros modificados: haz clic en Consultar para aplicar' : 'Consultar padrón y fronteras de ruta'"
           >
             <span
-              v-if="filtrosPendientes && !cargando"
+              v-if="hayFiltrosPendientes && !cargando"
               class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"
             ></span>
             <svg v-if="cargando" class="w-3.5 h-3.5 animate-spin text-white shrink-0" fill="none" viewBox="0 0 24 24">
@@ -260,7 +268,7 @@
             <svg v-else class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <span>{{ cargando ? 'Cargando...' : 'Consultar' }}</span>
+            <span>{{ cargando ? 'Consultando...' : 'Consultar' }}</span>
           </button>
         </div>
       </div>
@@ -304,7 +312,7 @@
           </div>
 
           <button
-            v-if="verFronterasRuta"
+            v-if="filtrosAplicados.verFronteras"
             type="button"
             @click="mostrarEtiquetasRuta = !mostrarEtiquetasRuta"
             class="px-2.5 py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold transition-all cursor-pointer"
@@ -324,14 +332,14 @@
           </button>
         </div>
 
-        <!-- Panel Flotante Inferior Izquierda: Resumen y Leyenda de Rutas -->
+        <!-- Panel Flotante Inferior Izquierda: Resumen y Leyenda -->
         <div class="absolute bottom-3 left-3 z-[450] max-w-[270px] sm:max-w-[300px] glass-dropdown rounded-[12px] shadow-float overflow-hidden">
           <div
             @click="leyendaAbierta = !leyendaAbierta"
             class="px-3 py-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/40 transition-colors"
           >
             <div class="flex items-center gap-2 text-[10.5px] font-mono">
-              <span class="font-bold text-[#1D1D1F]">{{ clientesFiltrados.length }} cli</span>
+              <span class="font-bold text-[#1D1D1F]">{{ clientesVisibles.length }} cli</span>
               <span class="text-[#86868B]">·</span>
               <span class="font-semibold text-[#0071E3]">{{ clientesConGpsVisibles.length }} GPS</span>
               <span class="text-[#86868B]">·</span>
@@ -349,7 +357,7 @@
           </div>
 
           <div v-if="leyendaAbierta" class="border-t border-black/[0.06] max-h-52 overflow-y-auto custom-scroll p-2 space-y-1">
-            <template v-if="colorPor === 'ruta'">
+            <template v-if="filtrosAplicados.colorPor === 'ruta'">
               <button
                 v-for="item in resumenPorRuta"
                 :key="item.ruta"
@@ -389,6 +397,9 @@
                   <span class="font-semibold text-[#1D1D1F]">{{ d.label }}</span>
                 </div>
                 <span class="font-mono font-semibold text-[#6E6E73]">{{ d.total }}</span>
+              </div>
+              <div v-if="resumenPorDia.length === 0" class="text-[10px] text-[#86868B] text-center py-2">
+                Sin clientes cargados
               </div>
             </template>
           </div>
@@ -526,27 +537,37 @@ const canalesLimpios = computed(() => {
   ))
 })
 
-// Por defecto iniciar con TDB si existe para una carga ágil y puntual
 const canalInicial = computed(() => {
   const tdb = canalesLimpios.value.find(c => c.toUpperCase() === 'TDB')
   return tdb ? [tdb] : (canalesLimpios.value.length > 0 ? [canalesLimpios.value[0]] : [])
 })
 
-const canalesSeleccionados = ref([...canalInicial.value])
-const rutasSeleccionadas = ref([]) // [] = todas las rutas del/los canal(es) activo(s)
-const diasSeleccionados = ref([]) // [] = todos los días
-const estadoCliente = ref('activos')
-const colorPor = ref('ruta') // 'ruta' | 'dia'
-const verFronterasRuta = ref(true)
-const mostrarEtiquetasRuta = ref(true)
+// ── Estado borrador de filtros (NO reactivo contra el mapa ni el servidor) ──
+const filtroCanales = ref([...canalInicial.value])
+const filtroRutas = ref([]) // [] = todas las rutas del/los canal(es)
+const filtroDias = ref([]) // [] = todos los días
+const filtroEstado = ref('activos')
+const filtroColorPor = ref('ruta') // 'ruta' | 'dia'
+const filtroVerFronteras = ref(true)
+const filtroBusqueda = ref('')
 const busquedaRutaTexto = ref('')
-const busquedaCliente = ref('')
+
+// ── Snapshot de filtros actualmente aplicados en el mapa (solo cambia al pulsar Consultar) ──
+const filtrosAplicados = ref({
+  canales: [...canalInicial.value],
+  rutas: [],
+  dias: [],
+  estado: 'activos',
+  colorPor: 'ruta',
+  verFronteras: true,
+  busqueda: ''
+})
+
 const menuAbierto = ref(null)
 const leyendaAbierta = ref(true)
-
+const mostrarEtiquetasRuta = ref(true)
 const cargando = ref(false)
 const errorMsg = ref(null)
-const filtrosPendientes = ref(false)
 
 const clientes = ref([])
 const fronterasRutas = ref([])
@@ -564,6 +585,7 @@ let fronterasLayerGroup = null
 let clientesLayerGroup = null
 let highlightLayerGroup = null
 const fronterasLayerByRuta = new Map()
+let requestSequence = 0
 
 function norm(val) {
   return String(val || '').trim().toUpperCase()
@@ -577,10 +599,26 @@ function normDia(val) {
     .toUpperCase()
 }
 
+function normListKey(arr) {
+  return [...(arr || [])].map(norm).sort().join('|')
+}
+
+const hayFiltrosPendientes = computed(() => {
+  const ap = filtrosAplicados.value
+  return (
+    normListKey(filtroCanales.value) !== normListKey(ap.canales) ||
+    normListKey(filtroRutas.value) !== normListKey(ap.rutas) ||
+    normListKey(filtroDias.value) !== normListKey(ap.dias) ||
+    filtroEstado.value !== ap.estado ||
+    filtroColorPor.value !== ap.colorPor ||
+    Boolean(filtroVerFronteras.value) !== Boolean(ap.verFronteras) ||
+    String(filtroBusqueda.value || '').trim() !== String(ap.busqueda || '').trim()
+  )
+})
+
 const rutasDisponiblesPorCanal = computed(() => {
   const cat = props.catalogo_rutas || []
-  const cSel = canalesSeleccionados.value
-  if (cSel.includes('__NINGUNO__')) return []
+  const cSel = filtroCanales.value
   if (cSel.length === 0 || (canalesLimpios.value.length > 0 && cSel.length >= canalesLimpios.value.length)) {
     return cat
   }
@@ -599,16 +637,14 @@ const rutasOpcionesFiltradas = computed(() => {
 })
 
 const etiquetaCanales = computed(() => {
-  const sel = canalesSeleccionados.value
-  if (sel.includes('__NINGUNO__')) return 'Ninguno'
+  const sel = filtroCanales.value
   if (sel.length === 0 || (canalesLimpios.value.length > 0 && sel.length >= canalesLimpios.value.length)) return 'TODOS'
   if (sel.length === 1) return sel[0]
   return `${sel.length} canales`
 })
 
 const etiquetaRutas = computed(() => {
-  const sel = rutasSeleccionadas.value
-  if (sel.includes('__NINGUNA__')) return 'Ninguna'
+  const sel = filtroRutas.value
   const total = rutasDisponiblesPorCanal.value.length
   if (sel.length === 0 || (total > 0 && sel.length >= total)) return 'TODAS'
   if (sel.length === 1) return sel[0]
@@ -616,11 +652,10 @@ const etiquetaRutas = computed(() => {
 })
 
 const etiquetaDias = computed(() => {
-  const sel = diasSeleccionados.value
+  const sel = filtroDias.value
   if (sel.length === 0 || sel.length >= DIAS_SEMANA_CONFIG.length) return 'TODOS'
-  if (sel.length === 1) {
-    const found = DIAS_SEMANA_CONFIG.find(d => d.key === sel[0])
-    return found ? found.corto : sel[0]
+  if (sel.length <= 2) {
+    return sel.map(k => DIAS_SEMANA_CONFIG.find(d => d.key === k)?.corto || k).join(', ')
   }
   return `${sel.length} días`
 })
@@ -629,121 +664,35 @@ function toggleMenu(nombre) {
   menuAbierto.value = menuAbierto.value === nombre ? null : nombre
 }
 
-function esCanalMarcado(c) {
-  const sel = canalesSeleccionados.value
-  if (sel.includes('__NINGUNO__')) return false
-  if (sel.length === 0) return true
-  return sel.map(norm).includes(norm(c))
-}
-
-function toggleCanal(c) {
-  const todos = canalesLimpios.value
-  const cNorm = norm(c)
-  let actuales = canalesSeleccionados.value.filter(x => x !== '__NINGUNO__')
-  if (actuales.length === 0 || actuales.length >= todos.length) {
-    actuales = todos.filter(x => norm(x) !== cNorm)
-  } else if (actuales.map(norm).includes(cNorm)) {
-    actuales = actuales.filter(x => norm(x) !== cNorm)
-  } else {
-    actuales = [...actuales, c]
-  }
-  if (actuales.length === 0) canalesSeleccionados.value = ['__NINGUNO__']
-  else if (actuales.length >= todos.length) canalesSeleccionados.value = []
-  else canalesSeleccionados.value = actuales
-
-  rutasSeleccionadas.value = []
-  filtrosPendientes.value = true
+function sincronizarRutasPorCanal() {
+  const validas = new Set(rutasDisponiblesPorCanal.value.map(r => norm(r.ruta)))
+  filtroRutas.value = filtroRutas.value.filter(r => validas.has(norm(r)))
 }
 
 function seleccionarTodosCanales() {
-  canalesSeleccionados.value = []
-  rutasSeleccionadas.value = []
-  filtrosPendientes.value = true
+  filtroCanales.value = [...canalesLimpios.value]
+  sincronizarRutasPorCanal()
 }
 
 function limpiarCanales() {
-  canalesSeleccionados.value = ['__NINGUNO__']
-  rutasSeleccionadas.value = ['__NINGUNA__']
-  filtrosPendientes.value = true
-}
-
-function esRutaMarcada(r) {
-  const sel = rutasSeleccionadas.value
-  if (sel.includes('__NINGUNA__')) return false
-  if (sel.length === 0) return true
-  return sel.map(norm).includes(norm(r))
-}
-
-function toggleRuta(r) {
-  const todas = rutasDisponiblesPorCanal.value.map(x => x.ruta)
-  const rNorm = norm(r)
-  let actuales = rutasSeleccionadas.value.filter(x => x !== '__NINGUNA__')
-  if (actuales.length === 0 || actuales.length >= todas.length) {
-    actuales = todas.filter(x => norm(x) !== rNorm)
-  } else if (actuales.map(norm).includes(rNorm)) {
-    actuales = actuales.filter(x => norm(x) !== rNorm)
-  } else {
-    actuales = [...actuales, r]
-  }
-  if (actuales.length === 0) rutasSeleccionadas.value = ['__NINGUNA__']
-  else if (actuales.length >= todas.length) rutasSeleccionadas.value = []
-  else rutasSeleccionadas.value = actuales
-
-  filtrosPendientes.value = true
+  filtroCanales.value = []
+  sincronizarRutasPorCanal()
 }
 
 function seleccionarTodasRutas() {
-  rutasSeleccionadas.value = []
-  filtrosPendientes.value = true
+  filtroRutas.value = rutasDisponiblesPorCanal.value.map(r => r.ruta)
 }
 
 function limpiarRutas() {
-  rutasSeleccionadas.value = ['__NINGUNA__']
-  filtrosPendientes.value = true
-}
-
-function esDiaMarcado(dKey) {
-  const sel = diasSeleccionados.value
-  if (sel.length === 0) return true
-  return sel.includes(dKey)
-}
-
-function toggleDia(dKey) {
-  const todos = DIAS_SEMANA_CONFIG.map(d => d.key)
-  let actuales = [...diasSeleccionados.value]
-  if (actuales.length === 0 || actuales.length >= todos.length) {
-    actuales = todos.filter(x => x !== dKey)
-  } else if (actuales.includes(dKey)) {
-    actuales = actuales.filter(x => x !== dKey)
-  } else {
-    actuales = [...actuales, dKey]
-  }
-  diasSeleccionados.value = actuales.length >= todos.length ? [] : actuales
-  filtrosPendientes.value = true
+  filtroRutas.value = []
 }
 
 function seleccionarTodosDias() {
-  diasSeleccionados.value = []
-  filtrosPendientes.value = true
+  filtroDias.value = DIAS_SEMANA_CONFIG.map(d => d.key)
 }
 
 function limpiarDias() {
-  diasSeleccionados.value = []
-  filtrosPendientes.value = true
-}
-
-function cambiarEstadoCliente(est) {
-  if (estadoCliente.value === est) return
-  estadoCliente.value = est
-  consultarDatos()
-}
-
-function onToggleFronteras() {
-  if (verFronterasRuta.value && fronterasRutas.value.length === 0) {
-    consultarDatos()
-  } else {
-    renderFronteras()
-  }
+  filtroDias.value = []
 }
 
 function esClienteActivo(c) {
@@ -751,27 +700,39 @@ function esClienteActivo(c) {
   return est === '' || est === 'activo'
 }
 
-const clientesFiltrados = computed(() => {
-  const q = busquedaCliente.value.trim().toLowerCase()
-  if (!q) return clientes.value
-  return clientes.value.filter(c =>
-    String(c.cliente_id || '').toLowerCase().includes(q) ||
-    String(c.nombre || '').toLowerCase().includes(q) ||
-    String(c.direccion || '').toLowerCase().includes(q) ||
-    String(c.tipo_negocio || '').toLowerCase().includes(q) ||
-    String(c.ruta || '').toLowerCase().includes(q)
-  )
+const clientesVisibles = computed(() => {
+  const ap = filtrosAplicados.value
+  let lista = clientes.value
+
+  // Respaldo de filtro por días normalizado (sin tildes ni mayúsculas/minúsculas)
+  if (ap.dias.length > 0 && ap.dias.length < DIAS_SEMANA_CONFIG.length) {
+    const diasSet = new Set(ap.dias.map(normDia))
+    lista = lista.filter(c => diasSet.has(normDia(c.dia_norm)))
+  }
+
+  const q = String(ap.busqueda || '').trim().toLowerCase()
+  if (q) {
+    lista = lista.filter(c =>
+      String(c.cliente_id || '').toLowerCase().includes(q) ||
+      String(c.nombre || '').toLowerCase().includes(q) ||
+      String(c.direccion || '').toLowerCase().includes(q) ||
+      String(c.tipo_negocio || '').toLowerCase().includes(q) ||
+      String(c.ruta || '').toLowerCase().includes(q)
+    )
+  }
+
+  return lista
 })
 
 const clientesConGpsVisibles = computed(() => {
-  return clientesFiltrados.value.filter(c => c.tiene_gps && Number.isFinite(Number(c.latitud)) && Number.isFinite(Number(c.longitud)))
+  return clientesVisibles.value.filter(c => c.tiene_gps && Number.isFinite(Number(c.latitud)) && Number.isFinite(Number(c.longitud)))
 })
 
 const resumenPorRuta = computed(() => {
   const mapCounts = new Map()
   const fronterasSet = new Set(fronterasRutas.value.map(f => norm(f.ruta)))
 
-  clientesFiltrados.value.forEach(c => {
+  clientesVisibles.value.forEach(c => {
     const r = formatRuta(c.ruta)
     mapCounts.set(r, (mapCounts.get(r) || 0) + 1)
   })
@@ -791,7 +752,7 @@ const resumenPorRuta = computed(() => {
 
 const resumenPorDia = computed(() => {
   const counts = new Map()
-  clientesFiltrados.value.forEach(c => {
+  clientesVisibles.value.forEach(c => {
     const k = normDia(c.dia_norm)
     counts.set(k, (counts.get(k) || 0) + 1)
   })
@@ -846,7 +807,7 @@ function renderFronteras() {
   fronterasLayerGroup.clearLayers()
   fronterasLayerByRuta.clear()
 
-  if (!verFronterasRuta.value) return
+  if (!filtrosAplicados.value.verFronteras) return
 
   fronterasRutas.value.forEach(fr => {
     if (!fr.geojson) return
@@ -883,9 +844,11 @@ function renderClientes() {
   if (!map || !clientesLayerGroup) return
   clientesLayerGroup.clearLayers()
 
+  const modoColor = filtrosAplicados.value.colorPor
+
   clientesConGpsVisibles.value.forEach(c => {
     const activo = esClienteActivo(c)
-    const fillColor = colorPor.value === 'dia'
+    const fillColor = modoColor === 'dia'
       ? getDiaColor(c.dia_norm)
       : getRutaColor(c.ruta)
 
@@ -919,7 +882,9 @@ function seleccionarCliente(c) {
   highlightLayerGroup.clearLayers()
 
   if (c && c.tiene_gps) {
-    const color = colorPor.value === 'dia' ? getDiaColor(c.dia_norm) : getRutaColor(c.ruta)
+    const color = filtrosAplicados.value.colorPor === 'dia'
+      ? getDiaColor(c.dia_norm)
+      : getRutaColor(c.ruta)
     L.circleMarker([Number(c.latitud), Number(c.longitud)], {
       radius: 10,
       color: '#0071E3',
@@ -944,7 +909,7 @@ function ajustarEncuadre() {
   if (!map) return
   const bounds = L.latLngBounds([])
 
-  if (verFronterasRuta.value) {
+  if (filtrosAplicados.value.verFronteras) {
     fronterasLayerByRuta.forEach(layer => {
       try {
         const b = layer.getBounds()
@@ -983,71 +948,78 @@ function enfocarRuta(ruta) {
   }
 }
 
-function enfocarPrimerClienteBuscado() {
-  if (!map || clientesConGpsVisibles.value.length === 0) return
-  if (clientesConGpsVisibles.value.length === 1) {
-    const c = clientesConGpsVisibles.value[0]
-    map.setView([Number(c.latitud), Number(c.longitud)], 17)
-    seleccionarCliente(c)
-  } else {
-    ajustarEncuadre()
-  }
-}
-
 async function consultarDatos() {
+  const reqId = ++requestSequence
   menuAbierto.value = null
   cargando.value = true
   errorMsg.value = null
-  filtrosPendientes.value = false
   cerrarDetalleCliente()
 
-  if (canalesSeleccionados.value.includes('__NINGUNO__') || rutasSeleccionadas.value.includes('__NINGUNA__')) {
-    clientes.value = []
-    fronterasRutas.value = []
-    renderFronteras()
-    renderClientes()
-    cargando.value = false
-    return
+  // Fijar el snapshot de filtros aplicados únicamente al pulsar Consultar
+  const snapshot = {
+    canales: [...filtroCanales.value],
+    rutas: [...filtroRutas.value],
+    dias: [...filtroDias.value],
+    estado: filtroEstado.value,
+    colorPor: filtroColorPor.value,
+    verFronteras: Boolean(filtroVerFronteras.value),
+    busqueda: String(filtroBusqueda.value || '').trim()
   }
+  filtrosAplicados.value = snapshot
+
+  const canalesEnviar = (snapshot.canales.length > 0 && snapshot.canales.length < canalesLimpios.value.length)
+    ? snapshot.canales
+    : []
+
+  const totalRutasCanal = rutasDisponiblesPorCanal.value.length
+  const rutasEnviar = (snapshot.rutas.length > 0 && (totalRutasCanal === 0 || snapshot.rutas.length < totalRutasCanal))
+    ? snapshot.rutas
+    : []
+
+  const diasEnviar = (snapshot.dias.length > 0 && snapshot.dias.length < DIAS_SEMANA_CONFIG.length)
+    ? snapshot.dias
+    : []
 
   try {
-    const payload = {
-      canales: canalesSeleccionados.value.filter(c => c !== '__NINGUNO__'),
-      rutas: rutasSeleccionadas.value.filter(r => r !== '__NINGUNA__'),
-      dias: diasSeleccionados.value,
-      ver_frontera_rutas: Boolean(verFronterasRuta.value),
+    const res = await axios.post('/supervisor/nexo/mapa-padron/data', {
+      canales: canalesEnviar,
+      rutas: rutasEnviar,
+      dias: diasEnviar,
+      ver_frontera_rutas: snapshot.verFronteras,
       ver_frontera_dias: false,
-      solo_activos: estadoCliente.value === 'activos',
-      estado_cliente: estadoCliente.value,
+      solo_activos: snapshot.estado === 'activos',
+      estado_cliente: snapshot.estado,
       modo_vista: 'original'
-    }
+    })
 
-    const res = await axios.post('/supervisor/nexo/mapa-padron/data', payload)
+    if (reqId !== requestSequence) return
+
     clientes.value = res.data?.clientes || []
-    fronterasRutas.value = res.data?.fronteras_rutas || []
+    fronterasRutas.value = snapshot.verFronteras ? (res.data?.fronteras_rutas || []) : []
 
     renderFronteras()
     renderClientes()
-    ajustarEncuadre()
+
+    if (snapshot.busqueda && clientesConGpsVisibles.value.length === 1) {
+      const unico = clientesConGpsVisibles.value[0]
+      map.setView([Number(unico.latitud), Number(unico.longitud)], 17)
+      seleccionarCliente(unico)
+    } else {
+      ajustarEncuadre()
+    }
   } catch (err) {
+    if (reqId !== requestSequence) return
     console.error('[NexoMapaPadron] Error al consultar datos:', err)
     errorMsg.value = err?.response?.data?.message || err?.message || 'Error al cargar el padrón y fronteras.'
   } finally {
-    cargando.value = false
+    if (reqId === requestSequence) {
+      cargando.value = false
+    }
   }
 }
 
-watch(colorPor, () => {
-  renderClientes()
-  if (clienteSeleccionado.value) seleccionarCliente(clienteSeleccionado.value)
-})
-
 watch(mostrarEtiquetasRuta, () => {
   renderFronteras()
-})
-
-watch(busquedaCliente, () => {
-  renderClientes()
 })
 
 onMounted(async () => {

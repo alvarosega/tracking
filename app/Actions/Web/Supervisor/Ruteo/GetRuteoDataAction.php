@@ -180,25 +180,46 @@ class GetRuteoDataAction
 
         $diasMerge = [];
         if (!empty($dias)) {
-            $diasLower = array_map(fn($d) => strtolower(trim((string) $d)), $dias);
-            $diasUpper = array_map(fn($d) => strtoupper(trim((string) $d)), $dias);
-            $diasConTildes = [];
-            foreach (array_merge($diasLower, $diasUpper) as $d) {
-                $diasConTildes[] = $d;
-                if (str_contains(strtolower($d), 'miercoles')) {
-                    $diasConTildes[] = 'Miércoles';
-                    $diasConTildes[] = 'miércoles';
-                    $diasConTildes[] = 'MIÉRCOLES';
+            $diasSql = [];
+            foreach ($dias as $d) {
+                $raw = trim((string) $d);
+                if ($raw === '') {
+                    continue;
                 }
-                if (str_contains(strtolower($d), 'sabado')) {
-                    $diasConTildes[] = 'Sábado';
-                    $diasConTildes[] = 'sábado';
-                    $diasConTildes[] = 'SÁBADO';
+                $sinTilde = str_replace(
+                    ['á', 'é', 'í', 'ó', 'ú', 'Á', 'É', 'Í', 'Ó', 'Ú'],
+                    ['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U'],
+                    $raw
+                );
+                $upper = strtoupper($sinTilde);
+                $lower = strtolower($sinTilde);
+                $title = ucfirst($lower);
+
+                $diasMerge[] = $raw;
+                $diasMerge[] = $lower;
+                $diasMerge[] = $upper;
+                $diasMerge[] = $title;
+                $diasSql[] = $upper;
+
+                if (str_contains($lower, 'miercoles')) {
+                    $diasMerge[] = 'Miércoles';
+                    $diasMerge[] = 'miércoles';
+                    $diasMerge[] = 'MIÉRCOLES';
+                    $diasSql[] = 'MIÉRCOLES';
+                }
+                if (str_contains($lower, 'sabado')) {
+                    $diasMerge[] = 'Sábado';
+                    $diasMerge[] = 'sábado';
+                    $diasMerge[] = 'SÁBADO';
+                    $diasSql[] = 'SÁBADO';
                 }
             }
-            $diasMerge = array_values(array_unique($diasConTildes));
-            if ($modoVista === 'original') {
-                $queryClientes->whereIn('dia_norm', $diasMerge);
+            $diasMerge = array_values(array_unique($diasMerge));
+            $diasSql = array_values(array_unique($diasSql));
+
+            if ($modoVista === 'original' && !empty($diasSql)) {
+                $placeholders = implode(', ', array_fill(0, count($diasSql), '?'));
+                $queryClientes->whereRaw("UPPER(TRIM(dia_norm)) IN ({$placeholders})", $diasSql);
             }
         }
 
