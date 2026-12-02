@@ -401,10 +401,10 @@
                     Cartera Oficial
                   </th>
                   <th
-                    @click="toggleSortKpi('total_sugerido')"
+                    @click="toggleSortKpi('total_sugerido_al_corte')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
-                    :class="sortKpiCol === 'total_sugerido' ? 'bg-black/[0.05]' : ''"
-                    title="Compra sugerida consolidada de la ruta calculada por hábitos de clientes"
+                    :class="sortKpiCol === 'total_sugerido_al_corte' ? 'bg-black/[0.05]' : ''"
+                    title="Compra sugerida acumulada al día de corte según jornadas transcurridas por día de visita (mensual como referencia debajo)"
                   >
                     Compra Sugerida
                   </th>
@@ -538,8 +538,15 @@
                   </td>
                   <template v-if="modoActivo === 'cob_core'">
                     <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">{{ r.cartera ?? 0 }} Cli</td>
-                    <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
-                      Bs {{ formatNum(r.total_sugerido, 2) }}
+                    <td
+                      class="py-2 px-3 text-right font-mono whitespace-nowrap"
+                      :title="(r.total_sugerido || 0) > 0 ? `Compra sugerida al corte: Bs ${formatNum(r.total_sugerido_al_corte, 2)} | Mensual: Bs ${formatNum(r.total_sugerido, 2)}` : ''"
+                    >
+                      <template v-if="(r.total_sugerido || 0) > 0">
+                        <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido_al_corte, 2) }}</div>
+                        <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(r.total_sugerido, 2) }}</div>
+                      </template>
+                      <span v-else class="text-[#86868B]">-</span>
                     </td>
                     <td
                       class="py-2 px-3 text-right font-mono whitespace-nowrap"
@@ -1128,8 +1135,14 @@
                                 <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">
                                   {{ g.total_clientes }} Cli
                                 </td>
-                                <td class="py-2 px-3 text-right font-semibold text-[#1D1D1F] whitespace-nowrap">
-                                  Bs {{ formatNum(g.total_sugerido, 2) }}
+                                <td
+                                  class="py-2 px-3 text-right whitespace-nowrap"
+                                  :title="`Compra sugerida por jornada: Bs ${formatNum(g.sugerido_por_jornada, 2)} (${g.jornadas_corte}/${g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(g.total_sugerido, 2)}`"
+                                >
+                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
+                                  <div class="text-[8.5px] text-[#86868B] font-normal">
+                                    <span v-if="g.jornadas_mes > 0">{{ g.jornadas_corte }}/{{ g.jornadas_mes }} · </span>Mes Bs {{ formatNum(g.total_sugerido, 2) }}
+                                  </div>
                                 </td>
                                 <td
                                   class="py-2 px-3 text-right whitespace-nowrap"
@@ -1362,10 +1375,14 @@
                                                   </svg>
                                                 </button>
                                               </td>
-                                              <td class="py-1.5 px-3 text-right font-semibold text-[#1D1D1F] whitespace-nowrap">
-                                                <span v-if="(cli.total_sugerido || 0) > 0">
-                                                  Bs {{ formatNum(cli.total_sugerido, 2) }}
-                                                </span>
+                                              <td
+                                                class="py-1.5 px-3 text-right whitespace-nowrap"
+                                                :title="(cli.total_sugerido || 0) > 0 ? `Compra sugerida al corte: Bs ${formatNum(sugeridoAlCorteCliente(cli), 2)} (${cli.jornadas_corte_dia ?? g.jornadas_corte}/${cli.jornadas_mes_dia ?? g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(cli.total_sugerido, 2)}` : ''"
+                                              >
+                                                <template v-if="(cli.total_sugerido || 0) > 0">
+                                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(sugeridoAlCorteCliente(cli), 2) }}</div>
+                                                  <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(cli.total_sugerido, 2) }}</div>
+                                                </template>
                                                 <span v-else class="text-[9px] text-[#86868B] font-sans font-medium italic">
                                                   Pendiente
                                                 </span>
@@ -1754,8 +1771,9 @@
                                             <td colspan="5" class="py-1.5 px-3 text-left text-[10px] text-[#6E6E73] font-sans">
                                               TOTAL {{ g.dia.toUpperCase() }} ({{ clientesDelDiaFiltrados(g).length }} clientes)
                                             </td>
-                                            <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
-                                              Bs {{ formatNum(g.total_sugerido, 2) }}
+                                            <td class="py-1.5 px-3 text-right whitespace-nowrap">
+                                              <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
+                                              <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(g.total_sugerido, 2) }}</div>
                                             </td>
                                             <td class="py-1.5 px-3 text-right whitespace-nowrap">
                                               <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_objetivo_al_corte, 2) }}</div>
@@ -1787,8 +1805,9 @@
                               <td class="py-2 px-3 text-right text-[#48484A] whitespace-nowrap">
                                 {{ carteraClientes.length }} Cli
                               </td>
-                              <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
-                                Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}
+                              <td class="py-2 px-3 text-right whitespace-nowrap">
+                                <div class="text-[#1D1D1F]">Bs {{ formatNum(totalSugeridoAlCorteRuta, 2) }}</div>
+                                <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}</div>
                               </td>
                               <td class="py-2 px-3 text-right whitespace-nowrap">
                                 <div class="text-[#1D1D1F]">Bs {{ formatNum(totalObjetivoAlCorteRuta, 2) }}</div>
@@ -3282,7 +3301,10 @@
                 </td>
                 <template v-if="modoActivo === 'cob_core'">
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] whitespace-nowrap">{{ totalesKpi?.cartera ?? 0 }} Cli</td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
+                    <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.total_sugerido_al_corte, 2) }}</div>
+                    <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
+                  </td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
                     <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.objetivo_al_corte, 2) }}</div>
                     <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</div>
@@ -4427,6 +4449,13 @@ const totalSugeridoCartera = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.total_sugerido || 0), 0)
 })
 
+const totalSugeridoAlCorteRuta = computed(() => {
+  if (totales3mRuta.value?.total_sugerido_al_corte !== undefined && totales3mRuta.value?.total_sugerido_al_corte !== null) {
+    return Number(totales3mRuta.value.total_sugerido_al_corte) || 0
+  }
+  return carteraClientes.value.reduce((acc, c) => acc + sugeridoAlCorteCliente(c), 0)
+})
+
 const nombreMesActualCorto = computed(() => {
   const fc = store.filtrosAplicados?.fechaCorte || store.fechaCorte
   if (!fc) return 'Mes Actual'
@@ -4856,7 +4885,7 @@ const clientesRutaFiltrados = computed(() => {
       return dir * (Number(a.peso_3m || 0) - Number(b.peso_3m || 0))
     }
     if (col === 'total_sugerido') {
-      return dir * (Number(a.total_sugerido || 0) - Number(b.total_sugerido || 0))
+      return dir * (sugeridoAlCorteCliente(a) - sugeridoAlCorteCliente(b))
     }
     if (col === 'cuota_objetivo') {
       return dir * (Number(a.cuota_objetivo || 0) - Number(b.cuota_objetivo || 0))
@@ -4877,6 +4906,19 @@ const clientesRutaFiltrados = computed(() => {
 
   return copia
 })
+
+function sugeridoAlCorteCliente(cli) {
+  if (cli?.total_sugerido_al_corte !== undefined && cli?.total_sugerido_al_corte !== null) {
+    return Number(cli.total_sugerido_al_corte) || 0
+  }
+  const sugMes = Number(cli?.total_sugerido) || 0
+  if (sugMes <= 0) return 0
+  const dia = obtenerPrimerDiaVisita(cli?.dia_visita || cli?.dia)
+  const casillas = casillasVisitasMesCobCore(dia)
+  if (casillas.length === 0) return sugMes
+  const pasadas = casillas.filter(c => c.yaPaso).length
+  return Math.round(((sugMes / casillas.length) * pasadas) * 100) / 100
+}
 
 function objetivoAlCorteCliente(cli) {
   if (cli?.cuota_objetivo_al_corte !== undefined && cli?.cuota_objetivo_al_corte !== null) {
@@ -4913,6 +4955,8 @@ const gruposDiaCobCore = computed(() => {
         clientes: [],
         total_clientes: 0,
         total_sugerido: 0,
+        total_sugerido_al_corte: 0,
+        sugerido_por_jornada: 0,
         total_objetivo: 0,
         total_objetivo_al_corte: 0,
         jornadas_mes: jornadasMes,
@@ -4926,6 +4970,7 @@ const gruposDiaCobCore = computed(() => {
     g.clientes.push(cli)
     g.total_clientes++
     g.total_sugerido += Number(cli.total_sugerido || 0)
+    g.total_sugerido_al_corte += sugeridoAlCorteCliente(cli)
     g.total_objetivo += Number(cli.cuota_objetivo || 0)
     g.total_objetivo_al_corte += objetivoAlCorteCliente(cli)
     g.total_mtd += Number(cli.monto_bs || 0)
@@ -4933,10 +4978,14 @@ const gruposDiaCobCore = computed(() => {
 
   return Array.from(mapDias.values())
     .map(g => {
+      const sugCorte = Math.round(g.total_sugerido_al_corte * 100) / 100
+      const sugPorJornada = g.jornadas_mes > 0 ? Math.round((g.total_sugerido / g.jornadas_mes) * 100) / 100 : 0
       const objCorte = Math.round(g.total_objetivo_al_corte * 100) / 100
       const objPorJornada = g.jornadas_mes > 0 ? Math.round((g.total_objetivo / g.jornadas_mes) * 100) / 100 : 0
       return {
         ...g,
+        total_sugerido_al_corte: sugCorte,
+        sugerido_por_jornada: sugPorJornada,
         total_objetivo_al_corte: objCorte,
         objetivo_por_jornada: objPorJornada,
         pct_avance: objCorte > 0 ? Number(((g.total_mtd / objCorte) * 100).toFixed(2)) : 0,
@@ -5098,7 +5147,7 @@ function clientesDelDiaFiltrados(grupo) {
       return dir * String(a.cliente || '').localeCompare(String(b.cliente || ''))
     }
     if (col === 'total_sugerido') {
-      return dir * (Number(a.total_sugerido || 0) - Number(b.total_sugerido || 0))
+      return dir * (sugeridoAlCorteCliente(a) - sugeridoAlCorteCliente(b))
     }
     if (col === 'cuota_objetivo') {
       return dir * (objetivoAlCorteCliente(a) - objetivoAlCorteCliente(b))
@@ -5589,7 +5638,7 @@ function cambiarModo(modo) {
     if (modo === 'pizarra_unilever') {
       sortKpiCol.value = 'score_promedio'
     } else if (modo === 'cob_core') {
-      sortKpiCol.value = 'total_sugerido'
+      sortKpiCol.value = 'total_sugerido_al_corte'
     } else {
       sortKpiCol.value = 'pct'
     }
@@ -5853,7 +5902,7 @@ onMounted(async () => {
   store.inicializarDesdeStorage(props)
   if (modoActivo.value === 'cob_core') {
     aplicarCanalTdbParaCobCore()
-    sortKpiCol.value = 'total_sugerido'
+    sortKpiCol.value = 'total_sugerido_al_corte'
     sortKpiDir.value = 'desc'
   } else if (modoActivo.value === 'pizarra_unilever') {
     sortKpiCol.value = 'score_promedio'

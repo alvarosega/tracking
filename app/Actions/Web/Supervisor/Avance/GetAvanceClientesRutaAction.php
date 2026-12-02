@@ -990,6 +990,12 @@ class GetAvanceClientesRutaAction
                 ? round(($cuotaObjetivo / $jornadasMesDia) * $jornadasCorteDia, 2)
                 : 0.0;
             $totalSugeridoCli = ($kpiClave === 'cob_general') ? 0.0 : round($sugeridoClienteMap[$cid] ?? 0.0, 2);
+            $totalSugeridoJornadaCli = ($jornadasMesDia > 0 && $totalSugeridoCli > 0)
+                ? round($totalSugeridoCli / $jornadasMesDia, 2)
+                : 0.0;
+            $totalSugeridoAlCorteCli = ($jornadasMesDia > 0 && $totalSugeridoCli > 0)
+                ? round(($totalSugeridoCli / $jornadasMesDia) * $jornadasCorteDia, 2)
+                : 0.0;
 
             $rutasFactCli = array_keys($item['rutas_factura'] ?? []);
             sort($rutasFactCli);
@@ -1025,6 +1031,8 @@ class GetAvanceClientesRutaAction
                 'total_monto_3m' => $totalCli3m,
                 'peso_3m' => $pesoCli3m,
                 'total_sugerido' => $totalSugeridoCli,
+                'total_sugerido_al_corte' => $totalSugeridoAlCorteCli,
+                'total_sugerido_jornada' => $totalSugeridoJornadaCli,
                 'habito_total' => $totalSugeridoCli,
                 'cuota_objetivo' => $cuotaObjetivo,
                 'cuota_objetivo_al_corte' => $cuotaObjetivoAlCorte,
@@ -1045,6 +1053,7 @@ class GetAvanceClientesRutaAction
 
         $totalVentaRuta = array_sum(array_column($clientesLista, 'monto_bs'));
         $totalSugeridoRuta = round(array_sum($sugeridoClienteMap ?? []), 2);
+        $totalSugeridoAlCorteRuta = round(array_sum(array_column($clientesLista, 'total_sugerido_al_corte')), 2);
         $totalObjetivoAlCorteRuta = round(array_sum(array_column($clientesLista, 'cuota_objetivo_al_corte')), 2);
 
         // Cargar orden cronológico de visita desde pan_ruteo_cronologico para esta ruta
@@ -1358,12 +1367,14 @@ class GetAvanceClientesRutaAction
                 'mes_3' => round($totalesMesesRuta[$mesesCerrados[2]['ym'] ?? ''] ?? 0.0, 2),
                 'total_3m' => round($totalRutaAcum3m, 2),
                 'total_sugerido' => $totalSugeridoRuta,
+                'total_sugerido_al_corte' => $totalSugeridoAlCorteRuta,
                 'objetivo_mes' => round($objetivoMensualRuta, 2),
                 'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
             ],
             'totales' => [
                 'total_sugerido' => $totalSugeridoRuta,
+                'total_sugerido_al_corte' => $totalSugeridoAlCorteRuta,
                 'objetivo_mes' => round($objetivoMensualRuta, 2),
                 'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
@@ -1384,6 +1395,7 @@ class GetAvanceClientesRutaAction
                 'venta_total_bs' => round($totalVentaRuta, 2),
                 'venta_historica_3m_bs' => round($totalRutaAcum3m, 2),
                 'total_sugerido_ruta' => $totalSugeridoRuta,
+                'total_sugerido_al_corte_ruta' => $totalSugeridoAlCorteRuta,
                 'objetivo_mensual_ruta' => round($objetivoMensualRuta, 2),
                 'objetivo_al_corte_ruta' => $totalObjetivoAlCorteRuta,
                 'dias_con_venta' => count($diasOrdenados),

@@ -686,6 +686,7 @@ class GetAvanceCumplimientoDataAction
         // Histórico de N meses cerrados por ruta y cálculo de Sugerido por Ruta
         $histRutasMap = [];
         $sugeridoRutasMap = [];
+        $sugeridoCorteRutasMap = [];
         $ventaMtdRutasMap = [];
         $objetivoCorteRutasMap = [];
         if ($clave === 'cob_core') {
@@ -705,6 +706,7 @@ class GetAvanceCumplimientoDataAction
                 $resumenRuta = $detRuta['resumen'] ?? [];
 
                 $sugeridoRutasMap[$r] = (float) ($totales3m['total_sugerido'] ?? ($resumenRuta['total_sugerido_ruta'] ?? 0.0));
+                $sugeridoCorteRutasMap[$r] = (float) ($totales3m['total_sugerido_al_corte'] ?? ($resumenRuta['total_sugerido_al_corte_ruta'] ?? 0.0));
                 $ventaMtdRutasMap[$r] = (float) ($resumenRuta['venta_total_bs'] ?? 0.0);
                 $objetivoCorteRutasMap[$r] = (float) ($totales3m['objetivo_al_corte'] ?? ($resumenRuta['objetivo_al_corte_ruta'] ?? 0.0));
 
@@ -773,6 +775,7 @@ class GetAvanceCumplimientoDataAction
             $objetivoMesRuta = 0.0;
             $objetivoAlCorteRuta = 0.0;
             $sugeridoRuta = 0.0;
+            $sugeridoAlCorteRuta = 0.0;
             $pctAvanceCobCore = 0.0;
             if ($clave === 'cob_core') {
                 foreach ($mesesCerrados as $mObj) {
@@ -787,6 +790,7 @@ class GetAvanceCumplimientoDataAction
                 $objetivoMesRuta = $this->obtenerMetaMesRuta($ruta, $carbonCorte->format('Y-m'));
                 $objetivoAlCorteRuta = round((float) ($objetivoCorteRutasMap[$ruta] ?? 0.0), 2);
                 $sugeridoRuta = round($sugeridoRutasMap[$ruta] ?? 0.0, 2);
+                $sugeridoAlCorteRuta = round((float) ($sugeridoCorteRutasMap[$ruta] ?? 0.0), 2);
                 $meta = $objetivoMesRuta;
                 $ventaMtdRuta = (float) ($ventaMtdRutasMap[$ruta] ?? 0.0);
                 $brecha = round(max(0.0, $objetivoAlCorteRuta - $ventaMtdRuta), 2);
@@ -889,6 +893,7 @@ class GetAvanceCumplimientoDataAction
                 'total_3m_bs' => $total3mBs,
                 'total_hist_bs' => $total3mBs,
                 'total_sugerido' => $sugeridoRuta,
+                'total_sugerido_al_corte' => $sugeridoAlCorteRuta,
                 'objetivo_mes' => $objetivoMesRuta,
                 'objetivo_al_corte' => $objetivoAlCorteRuta,
                 'venta_mtd' => $clave === 'cob_core' ? ($ventaMtdRutasMap[$ruta] ?? 0.0) : round($acumVol[$ruta]['vol_general'] ?? 0.0, 2),
@@ -923,6 +928,7 @@ class GetAvanceCumplimientoDataAction
         $tot3m = !empty($totMesesBs) ? array_sum($totMesesBs) : array_sum(array_column($filas, 'total_3m_bs'));
         $totCartera = array_sum(array_column($filas, 'cartera'));
         $totSugerido = array_sum(array_column($filas, 'total_sugerido'));
+        $totSugeridoAlCorte = array_sum(array_column($filas, 'total_sugerido_al_corte'));
         $totObjetivoMes = array_sum(array_column($filas, 'objetivo_mes'));
         $totObjetivoAlCorte = array_sum(array_column($filas, 'objetivo_al_corte'));
         $totVentaMtd = array_sum(array_column($filas, 'venta_mtd'));
@@ -956,6 +962,7 @@ class GetAvanceCumplimientoDataAction
             'total_3m_bs' => round($tot3m, 2),
             'total_hist_bs' => round($tot3m, 2),
             'total_sugerido' => round($totSugerido, 2),
+            'total_sugerido_al_corte' => round($totSugeridoAlCorte, 2),
             'objetivo_mes' => round($totObjetivoMes, 2),
             'objetivo_al_corte' => round($totObjetivoAlCorte, 2),
             'venta_mtd' => round($totVentaMtd, 2),
