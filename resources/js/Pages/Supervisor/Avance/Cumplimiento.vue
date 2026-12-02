@@ -409,10 +409,10 @@
                     Compra Sugerida
                   </th>
                   <th
-                    @click="toggleSortKpi('objetivo_mes')"
+                    @click="toggleSortKpi('objetivo_al_corte')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
-                    :class="sortKpiCol === 'objetivo_mes' ? 'bg-black/[0.05]' : ''"
-                    title="Cuota de objetivo mensual asignada a la ruta"
+                    :class="sortKpiCol === 'objetivo_al_corte' ? 'bg-black/[0.05]' : ''"
+                    title="Objetivo acumulado al día de corte según jornadas transcurridas por día de visita (objetivo mensual como referencia debajo)"
                   >
                     Objetivo
                   </th>
@@ -428,7 +428,7 @@
                     @click="toggleSortKpi('pct_avance_cob_core')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct_avance_cob_core' ? 'bg-black/[0.05]' : ''"
-                    title="Porcentaje de avance sobre Compra Sugerida (Venta MTD / Compra Sugerida)"
+                    title="Porcentaje de avance contra el Objetivo al corte (Venta MTD / Objetivo al corte)"
                   >
                     % Avance
                   </th>
@@ -541,17 +541,24 @@
                     <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
                       Bs {{ formatNum(r.total_sugerido, 2) }}
                     </td>
-                    <td class="py-2 px-3 text-right font-mono font-medium text-[#48484A] whitespace-nowrap">
-                      {{ (r.objetivo_mes || 0) > 0 ? `Bs ${formatNum(r.objetivo_mes, 2)}` : '-' }}
+                    <td
+                      class="py-2 px-3 text-right font-mono whitespace-nowrap"
+                      :title="(r.objetivo_mes || 0) > 0 ? `Objetivo al corte: Bs ${formatNum(r.objetivo_al_corte, 2)} | Objetivo mensual: Bs ${formatNum(r.objetivo_mes, 2)}` : ''"
+                    >
+                      <template v-if="(r.objetivo_mes || 0) > 0">
+                        <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(r.objetivo_al_corte, 2) }}</div>
+                        <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(r.objetivo_mes, 2) }}</div>
+                      </template>
+                      <span v-else class="text-[#86868B]">-</span>
                     </td>
                     <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
                       Bs {{ formatNum(r.venta_mtd ?? r.logrado, 2) }}
                     </td>
                     <td
                       class="py-2 px-3 text-right font-mono font-bold text-[12px] whitespace-nowrap"
-                      :class="colorPct(r.pct_avance_cob_core)"
+                      :class="(r.objetivo_al_corte || 0) > 0 ? colorPct(r.pct_avance_cob_core) : 'text-[#86868B] font-normal'"
                     >
-                      {{ formatNum(r.pct_avance_cob_core, 2) }}%
+                      {{ (r.objetivo_al_corte || 0) > 0 ? `${formatNum(r.pct_avance_cob_core, 2)}%` : '-' }}
                     </td>
                   </template>
                   <template v-else>
@@ -1124,14 +1131,23 @@
                                 <td class="py-2 px-3 text-right font-semibold text-[#1D1D1F] whitespace-nowrap">
                                   Bs {{ formatNum(g.total_sugerido, 2) }}
                                 </td>
-                                <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">
-                                  Bs {{ formatNum(g.total_objetivo, 2) }}
+                                <td
+                                  class="py-2 px-3 text-right whitespace-nowrap"
+                                  :title="`Objetivo por jornada: Bs ${formatNum(g.objetivo_por_jornada, 2)} (${g.jornadas_corte}/${g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(g.total_objetivo, 2)}`"
+                                >
+                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_objetivo_al_corte, 2) }}</div>
+                                  <div class="text-[8.5px] text-[#86868B] font-normal">
+                                    <span v-if="g.jornadas_mes > 0">{{ g.jornadas_corte }}/{{ g.jornadas_mes }} · </span>Mes Bs {{ formatNum(g.total_objetivo, 2) }}
+                                  </div>
                                 </td>
                                 <td class="py-2 px-3 text-right font-semibold whitespace-nowrap" :class="g.total_mtd > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
                                   {{ g.total_mtd > 0 ? `Bs ${formatNum(g.total_mtd, 2)}` : '-' }}
                                 </td>
-                                <td class="py-2 px-3 text-right font-bold text-[11px] whitespace-nowrap" :class="colorPct(g.pct_avance)">
-                                  {{ formatNum(g.pct_avance, 2) }}%
+                                <td
+                                  class="py-2 px-3 text-right font-bold text-[11px] whitespace-nowrap"
+                                  :class="g.total_objetivo_al_corte > 0 ? colorPct(g.pct_avance) : 'text-[#86868B] font-normal'"
+                                >
+                                  {{ g.total_objetivo_al_corte > 0 ? `${formatNum(g.pct_avance, 2)}%` : '-' }}
                                 </td>
                               </tr>
 
@@ -1236,7 +1252,7 @@
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'cuota_objetivo' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('cuota_objetivo')"
-                                              title="Ordenar por Objetivo del Cliente (Bs)"
+                                              title="Ordenar por Objetivo al corte del Cliente (Bs)"
                                             >
                                               <div class="flex items-center justify-end gap-1">
                                                 <span>Objetivo</span>
@@ -1258,7 +1274,7 @@
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'pct_avance_sugerido' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('pct_avance_sugerido')"
-                                              title="Ordenar por % Avance del Cliente"
+                                              title="Ordenar por % Avance contra Objetivo al corte"
                                             >
                                               <div class="flex items-center justify-end gap-1">
                                                 <span>% Avance</span>
@@ -1354,17 +1370,24 @@
                                                   Pendiente
                                                 </span>
                                               </td>
-                                              <td class="py-1.5 px-3 text-right text-[#48484A] whitespace-nowrap">
-                                                {{ (cli.cuota_objetivo || 0) > 0 ? `Bs ${formatNum(cli.cuota_objetivo, 2)}` : '-' }}
+                                              <td
+                                                class="py-1.5 px-3 text-right whitespace-nowrap"
+                                                :title="(cli.cuota_objetivo || 0) > 0 ? `Objetivo al corte: Bs ${formatNum(objetivoAlCorteCliente(cli), 2)} (${cli.jornadas_corte_dia ?? g.jornadas_corte}/${cli.jornadas_mes_dia ?? g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(cli.cuota_objetivo, 2)}` : ''"
+                                              >
+                                                <template v-if="(cli.cuota_objetivo || 0) > 0">
+                                                  <div class="font-medium text-[#1D1D1F]">Bs {{ formatNum(objetivoAlCorteCliente(cli), 2) }}</div>
+                                                  <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(cli.cuota_objetivo, 2) }}</div>
+                                                </template>
+                                                <span v-else class="text-[#86868B]">-</span>
                                               </td>
                                               <td class="py-1.5 px-3 text-right whitespace-nowrap" :class="(cli.monto_bs || 0) > 0 ? 'font-bold text-[#1D1D1F]' : 'text-[#86868B]'">
                                                 {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                               </td>
                                               <td
                                                 class="py-1.5 px-3 text-right font-bold whitespace-nowrap"
-                                                :class="(cli.monto_bs || 0) > 0 ? colorPct(pctAvanceClienteSugerido(cli)) : 'text-[#86868B] font-normal'"
+                                                :class="objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? colorPct(pctAvanceClienteObjetivo(cli)) : 'text-[#86868B] font-normal'"
                                               >
-                                                {{ (cli.monto_bs || 0) > 0 ? `${formatNum(pctAvanceClienteSugerido(cli), 1)}%` : '-' }}
+                                                {{ objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? `${formatNum(pctAvanceClienteObjetivo(cli), 1)}%` : '-' }}
                                               </td>
                                             </tr>
 
@@ -1734,14 +1757,18 @@
                                             <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_sugerido, 2) }}
                                             </td>
-                                            <td class="py-1.5 px-3 text-right text-[#48484A] whitespace-nowrap">
-                                              Bs {{ formatNum(g.total_objetivo, 2) }}
+                                            <td class="py-1.5 px-3 text-right whitespace-nowrap">
+                                              <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_objetivo_al_corte, 2) }}</div>
+                                              <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(g.total_objetivo, 2) }}</div>
                                             </td>
                                             <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_mtd, 2) }}
                                             </td>
-                                            <td class="py-1.5 px-3 text-right whitespace-nowrap" :class="colorPct(g.pct_avance)">
-                                              {{ formatNum(g.pct_avance, 2) }}%
+                                            <td
+                                              class="py-1.5 px-3 text-right whitespace-nowrap"
+                                              :class="g.total_objetivo_al_corte > 0 ? colorPct(g.pct_avance) : 'text-[#86868B] font-normal'"
+                                            >
+                                              {{ g.total_objetivo_al_corte > 0 ? `${formatNum(g.pct_avance, 2)}%` : '-' }}
                                             </td>
                                           </tr>
                                         </tfoot>
@@ -1763,14 +1790,18 @@
                               <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                 Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}
                               </td>
-                              <td class="py-2 px-3 text-right text-[#48484A] whitespace-nowrap">
-                                Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}
+                              <td class="py-2 px-3 text-right whitespace-nowrap">
+                                <div class="text-[#1D1D1F]">Bs {{ formatNum(totalObjetivoAlCorteRuta, 2) }}</div>
+                                <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}</div>
                               </td>
                               <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
                               </td>
-                              <td class="py-2 px-3 text-right whitespace-nowrap" :class="colorPct(pctAvanceTotalRutaSugerido)">
-                                {{ formatNum(pctAvanceTotalRutaSugerido, 2) }}%
+                              <td
+                                class="py-2 px-3 text-right whitespace-nowrap"
+                                :class="totalObjetivoAlCorteRuta > 0 ? colorPct(pctAvanceTotalRutaObjetivo) : 'text-[#86868B] font-normal'"
+                              >
+                                {{ totalObjetivoAlCorteRuta > 0 ? `${formatNum(pctAvanceTotalRutaObjetivo, 2)}%` : '-' }}
                               </td>
                             </tr>
                           </tfoot>
@@ -3252,13 +3283,16 @@
                 <template v-if="modoActivo === 'cob_core'">
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] whitespace-nowrap">{{ totalesKpi?.cartera ?? 0 }} Cli</td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] font-semibold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
+                    <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.objetivo_al_corte, 2) }}</div>
+                    <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</div>
+                  </td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</td>
                   <td
                     class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-mono font-bold text-[12px] whitespace-nowrap"
-                    :class="colorPct(totalesKpi?.pct_avance_cob_core)"
+                    :class="(totalesKpi?.objetivo_al_corte || 0) > 0 ? colorPct(totalesKpi?.pct_avance_cob_core) : 'text-[#86868B] font-normal'"
                   >
-                    {{ formatNum(totalesKpi?.pct_avance_cob_core, 2) }}%
+                    {{ (totalesKpi?.objetivo_al_corte || 0) > 0 ? `${formatNum(totalesKpi?.pct_avance_cob_core, 2)}%` : '-' }}
                   </td>
                 </template>
                 <template v-else>
@@ -4382,6 +4416,13 @@ const totalObjetivoClientes = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.cuota_objetivo || 0), 0)
 })
 
+const totalObjetivoAlCorteRuta = computed(() => {
+  if (totales3mRuta.value?.objetivo_al_corte !== undefined && totales3mRuta.value?.objetivo_al_corte !== null) {
+    return Number(totales3mRuta.value.objetivo_al_corte) || 0
+  }
+  return carteraClientes.value.reduce((acc, c) => acc + objetivoAlCorteCliente(c), 0)
+})
+
 const totalSugeridoCartera = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.total_sugerido || 0), 0)
 })
@@ -4837,6 +4878,25 @@ const clientesRutaFiltrados = computed(() => {
   return copia
 })
 
+function objetivoAlCorteCliente(cli) {
+  if (cli?.cuota_objetivo_al_corte !== undefined && cli?.cuota_objetivo_al_corte !== null) {
+    return Number(cli.cuota_objetivo_al_corte) || 0
+  }
+  const objMes = Number(cli?.cuota_objetivo) || 0
+  if (objMes <= 0) return 0
+  const dia = obtenerPrimerDiaVisita(cli?.dia_visita || cli?.dia)
+  const casillas = casillasVisitasMesCobCore(dia)
+  if (casillas.length === 0) return objMes
+  const pasadas = casillas.filter(c => c.yaPaso).length
+  return Math.round(((objMes / casillas.length) * pasadas) * 100) / 100
+}
+
+function pctAvanceClienteObjetivo(cli) {
+  const objCorte = objetivoAlCorteCliente(cli)
+  const mtd = Number(cli?.monto_bs) || 0
+  return objCorte > 0 ? Math.round((mtd / objCorte) * 1000) / 10 : 0
+}
+
 const gruposDiaCobCore = computed(() => {
   if (modoActivo.value !== 'cob_core') return []
   const mapDias = new Map()
@@ -4844,6 +4904,9 @@ const gruposDiaCobCore = computed(() => {
   carteraClientes.value.forEach(cli => {
     const dia = obtenerPrimerDiaVisita(cli.dia_visita || cli.dia)
     if (!mapDias.has(dia)) {
+      const casillas = casillasVisitasMesCobCore(dia)
+      const jornadasMes = cli?.jornadas_mes_dia !== undefined ? Number(cli.jornadas_mes_dia) : casillas.length
+      const jornadasCorte = cli?.jornadas_corte_dia !== undefined ? Number(cli.jornadas_corte_dia) : casillas.filter(c => c.yaPaso).length
       mapDias.set(dia, {
         dia,
         orden: ORDEN_DIAS_VISITA[dia] ?? 99,
@@ -4851,6 +4914,10 @@ const gruposDiaCobCore = computed(() => {
         total_clientes: 0,
         total_sugerido: 0,
         total_objetivo: 0,
+        total_objetivo_al_corte: 0,
+        jornadas_mes: jornadasMes,
+        jornadas_corte: jornadasCorte,
+        objetivo_por_jornada: 0,
         total_mtd: 0,
         pct_avance: 0,
       })
@@ -4860,14 +4927,21 @@ const gruposDiaCobCore = computed(() => {
     g.total_clientes++
     g.total_sugerido += Number(cli.total_sugerido || 0)
     g.total_objetivo += Number(cli.cuota_objetivo || 0)
+    g.total_objetivo_al_corte += objetivoAlCorteCliente(cli)
     g.total_mtd += Number(cli.monto_bs || 0)
   })
 
   return Array.from(mapDias.values())
-    .map(g => ({
-      ...g,
-      pct_avance: g.total_sugerido > 0 ? Number(((g.total_mtd / g.total_sugerido) * 100).toFixed(2)) : 0,
-    }))
+    .map(g => {
+      const objCorte = Math.round(g.total_objetivo_al_corte * 100) / 100
+      const objPorJornada = g.jornadas_mes > 0 ? Math.round((g.total_objetivo / g.jornadas_mes) * 100) / 100 : 0
+      return {
+        ...g,
+        total_objetivo_al_corte: objCorte,
+        objetivo_por_jornada: objPorJornada,
+        pct_avance: objCorte > 0 ? Number(((g.total_mtd / objCorte) * 100).toFixed(2)) : 0,
+      }
+    })
     .sort((a, b) => a.orden - b.orden)
 })
 
@@ -5027,13 +5101,13 @@ function clientesDelDiaFiltrados(grupo) {
       return dir * (Number(a.total_sugerido || 0) - Number(b.total_sugerido || 0))
     }
     if (col === 'cuota_objetivo') {
-      return dir * (Number(a.cuota_objetivo || 0) - Number(b.cuota_objetivo || 0))
+      return dir * (objetivoAlCorteCliente(a) - objetivoAlCorteCliente(b))
     }
     if (col === 'monto_bs') {
       return dir * (Number(a.monto_bs || 0) - Number(b.monto_bs || 0))
     }
     if (col === 'pct_avance_sugerido') {
-      return dir * (pctAvanceClienteSugerido(a) - pctAvanceClienteSugerido(b))
+      return dir * (pctAvanceClienteObjetivo(a) - pctAvanceClienteObjetivo(b))
     }
     const ordA = a.orden_visita !== null && Number(a.orden_visita) > 0 ? Number(a.orden_visita) : 999999
     const ordB = b.orden_visita !== null && Number(b.orden_visita) > 0 ? Number(b.orden_visita) : 999999
@@ -5107,6 +5181,12 @@ const pctAvanceTotalRutaSugerido = computed(() => {
   const totSug = Number(totales3mRuta.value?.total_sugerido || totalSugeridoCartera.value) || 0
   const totMtd = Number(totalVentaCartera.value) || 0
   return totSug > 0 ? Math.round((totMtd / totSug) * 10000) / 100 : 0
+})
+
+const pctAvanceTotalRutaObjetivo = computed(() => {
+  const totObjCorte = Number(totalObjetivoAlCorteRuta.value) || 0
+  const totMtd = Number(totalVentaCartera.value) || 0
+  return totObjCorte > 0 ? Math.round((totMtd / totObjCorte) * 10000) / 100 : 0
 })
 
 const modalInfoKpiVisible = ref(false)

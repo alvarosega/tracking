@@ -68,6 +68,7 @@ class GetAvanceClientesRutaAction
 
         $mesesCerrados = $this->obtenerMesesCerrados($carbonCorte, $mesesHistorico);
         $cantMesesEval = max(1, count($mesesCerrados));
+        $ocurrenciasDiasMes = $this->calcularOcurrenciasDiasSemana($fechaInicio, $fechaCorte);
 
         // Obtener canal oficial de la ruta desde dim_rutas para aplicar umbrales de cobertura
         $canalRuta = 'SC';
@@ -976,6 +977,18 @@ class GetAvanceClientesRutaAction
             $cuotaObjetivo = ($kpiClave === 'cob_general') ? 0.0 : ($cuotaObjetivoMap[$cid] ?? (($totalRutaAcum3m > 0 && $objetivoMensualRuta > 0)
                 ? round(($totalCli3m / $totalRutaAcum3m) * $objetivoMensualRuta, 2)
                 : ($kpiClave === 'cob_core' ? 150.0 : 0.0)));
+            $dowCli = $this->extraerDowPrimerDiaVisita($item['dia_visita'] ?? ($item['dia'] ?? ''));
+            $infoJornadasCli = ($dowCli !== null && isset($ocurrenciasDiasMes['por_dow'][$dowCli]))
+                ? $ocurrenciasDiasMes['por_dow'][$dowCli]
+                : $ocurrenciasDiasMes['default'];
+            $jornadasMesDia = (int) ($infoJornadasCli['total_mes'] ?? 0);
+            $jornadasCorteDia = (int) ($infoJornadasCli['hasta_corte'] ?? 0);
+            $cuotaObjetivoJornada = ($jornadasMesDia > 0 && $cuotaObjetivo > 0)
+                ? round($cuotaObjetivo / $jornadasMesDia, 2)
+                : 0.0;
+            $cuotaObjetivoAlCorte = ($jornadasMesDia > 0 && $cuotaObjetivo > 0)
+                ? round(($cuotaObjetivo / $jornadasMesDia) * $jornadasCorteDia, 2)
+                : 0.0;
             $totalSugeridoCli = ($kpiClave === 'cob_general') ? 0.0 : round($sugeridoClienteMap[$cid] ?? 0.0, 2);
 
             $rutasFactCli = array_keys($item['rutas_factura'] ?? []);
@@ -1014,6 +1027,10 @@ class GetAvanceClientesRutaAction
                 'total_sugerido' => $totalSugeridoCli,
                 'habito_total' => $totalSugeridoCli,
                 'cuota_objetivo' => $cuotaObjetivo,
+                'cuota_objetivo_al_corte' => $cuotaObjetivoAlCorte,
+                'cuota_objetivo_jornada' => $cuotaObjetivoJornada,
+                'jornadas_mes_dia' => $jornadasMesDia,
+                'jornadas_corte_dia' => $jornadasCorteDia,
                 'brecha' => $brechaClienteMap[$cid] ?? round(max(0.0, $cuotaObjetivo - $totalSugeridoCli), 2),
                 'exceso' => $excesoClienteMap[$cid] ?? round(max(0.0, $totalSugeridoCli - $cuotaObjetivo), 2),
                 'estado_desarrollo' => $estadoDesarrolloClienteMap[$cid] ?? ($totalSugeridoCli > 0 ? 'consolidado' : 'pendiente_desarrollo'),
@@ -1028,6 +1045,7 @@ class GetAvanceClientesRutaAction
 
         $totalVentaRuta = array_sum(array_column($clientesLista, 'monto_bs'));
         $totalSugeridoRuta = round(array_sum($sugeridoClienteMap ?? []), 2);
+        $totalObjetivoAlCorteRuta = round(array_sum(array_column($clientesLista, 'cuota_objetivo_al_corte')), 2);
 
         // Cargar orden cronológico de visita desde pan_ruteo_cronologico para esta ruta
         $ordenCronoPorDiaCid = [];
@@ -1341,11 +1359,13 @@ class GetAvanceClientesRutaAction
                 'total_3m' => round($totalRutaAcum3m, 2),
                 'total_sugerido' => $totalSugeridoRuta,
                 'objetivo_mes' => round($objetivoMensualRuta, 2),
+                'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
             ],
             'totales' => [
                 'total_sugerido' => $totalSugeridoRuta,
                 'objetivo_mes' => round($objetivoMensualRuta, 2),
+                'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
                 'venta_mtd' => round($totalVentaRuta, 2),
                 'mes_1' => round($totalesMesesRuta[$mesesCerrados[0]['ym'] ?? ''] ?? 0.0, 2),
@@ -1365,6 +1385,7 @@ class GetAvanceClientesRutaAction
                 'venta_historica_3m_bs' => round($totalRutaAcum3m, 2),
                 'total_sugerido_ruta' => $totalSugeridoRuta,
                 'objetivo_mensual_ruta' => round($objetivoMensualRuta, 2),
+                'objetivo_al_corte_ruta' => $totalObjetivoAlCorteRuta,
                 'dias_con_venta' => count($diasOrdenados),
             ],
         ];
@@ -1545,6 +1566,83 @@ class GetAvanceClientesRutaAction
         }
 
         return implode(', ', $resultado);
+    }
+
+    /**
+     * Calcula cuantas veces ocurre cada dia de la semana (0=Dom..6=Sab) en el mes calendario
+     * de $fechaCorte y cuantas de esas ocurrencias caen dentro de [$fechaInicio .. $fechaCorte].
+     *
+     * @return array{por_dow: array<int, array{total_mes: int, hasta_corte: int}>, default: array{total_mes: int, hasta_corte: int}}
+     */
+    private function calcularOcurrenciasDiasSemana(string $fechaInicio, string $fechaCorte): array
+    {
+        $corte = Carbon::parse($fechaCorte);
+        $inicioMes = $corte->copy()->startOfMonth();
+        $finMes = $corte->copy()->endOfMonth();
+        $inicioStr = $fechaInicio;
+        $corteStr = $corte->format('Y-m-d');
+
+        $porDow = [];
+        for ($dow = 0; $dow <= 6; $dow++) {
+            $porDow[$dow] = ['total_mes' => 0, 'hasta_corte' => 0];
+        }
+
+        $totalDiasMes = 0;
+        $diasHastaCorte = 0;
+
+        $cursor = $inicioMes->copy();
+        while ($cursor->lte($finMes)) {
+            $dow = (int) $cursor->dayOfWeek; // 0=Dom .. 6=Sab
+            $iso = $cursor->format('Y-m-d');
+            $porDow[$dow]['total_mes']++;
+            $totalDiasMes++;
+
+            if ($iso >= $inicioStr && $iso <= $corteStr) {
+                $porDow[$dow]['hasta_corte']++;
+                $diasHastaCorte++;
+            }
+
+            $cursor->addDay();
+        }
+
+        return [
+            'por_dow' => $porDow,
+            'default' => [
+                'total_mes' => $totalDiasMes,
+                'hasta_corte' => $diasHastaCorte,
+            ],
+        ];
+    }
+
+    /**
+     * Extrae el dia de semana (0=Dom..6=Sab) del primer dia de visita configurado en pan_ruteo.
+     */
+    private function extraerDowPrimerDiaVisita(?string $diaStr): ?int
+    {
+        if (!$diaStr) {
+            return null;
+        }
+        $partes = preg_split('/[,;\/|•]+/u', (string) $diaStr) ?: [];
+        $primer = trim((string) ($partes[0] ?? ''));
+        if ($primer === '') {
+            return null;
+        }
+        $sinTilde = str_replace(
+            ['á', 'é', 'í', 'ó', 'ú', 'Á', 'É', 'Í', 'Ó', 'Ú'],
+            ['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U'],
+            $primer
+        );
+        $norm = strtoupper($sinTilde);
+
+        if (str_starts_with($norm, 'LUN')) return 1;
+        if (str_starts_with($norm, 'MAR')) return 2;
+        if (str_starts_with($norm, 'MIE')) return 3;
+        if (str_starts_with($norm, 'JUE')) return 4;
+        if (str_starts_with($norm, 'VIE')) return 5;
+        if (str_starts_with($norm, 'SAB')) return 6;
+        if (str_starts_with($norm, 'DOM')) return 0;
+
+        return null;
     }
 }
 
