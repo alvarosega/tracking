@@ -122,7 +122,7 @@
                   <div class="h-2.5 w-28 rounded bg-black/[0.08] animate-pulse"></div>
                 </th>
                 <th
-                  v-for="col in (modoActivo === 'cob_core' ? 5 : (esCobertura ? 6 : 4))"
+                  v-for="col in (modoActivo === 'cob_core' ? 6 : (esCobertura ? 6 : 4))"
                   :key="col"
                   class="py-3 px-3 border-b border-black/[0.08] text-right"
                 >
@@ -145,7 +145,7 @@
                   </div>
                 </td>
                 <td
-                  v-for="col in (modoActivo === 'cob_core' ? 5 : (esCobertura ? 6 : 4))"
+                  v-for="col in (modoActivo === 'cob_core' ? 6 : (esCobertura ? 6 : 4))"
                   :key="col"
                   class="py-2.5 px-3 text-right"
                 >
@@ -164,7 +164,7 @@
             <div class="h-3 w-32 rounded bg-black/[0.08] animate-pulse"></div>
           </div>
           <div class="flex items-center gap-6">
-            <div v-for="col in (modoActivo === 'cob_core' ? 5 : (esCobertura ? 6 : 4))" :key="col" class="h-3 w-16 rounded bg-black/[0.08] animate-pulse"></div>
+            <div v-for="col in (modoActivo === 'cob_core' ? 6 : (esCobertura ? 6 : 4))" :key="col" class="h-3 w-16 rounded bg-black/[0.08] animate-pulse"></div>
           </div>
         </div>
       </div>
@@ -363,16 +363,17 @@
         <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table
             class="w-full text-left border-separate border-spacing-0 text-[11px]"
-            :class="modoActivo === 'cob_core' ? 'table-fixed min-w-[920px]' : ''"
+            :class="modoActivo === 'cob_core' ? 'table-fixed min-w-[1060px]' : ''"
           >
             <colgroup v-if="modoActivo === 'cob_core'">
               <col class="w-[44px]" />
               <col />
-              <col class="w-[120px]" />
-              <col class="w-[155px]" />
+              <col class="w-[115px]" />
+              <col class="w-[150px]" />
               <col class="w-[135px]" />
+              <col class="w-[130px]" />
               <col class="w-[135px]" />
-              <col class="w-[110px]" />
+              <col class="w-[105px]" />
             </colgroup>
             <thead class="text-[#1D1D1F] font-bold text-[10px] uppercase tracking-tight">
               <tr>
@@ -420,9 +421,17 @@
                     @click="toggleSortKpi('venta_mtd')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'venta_mtd' ? 'bg-black/[0.05]' : ''"
-                    title="Venta acumulada del mes en curso de los clientes de la ruta (estricta de hábito y objetivo)"
+                    title="Venta MTD estricta contra el pedido sugerido (Hábito de compra e Infaltables)"
                   >
                     Venta MTD
+                  </th>
+                  <th
+                    @click="toggleSortKpi('venta_acumulada')"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    :class="sortKpiCol === 'venta_acumulada' ? 'bg-black/[0.05]' : ''"
+                    title="Venta total real facturada del mes (incluye excedentes sobre el sugerido y Ampliación de Portafolio)"
+                  >
+                    Venta Acumulada
                   </th>
                   <th
                     @click="toggleSortKpi('pct_avance_cob_core')"
@@ -562,6 +571,13 @@
                       Bs {{ formatNum(r.venta_mtd ?? r.logrado, 2) }}
                     </td>
                     <td
+                      class="py-2 px-3 text-right font-mono font-semibold whitespace-nowrap"
+                      :class="(r.venta_acumulada || 0) > 0 ? 'text-[#0071E3]' : 'text-[#86868B] font-normal'"
+                      title="Venta total real facturada del mes (incluye excedentes y Ampliación de Portafolio)"
+                    >
+                      {{ (r.venta_acumulada || 0) > 0 ? `Bs ${formatNum(r.venta_acumulada, 2)}` : '-' }}
+                    </td>
+                    <td
                       class="py-2 px-3 text-right font-mono font-bold text-[12px] whitespace-nowrap"
                       :class="(r.objetivo_al_corte || 0) > 0 ? colorPct(r.pct_avance_cob_core) : 'text-[#86868B] font-normal'"
                     >
@@ -608,7 +624,7 @@
                 <!-- FILA EXPANDIBLE: Desglose directo de la Ruta (Venta por Día vs Por Clientes) -->
                 <tr v-if="isItemExpandido(r)" class="bg-black/[0.02]">
                   <td
-                    :colspan="modoActivo === 'cob_core' ? 7 : (esCobertura ? 8 : 6)"
+                    :colspan="modoActivo === 'cob_core' ? 8 : (esCobertura ? 8 : 6)"
                     class="border-y border-black/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] font-sans"
                     :class="modoActivo === 'cob_core' ? 'py-2 pl-4 pr-0' : 'p-3.5'"
                   >
@@ -1090,11 +1106,12 @@
                           <colgroup>
                             <col class="w-[44px]" />
                             <col />
-                            <col class="w-[120px]" />
-                            <col class="w-[155px]" />
+                            <col class="w-[115px]" />
+                            <col class="w-[150px]" />
                             <col class="w-[135px]" />
+                            <col class="w-[130px]" />
                             <col class="w-[135px]" />
-                            <col class="w-[110px]" />
+                            <col class="w-[105px]" />
                           </colgroup>
                           <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                             <tr>
@@ -1104,6 +1121,7 @@
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Compra Sugerida del Día">Compra Sugerida</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Objetivo por Día">Objetivo</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">Venta MTD</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Venta total real facturada del mes para los clientes del día">Venta Acumulada</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">% Avance</th>
                             </tr>
                           </thead>
@@ -1157,6 +1175,13 @@
                                   {{ g.total_mtd > 0 ? `Bs ${formatNum(g.total_mtd, 2)}` : '-' }}
                                 </td>
                                 <td
+                                  class="py-2 px-3 text-right font-semibold whitespace-nowrap"
+                                  :class="g.total_venta_acumulada > 0 ? 'text-[#0071E3]' : 'text-[#86868B] font-normal'"
+                                  title="Venta total real facturada del mes para los clientes de este día"
+                                >
+                                  {{ g.total_venta_acumulada > 0 ? `Bs ${formatNum(g.total_venta_acumulada, 2)}` : '-' }}
+                                </td>
+                                <td
                                   class="py-2 px-3 text-right font-bold text-[11px] whitespace-nowrap"
                                   :class="g.total_objetivo_al_corte > 0 ? colorPct(g.pct_avance) : 'text-[#86868B] font-normal'"
                                 >
@@ -1166,20 +1191,21 @@
 
                               <!-- NIVEL 3: Acordeón de Clientes del Día -->
                               <tr v-if="esDiaCobCoreExpandido(g.dia)" class="bg-[#F8F8FA]/80">
-                                <td colspan="7" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
+                                <td colspan="8" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
                                   <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/25 border-black/[0.07] overflow-hidden shadow-2xs">
                                     <div>
                                       <table class="w-full table-fixed text-left border-collapse text-[10px]">
                                         <colgroup>
                                           <col class="w-[44px]" />
-                                          <col class="w-[72px]" />
+                                          <col class="w-[70px]" />
                                           <col />
-                                          <col class="w-[148px]" />
-                                          <col class="w-[56px]" />
-                                          <col class="w-[155px]" />
+                                          <col class="w-[144px]" />
+                                          <col class="w-[52px]" />
+                                          <col class="w-[150px]" />
                                           <col class="w-[135px]" />
+                                          <col class="w-[130px]" />
                                           <col class="w-[135px]" />
-                                          <col class="w-[110px]" />
+                                          <col class="w-[105px]" />
                                         </colgroup>
                                         <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                           <tr>
@@ -1276,11 +1302,22 @@
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'monto_bs' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('monto_bs')"
-                                              title="Ordenar por Monto MTD (Bs)"
+                                              title="Ordenar por Monto MTD estricto contra sugerido (Bs)"
                                             >
                                               <div class="flex items-center justify-end gap-1">
-                                                <span>Monto</span>
+                                                <span>Venta MTD</span>
                                                 <span v-if="sortClientesCol === 'monto_bs'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                              </div>
+                                            </th>
+                                            <th
+                                              class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
+                                              :class="sortClientesCol === 'venta_acumulada' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
+                                              @click="ordenarClientes('venta_acumulada')"
+                                              title="Ordenar por Venta Acumulada real facturada en el mes (Bs)"
+                                            >
+                                              <div class="flex items-center justify-end gap-1">
+                                                <span>Venta Acumulada</span>
+                                                <span v-if="sortClientesCol === 'venta_acumulada'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                               </div>
                                             </th>
                                             <th
@@ -1401,6 +1438,13 @@
                                                 {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                               </td>
                                               <td
+                                                class="py-1.5 px-3 text-right whitespace-nowrap"
+                                                :class="(cli.venta_acumulada || 0) > 0 ? 'font-semibold text-[#0071E3]' : 'text-[#86868B]'"
+                                                title="Venta total real facturada del cliente en el mes"
+                                              >
+                                                {{ (cli.venta_acumulada || 0) > 0 ? `Bs ${formatNum(cli.venta_acumulada, 2)}` : '-' }}
+                                              </td>
+                                              <td
                                                 class="py-1.5 px-3 text-right font-bold whitespace-nowrap"
                                                 :class="objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? colorPct(pctAvanceClienteObjetivo(cli)) : 'text-[#86868B] font-normal'"
                                               >
@@ -1410,7 +1454,7 @@
 
                                             <!-- NIVEL 4: Acordeón de Productos del Cliente -->
                                             <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-[#F5F5F7]/80">
-                                              <td colspan="9" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
+                                              <td colspan="10" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
                                                 <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/20 border-black/[0.07] overflow-hidden shadow-2xs">
                                                   <!-- Skeleton de productos -->
                                                   <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="overflow-hidden bg-white">
@@ -1452,8 +1496,10 @@
                                                       <table class="w-full table-fixed text-left border-collapse text-[10px] font-mono whitespace-nowrap">
                                                         <colgroup>
                                                           <col />
-                                                          <col class="w-[155px]" />
-                                                          <col class="w-[245px]" />
+                                                          <col class="w-[150px]" />
+                                                          <col class="w-[265px]" />
+                                                          <col class="w-[135px]" />
+                                                          <col class="w-[105px]" />
                                                         </colgroup>
                                                         <thead class="bg-[#F8F8FA] text-[#48484A] uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                                           <tr>
@@ -1500,11 +1546,20 @@
                                                                 <span v-if="sortProdCol === 'monto_sugerido'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
                                                               </div>
                                                             </th>
-                                                            <th class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] whitespace-nowrap" @click="ordenarProductos('total_bs_mes_actual')">
+                                                            <th class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] whitespace-nowrap" @click="ordenarProductos('monto_match_mtd')">
                                                               <div class="flex items-center justify-end gap-1">
-                                                                <span class="text-[#1D1D1F] font-bold">Avance</span>
+                                                                <span class="text-[#1D1D1F] font-bold">Venta MTD</span>
+                                                                <span v-if="sortProdCol === 'monto_match_mtd'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
+                                                              </div>
+                                                            </th>
+                                                            <th class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] whitespace-nowrap" @click="ordenarProductos('total_bs_mes_actual')" title="Venta total real facturada del producto en el mes">
+                                                              <div class="flex items-center justify-end gap-1">
+                                                                <span class="text-[#1D1D1F] font-bold">Venta Acumulada</span>
                                                                 <span v-if="sortProdCol === 'total_bs_mes_actual'" class="text-[8px]">{{ sortProdDir === 'asc' ? '▲' : '▼' }}</span>
                                                               </div>
+                                                            </th>
+                                                            <th class="py-2 px-3 text-right font-mono whitespace-nowrap">
+                                                              <span class="text-[#1D1D1F] font-bold">% Avance</span>
                                                             </th>
                                                           </tr>
                                                         </thead>
@@ -1588,22 +1643,26 @@
                                                                   >
                                                                     Sin compra
                                                                   </span>
-                                                                  <template v-if="(prod.total_cantidad_mes_actual || 0) > 0">
-                                                                    <span v-if="(prod.monto_sugerido || 0) > 0" class="font-bold text-[#1D1D1F]">
+                                                                  <template v-if="(prod.total_cantidad_mes_actual || 0) > 0 && (prod.monto_sugerido || 0) > 0">
+                                                                    <span class="font-bold text-[#1D1D1F]">
                                                                       Bs {{ formatNum(montoMatchProductoCobCore(prod), 2) }}
                                                                       <span class="font-normal text-[9.5px] text-[#6E6E73]">({{ cantMatchProductoCobCore(prod) }} u)</span>
-                                                                      <span class="ml-1 font-bold" :class="colorPct(pctAvanceProductoCobCore(prod))">{{ formatNum(pctAvanceProductoCobCore(prod), 0) }}%</span>
-                                                                    </span>
-                                                                    <span
-                                                                      v-else
-                                                                      class="font-bold text-[#0071E3]"
-                                                                      title="Monto real facturado en MTD por ampliación de portafolio (excluido del % de avance del sugerido)"
-                                                                    >
-                                                                      Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}
-                                                                      <span class="font-normal text-[9.5px] text-[#0071E3]/75">({{ prod.total_cantidad_mes_actual }} u)</span>
                                                                     </span>
                                                                   </template>
                                                                 </div>
+                                                              </td>
+                                                              <td class="py-2 px-3 text-right whitespace-nowrap">
+                                                                <template v-if="(prod.total_cantidad_mes_actual || 0) > 0">
+                                                                  <span class="font-semibold text-[#0071E3]">Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}</span>
+                                                                  <span class="ml-1 text-[9.5px] font-normal text-[#0071E3]/75">({{ prod.total_cantidad_mes_actual }} u)</span>
+                                                                </template>
+                                                                <span v-else class="text-[#86868B]">-</span>
+                                                              </td>
+                                                              <td
+                                                                class="py-2 px-3 text-right font-bold whitespace-nowrap"
+                                                                :class="(prod.monto_sugerido || 0) > 0 && (prod.total_cantidad_mes_actual || 0) > 0 ? colorPct(pctAvanceProductoCobCore(prod)) : 'text-[#86868B] font-normal'"
+                                                              >
+                                                                {{ (prod.monto_sugerido || 0) > 0 && (prod.total_cantidad_mes_actual || 0) > 0 ? `${formatNum(pctAvanceProductoCobCore(prod), 0)}%` : '-' }}
                                                               </td>
                                                             </tr>
 
@@ -1612,7 +1671,7 @@
                                                               v-if="puedeExpandirProductoCobCore(prod) && productoExpandidoKey === (prod.producto || prod.codigo)"
                                                               class="bg-[#F8F8FA]/80"
                                                             >
-                                                              <td colspan="3" class="py-2.5 pl-4 pr-3 border-y border-black/[0.06] whitespace-normal">
+                                                              <td colspan="5" class="py-2.5 pl-4 pr-3 border-y border-black/[0.06] whitespace-normal">
                                                                 <div class="space-y-2.5">
                                                                   <!-- Solo para Infaltables: mostrar por qué es infaltable -->
                                                                   <div
@@ -1738,15 +1797,20 @@
                                                             <td class="py-2 px-3 text-right">
                                                               <div :class="totalClienteMtdBs(cli.cliente_id) > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
                                                                 Bs {{ formatNum(totalClienteMtdBs(cli.cliente_id), 2) }}
-                                                                <span
-                                                                  v-if="totalClienteSugeridoBs(cli.cliente_id) > 0"
-                                                                  class="ml-1"
-                                                                  :class="colorPct((totalClienteMtdBs(cli.cliente_id) / totalClienteSugeridoBs(cli.cliente_id)) * 100)"
-                                                                >
-                                                                  ({{ formatNum((totalClienteMtdBs(cli.cliente_id) / totalClienteSugeridoBs(cli.cliente_id)) * 100, 1) }}%)
-                                                                </span>
                                                               </div>
                                                               <div class="text-[9px] text-[#6E6E73] font-normal">{{ totalClienteMtdCant(cli.cliente_id) }} u</div>
+                                                            </td>
+                                                            <td class="py-2 px-3 text-right">
+                                                              <div :class="totalClienteVentaAcumuladaBs(cli.cliente_id) > 0 ? 'text-[#0071E3]' : 'text-[#86868B]'">
+                                                                Bs {{ formatNum(totalClienteVentaAcumuladaBs(cli.cliente_id), 2) }}
+                                                              </div>
+                                                              <div class="text-[9px] text-[#0071E3]/75 font-normal">{{ totalClienteVentaAcumuladaCant(cli.cliente_id) }} u</div>
+                                                            </td>
+                                                            <td
+                                                              class="py-2 px-3 text-right"
+                                                              :class="totalClienteSugeridoBs(cli.cliente_id) > 0 ? colorPct((totalClienteMtdBs(cli.cliente_id) / totalClienteSugeridoBs(cli.cliente_id)) * 100) : 'text-[#86868B] font-normal'"
+                                                            >
+                                                              {{ totalClienteSugeridoBs(cli.cliente_id) > 0 ? `${formatNum((totalClienteMtdBs(cli.cliente_id) / totalClienteSugeridoBs(cli.cliente_id)) * 100, 1)}%` : '-' }}
                                                             </td>
                                                           </tr>
                                                         </tfoot>
@@ -1761,7 +1825,7 @@
                                             </tr>
                                           </template>
                                           <tr v-if="clientesDelDiaFiltrados(g).length === 0">
-                                            <td colspan="9" class="py-4 text-center text-[10.5px] text-[#86868B] font-sans">
+                                            <td colspan="10" class="py-4 text-center text-[10.5px] text-[#86868B] font-sans">
                                               No se encontraron clientes para la búsqueda aplicada en {{ g.dia }}.
                                             </td>
                                           </tr>
@@ -1781,6 +1845,9 @@
                                             </td>
                                             <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_mtd, 2) }}
+                                            </td>
+                                            <td class="py-1.5 px-3 text-right text-[#0071E3] whitespace-nowrap">
+                                              Bs {{ formatNum(g.total_venta_acumulada, 2) }}
                                             </td>
                                             <td
                                               class="py-1.5 px-3 text-right whitespace-nowrap"
@@ -1815,6 +1882,9 @@
                               </td>
                               <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                 Bs {{ formatNum(totalVentaCartera, 2) }}
+                              </td>
+                              <td class="py-2 px-3 text-right text-[#0071E3] whitespace-nowrap">
+                                Bs {{ formatNum(totalVentaAcumuladaCartera, 2) }}
                               </td>
                               <td
                                 class="py-2 px-3 text-right whitespace-nowrap"
@@ -3310,6 +3380,7 @@
                     <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</div>
                   </td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#0071E3] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.venta_acumulada, 2) }}</td>
                   <td
                     class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-mono font-bold text-[12px] whitespace-nowrap"
                     :class="(totalesKpi?.objetivo_al_corte || 0) > 0 ? colorPct(totalesKpi?.pct_avance_cob_core) : 'text-[#86868B] font-normal'"
@@ -4434,6 +4505,13 @@ const totalVentaCartera = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.monto_bs || 0), 0)
 })
 
+const totalVentaAcumuladaCartera = computed(() => {
+  if (totales3mRuta.value?.venta_acumulada !== undefined && totales3mRuta.value?.venta_acumulada !== null) {
+    return Number(totales3mRuta.value.venta_acumulada) || 0
+  }
+  return carteraClientes.value.reduce((acc, c) => acc + Number(c.venta_acumulada ?? c.monto_bs ?? 0), 0)
+})
+
 const totalObjetivoClientes = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.cuota_objetivo || 0), 0)
 })
@@ -4609,6 +4687,16 @@ function totalClienteMtdBs(clienteId) {
   }
   return lista.reduce((sum, p) => sum + (Number(p.total_bs_mes_actual) || 0), 0)
 }
+
+function totalClienteVentaAcumuladaBs(clienteId) {
+  const lista = productosHistorialFiltrados(clienteId)
+  return lista.reduce((sum, p) => sum + (Number(p.total_bs_mes_actual) || 0), 0)
+}
+
+function totalClienteVentaAcumuladaCant(clienteId) {
+  const lista = productosHistorialFiltrados(clienteId)
+  return lista.reduce((sum, p) => sum + (Number(p.total_cantidad_mes_actual) || 0), 0)
+}
 const detalleClienteFechasMap = reactive({})
 const modoHistorialCliente = ref('productos') // 'productos' | 'fechas'
 const fechaClienteExpandida = ref(null)
@@ -4703,6 +4791,9 @@ function productosHistorialFiltrados(clienteId) {
     if (col === 'estado_cobertura') {
       const rank = p => (p.cumple_sugerido ? 3 : (p.compro_mes_actual ? 2 : 1))
       return dir * (rank(a) - rank(b))
+    }
+    if (col === 'monto_match_mtd') {
+      return dir * (montoMatchProductoCobCore(a) - montoMatchProductoCobCore(b))
     }
     return dir * (Number(a[col] || 0) - Number(b[col] || 0))
   })
@@ -4857,6 +4948,9 @@ const clientesRutaFiltrados = computed(() => {
     if (col === 'monto_bs') {
       return dir * (Number(a.monto_bs || 0) - Number(b.monto_bs || 0))
     }
+    if (col === 'venta_acumulada') {
+      return dir * (Number(a.venta_acumulada ?? a.monto_bs ?? 0) - Number(b.venta_acumulada ?? b.monto_bs ?? 0))
+    }
     if (col === 'cantidad') {
       return dir * (Number(a.cantidad || 0) - Number(b.cantidad || 0))
     }
@@ -4963,6 +5057,7 @@ const gruposDiaCobCore = computed(() => {
         jornadas_corte: jornadasCorte,
         objetivo_por_jornada: 0,
         total_mtd: 0,
+        total_venta_acumulada: 0,
         pct_avance: 0,
       })
     }
@@ -4974,6 +5069,7 @@ const gruposDiaCobCore = computed(() => {
     g.total_objetivo += Number(cli.cuota_objetivo || 0)
     g.total_objetivo_al_corte += objetivoAlCorteCliente(cli)
     g.total_mtd += Number(cli.monto_bs || 0)
+    g.total_venta_acumulada += Number(cli.venta_acumulada ?? cli.monto_bs ?? 0)
   })
 
   return Array.from(mapDias.values())
@@ -5154,6 +5250,9 @@ function clientesDelDiaFiltrados(grupo) {
     }
     if (col === 'monto_bs') {
       return dir * (Number(a.monto_bs || 0) - Number(b.monto_bs || 0))
+    }
+    if (col === 'venta_acumulada') {
+      return dir * (Number(a.venta_acumulada ?? a.monto_bs ?? 0) - Number(b.venta_acumulada ?? b.monto_bs ?? 0))
     }
     if (col === 'pct_avance_sugerido') {
       return dir * (pctAvanceClienteObjetivo(a) - pctAvanceClienteObjetivo(b))

@@ -1017,7 +1017,9 @@ class GetAvanceClientesRutaAction
                 'fecha_ultima_foto' => $fotosClientesMap[$cid]['visited_at'] ?? null,
                 'logrado' => $valLogro,
                 'monto_bs' => $montoBsCli,
+                'venta_acumulada' => round((float) ($item['monto'] ?? 0.0), 2),
                 'cantidad' => $cantMtdCli,
+                'cantidad_acumulada' => (int) ($item['cantidad'] ?? 0),
                 'monto_apertura' => round($mAp, 2),
                 'monto_repeticion' => round($mRep, 2),
                 'es_recompra' => ($mRep > 0),
@@ -1052,6 +1054,7 @@ class GetAvanceClientesRutaAction
         }
 
         $totalVentaRuta = array_sum(array_column($clientesLista, 'monto_bs'));
+        $totalVentaAcumuladaRuta = round(array_sum(array_column($clientesLista, 'venta_acumulada')), 2);
         $totalSugeridoRuta = round(array_sum($sugeridoClienteMap ?? []), 2);
         $totalSugeridoAlCorteRuta = round(array_sum(array_column($clientesLista, 'total_sugerido_al_corte')), 2);
         $totalObjetivoAlCorteRuta = round(array_sum(array_column($clientesLista, 'cuota_objetivo_al_corte')), 2);
@@ -1371,6 +1374,7 @@ class GetAvanceClientesRutaAction
                 'objetivo_mes' => round($objetivoMensualRuta, 2),
                 'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
+                'venta_acumulada' => $totalVentaAcumuladaRuta,
             ],
             'totales' => [
                 'total_sugerido' => $totalSugeridoRuta,
@@ -1379,6 +1383,7 @@ class GetAvanceClientesRutaAction
                 'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
                 'venta_mtd' => round($totalVentaRuta, 2),
+                'venta_acumulada' => $totalVentaAcumuladaRuta,
                 'mes_1' => round($totalesMesesRuta[$mesesCerrados[0]['ym'] ?? ''] ?? 0.0, 2),
                 'mes_2' => round($totalesMesesRuta[$mesesCerrados[1]['ym'] ?? ''] ?? 0.0, 2),
                 'mes_3' => round($totalesMesesRuta[$mesesCerrados[2]['ym'] ?? ''] ?? 0.0, 2),
@@ -1393,6 +1398,7 @@ class GetAvanceClientesRutaAction
                 'compradores_unicos' => count(array_filter($clientesLista, fn ($c) => $c['tiene_logro'])),
                 'con_historico_3m' => count(array_filter($clientesLista, fn ($c) => ($c['total_monto_3m'] ?? 0) > 0)),
                 'venta_total_bs' => round($totalVentaRuta, 2),
+                'venta_acumulada_bs' => $totalVentaAcumuladaRuta,
                 'venta_historica_3m_bs' => round($totalRutaAcum3m, 2),
                 'total_sugerido_ruta' => $totalSugeridoRuta,
                 'total_sugerido_al_corte_ruta' => $totalSugeridoAlCorteRuta,

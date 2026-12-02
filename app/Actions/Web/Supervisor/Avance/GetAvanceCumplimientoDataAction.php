@@ -688,6 +688,7 @@ class GetAvanceCumplimientoDataAction
         $sugeridoRutasMap = [];
         $sugeridoCorteRutasMap = [];
         $ventaMtdRutasMap = [];
+        $ventaAcumRutasMap = [];
         $objetivoCorteRutasMap = [];
         if ($clave === 'cob_core') {
             foreach ($universoRutas as $r) {
@@ -708,6 +709,7 @@ class GetAvanceCumplimientoDataAction
                 $sugeridoRutasMap[$r] = (float) ($totales3m['total_sugerido'] ?? ($resumenRuta['total_sugerido_ruta'] ?? 0.0));
                 $sugeridoCorteRutasMap[$r] = (float) ($totales3m['total_sugerido_al_corte'] ?? ($resumenRuta['total_sugerido_al_corte_ruta'] ?? 0.0));
                 $ventaMtdRutasMap[$r] = (float) ($resumenRuta['venta_total_bs'] ?? 0.0);
+                $ventaAcumRutasMap[$r] = (float) ($totales3m['venta_acumulada'] ?? ($resumenRuta['venta_acumulada_bs'] ?? 0.0));
                 $objetivoCorteRutasMap[$r] = (float) ($totales3m['objetivo_al_corte'] ?? ($resumenRuta['objetivo_al_corte_ruta'] ?? 0.0));
 
                 if (!empty($mesesCerrados)) {
@@ -897,6 +899,7 @@ class GetAvanceCumplimientoDataAction
                 'objetivo_mes' => $objetivoMesRuta,
                 'objetivo_al_corte' => $objetivoAlCorteRuta,
                 'venta_mtd' => $clave === 'cob_core' ? ($ventaMtdRutasMap[$ruta] ?? 0.0) : round($acumVol[$ruta]['vol_general'] ?? 0.0, 2),
+                'venta_acumulada' => $clave === 'cob_core' ? round((float) ($ventaAcumRutasMap[$ruta] ?? 0.0), 2) : round($acumVol[$ruta]['vol_general'] ?? 0.0, 2),
                 'pct_avance_cob_core' => $pctAvanceCobCore,
                 'sin_meta' => false,
             ];
@@ -932,6 +935,7 @@ class GetAvanceCumplimientoDataAction
         $totObjetivoMes = array_sum(array_column($filas, 'objetivo_mes'));
         $totObjetivoAlCorte = array_sum(array_column($filas, 'objetivo_al_corte'));
         $totVentaMtd = array_sum(array_column($filas, 'venta_mtd'));
+        $totVentaAcumulada = array_sum(array_column($filas, 'venta_acumulada'));
 
         $totPctCobCore = $totObjetivoAlCorte > 0 ? round(($totVentaMtd / $totObjetivoAlCorte) * 100.0, 2) : 0.0;
 
@@ -966,6 +970,7 @@ class GetAvanceCumplimientoDataAction
             'objetivo_mes' => round($totObjetivoMes, 2),
             'objetivo_al_corte' => round($totObjetivoAlCorte, 2),
             'venta_mtd' => round($totVentaMtd, 2),
+            'venta_acumulada' => round($totVentaAcumulada, 2),
             'pct_avance_cob_core' => $totPctCobCore,
         ];
 
