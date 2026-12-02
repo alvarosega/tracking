@@ -6,7 +6,7 @@
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- 1. Header Mobile / Tablet (Sticky Topbar)                       -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
-    <header class="md:hidden apple-glass-topbar h-13 px-3.5 flex items-center justify-between sticky top-0 z-40 safe-top shrink-0 select-none">
+    <header class="md:hidden apple-glass-topbar h-13 px-3.5 flex items-center justify-between sticky top-0 z-[950] safe-top shrink-0 select-none">
       <div class="flex items-center space-x-2.5 min-w-0">
         <!-- Botón Hamburguesa Apple Glass -->
         <button
@@ -69,34 +69,53 @@
       <div
         v-if="isMobileMenuOpen"
         @click="isMobileMenuOpen = false"
-        class="fixed inset-0 bg-slate-900/40 z-50 md:hidden backdrop-blur-xs"
+        class="fixed inset-0 bg-slate-900/40 z-[1090] md:hidden backdrop-blur-xs"
         aria-hidden="true"
       ></div>
     </transition>
 
     <!-- ═══════════════════════════════════════════════════════════════ -->
-    <!-- 3. Sidebar Principal (Desktop y Drawer Móvil)                   -->
+    <!-- 2.5 Zona sensible lateral izquierda en Desktop (auto-despliegue) -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <div
+      v-if="!isSidebarPinned && !isHoverExpanded"
+      @mouseenter="onSidebarMouseEnter"
+      @click="onSidebarMouseEnter"
+      class="hidden md:flex fixed top-0 left-0 bottom-0 w-3.5 z-[1050] items-center justify-start group/edge cursor-pointer"
+      title="Acercar el cursor para abrir el menú"
+    >
+      <div
+        class="w-3 group-hover/edge:w-4 h-16 rounded-r-full bg-white/80 backdrop-blur-md border-y border-r border-[#0071E3]/25 shadow-[2px_0_12px_rgba(0,113,227,0.14)] flex items-center justify-center text-[#0071E3]/70 group-hover/edge:text-[#0071E3] transition-all duration-200"
+      >
+        <svg class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- 3. Sidebar Principal (Desktop Dinámico / Fijo y Drawer Móvil)   -->
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <aside
-      class="fixed md:sticky top-0 left-0 bottom-0 z-50 apple-glass-sidebar flex flex-col justify-between transition-all duration-200 ease-in-out h-screen shadow-2xl md:shadow-none"
+      @mouseenter="onSidebarMouseEnter"
+      @mouseleave="onSidebarMouseLeave"
+      class="fixed top-0 left-0 bottom-0 z-[1100] apple-glass-sidebar flex flex-col justify-between transition-all duration-200 ease-out h-[100dvh] w-[82vw] max-w-[300px] md:w-64 md:max-w-none"
       :class="[
-        // Drawer móvil
-        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
-        // Ancho responsivo
-        isSidebarCollapsed ? 'w-72 md:w-[72px]' : 'w-72 md:w-64'
+        // Móvil: drawer táctil
+        isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+        // Desktop: modo fijado (sticky en flujo) vs modo dinámico (auto-oculto al quitar mouse)
+        isSidebarPinned
+          ? 'md:sticky md:translate-x-0 md:shadow-none md:z-40'
+          : (isHoverExpanded
+              ? 'md:fixed md:translate-x-0 md:shadow-[12px_0_38px_rgba(15,23,42,0.16)]'
+              : 'md:fixed md:-translate-x-full md:shadow-none md:pointer-events-none')
       ]"
     >
       <div class="flex flex-col flex-1 min-h-0 safe-top">
         <!-- Logo / Header de Marca del Sidebar -->
-        <div
-          class="h-14 border-b border-white/60 flex items-center justify-between shrink-0 bg-white/40"
-          :class="isSidebarCollapsed ? 'px-3.5 md:px-2 md:justify-center' : 'px-3.5'"
-        >
-          <!-- Título y Badge (visible en móvil y desktop expandido) -->
-          <div
-            class="flex items-center space-x-2.5 truncate"
-            :class="isSidebarCollapsed ? 'md:hidden' : 'flex'"
-          >
+        <div class="h-14 border-b border-white/60 flex items-center justify-between shrink-0 bg-white/40 px-3.5">
+          <!-- Título y Badge -->
+          <div class="flex items-center space-x-2.5 truncate">
             <div class="w-7 h-7 rounded-lg bg-[#0071E3] text-white flex items-center justify-center font-mono text-xs font-bold shadow-xs shrink-0">
               SV
             </div>
@@ -114,28 +133,19 @@
             </div>
           </div>
 
-          <!-- Si está colapsado en desktop: icono centrado que expande al click -->
-          <div v-if="isSidebarCollapsed" class="hidden md:flex items-center justify-center">
-            <button
-              type="button"
-              @click="toggleSidebarCollapse"
-              class="w-8 h-8 rounded-lg bg-[#0071E3] text-white flex items-center justify-center font-mono text-xs font-bold shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer"
-              title="Expandir barra lateral"
-            >
-              SV
-            </button>
-          </div>
-
-          <!-- Botón de colapsar / expandir en desktop (cuando está expandido) -->
+          <!-- Botón Fijar / Auto-ocultar en desktop -->
           <button
-            v-if="!isSidebarCollapsed"
             type="button"
-            @click="toggleSidebarCollapse"
-            class="hidden md:flex items-center justify-center w-7 h-7 rounded-[8px] apple-control-pill text-[#6E6E73] hover:text-[#1D1D1F] active:scale-95 transition-all cursor-pointer shrink-0"
-            title="Colapsar barra lateral"
+            @click="toggleSidebarPin"
+            class="hidden md:flex items-center justify-center w-7 h-7 rounded-[8px] apple-control-pill active:scale-95 transition-all cursor-pointer shrink-0"
+            :class="isSidebarPinned ? 'text-[#0071E3] bg-[#0071E3]/10 border-[#0071E3]/30' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            :title="isSidebarPinned ? 'Desfijar menú (ocultar automáticamente al quitar el mouse)' : 'Fijar menú lateral'"
           >
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+            <svg v-if="isSidebarPinned" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
+            </svg>
+            <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z" />
             </svg>
           </button>
 
@@ -157,20 +167,16 @@
           <template v-for="item in visibleMainMenu" :key="item.id">
             <div>
               <div
-                class="group flex items-center justify-between text-xs font-medium rounded-lg transition-all"
-                :class="[
-                  isSidebarCollapsed ? 'px-3 py-2 md:px-0 md:py-2.5 md:justify-center' : 'px-3 py-2',
-                  isItemActive(item)
-                    ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] font-semibold'
-                    : 'text-ink-secondary hover:text-ink hover:bg-white/60'
-                ]"
+                class="group flex items-center justify-between text-xs font-medium rounded-lg transition-all px-3 py-2"
+                :class="isItemActive(item)
+                  ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] font-semibold'
+                  : 'text-ink-secondary hover:text-ink hover:bg-white/60'"
               >
                 <!-- Enlace Principal -->
                 <Link
                   :href="getRouteHref(item)"
                   class="flex items-center space-x-2.5 flex-1 min-w-0"
-                  :class="isSidebarCollapsed ? 'md:justify-center md:space-x-0' : ''"
-                  @click="isMobileMenuOpen = false"
+                  @click="onNavLinkClick"
                   :title="item.name"
                 >
                   <!-- Iconos SVG minimalistas -->
@@ -214,20 +220,14 @@
                     <path v-else stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                   </svg>
 
-                  <!-- Texto del Item (oculto solo cuando desktop está colapsado) -->
-                  <span
-                    class="truncate"
-                    :class="isSidebarCollapsed ? 'md:hidden' : 'inline'"
-                  >
+                  <!-- Texto del Item -->
+                  <span class="truncate inline">
                     {{ item.name }}
                   </span>
                 </Link>
 
-                <!-- Badge y Chevron de Submódulos (ocultos en desktop colapsado) -->
-                <div
-                  class="flex items-center space-x-1 shrink-0 ml-1"
-                  :class="isSidebarCollapsed ? 'md:hidden' : 'flex'"
-                >
+                <!-- Badge y Chevron de Submódulos -->
+                <div class="flex items-center space-x-1 shrink-0 ml-1">
                   <span
                     v-if="item.badge"
                     class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded"
@@ -255,8 +255,7 @@
               <!-- Lista de Submódulos Desplegables (lateral/drawer) -->
               <div
                 v-if="getVisibleSubmodules(item).length > 0 && isSubmenuExpanded(item.id)"
-                class="pl-6 pr-1 py-1 space-y-0.5 border-l-2 border-black/[0.08] ml-4 mt-0.5"
-                :class="isSidebarCollapsed ? 'md:hidden' : 'block'"
+                class="pl-6 pr-1 py-1 space-y-0.5 border-l-2 border-black/[0.08] ml-4 mt-0.5 block"
               >
                 <template v-for="(sub, subIdx) in getVisibleSubmodules(item)" :key="sub.id || sub.route">
                   <!-- Separador de grupo si corresponde -->
@@ -272,7 +271,7 @@
                     :class="isSubActive(sub)
                       ? 'bg-[#0071E3]/10 text-[#0071E3] font-bold'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-white/50 font-medium'"
-                    @click="isMobileMenuOpen = false"
+                    @click="onNavLinkClick"
                   >
                     <span class="truncate">{{ sub.name }}</span>
                     <span v-if="isSubActive(sub)" class="w-1.5 h-1.5 rounded-full bg-[#0071E3] shrink-0"></span>
@@ -286,15 +285,9 @@
 
       <!-- Footer de Sesión Minimalista -->
       <div class="p-2.5 md:p-3 border-t border-white/60 bg-white/30 shrink-0 safe-bottom">
-        <div
-          class="apple-control-pill rounded-card p-2 flex items-center justify-between"
-          :class="isSidebarCollapsed ? 'md:p-1.5 md:justify-center' : 'p-2'"
-        >
-          <!-- Datos de usuario (ocultos en desktop colapsado) -->
-          <div
-            class="overflow-hidden pr-2"
-            :class="isSidebarCollapsed ? 'md:hidden' : 'block'"
-          >
+        <div class="apple-control-pill rounded-card p-2 flex items-center justify-between">
+          <!-- Datos de usuario -->
+          <div class="overflow-hidden pr-2 block">
             <div class="flex items-center space-x-1.5">
               <span
                 class="w-1.5 h-1.5 rounded-full shrink-0"
@@ -372,7 +365,7 @@
       <div v-if="fullBleed" class="flex-1 w-full flex flex-col min-h-0 overflow-hidden">
         <slot />
       </div>
-      <div v-else class="flex-1 p-2.5 sm:p-4 lg:p-6 max-w-[1750px] w-full mx-auto">
+      <div v-else class="flex-1 p-2 sm:p-3.5 lg:p-5 max-w-[1920px] w-full mx-auto">
         <slot />
       </div>
     </main>
@@ -393,14 +386,16 @@ defineProps({
 
 const page = usePage();
 const isMobileMenuOpen = ref(false);
-const isSidebarCollapsed = ref(false);
+const isSidebarPinned = ref(false);
+const isHoverExpanded = ref(false);
+let hoverCloseTimer = null;
 const expandedSubmenus = reactive({});
 
 onMounted(() => {
   try {
-    const saved = localStorage.getItem('supervisor_sidebar_collapsed');
+    const saved = localStorage.getItem('supervisor_sidebar_pinned');
     if (saved !== null) {
-      isSidebarCollapsed.value = saved === 'true';
+      isSidebarPinned.value = saved === 'true';
     }
   } catch {
     // localStorage no disponible en contexto restringido
@@ -410,21 +405,60 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (hoverCloseTimer) {
+    clearTimeout(hoverCloseTimer);
+    hoverCloseTimer = null;
+  }
   window.removeEventListener('keydown', handleKeyDown);
 });
 
 function handleKeyDown(e) {
-  if (e.key === 'Escape' && isMobileMenuOpen.value) {
-    isMobileMenuOpen.value = false;
+  if (e.key === 'Escape') {
+    if (isMobileMenuOpen.value) {
+      isMobileMenuOpen.value = false;
+    }
+    if (!isSidebarPinned.value && isHoverExpanded.value) {
+      isHoverExpanded.value = false;
+    }
   }
 }
 
-function toggleSidebarCollapse() {
-  isSidebarCollapsed.value = !isSidebarCollapsed.value;
+function onSidebarMouseEnter() {
+  if (hoverCloseTimer) {
+    clearTimeout(hoverCloseTimer);
+    hoverCloseTimer = null;
+  }
+  isHoverExpanded.value = true;
+}
+
+function onSidebarMouseLeave() {
+  if (isSidebarPinned.value) return;
+  if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
+  hoverCloseTimer = setTimeout(() => {
+    isHoverExpanded.value = false;
+    hoverCloseTimer = null;
+  }, 180);
+}
+
+function toggleSidebarPin() {
+  isSidebarPinned.value = !isSidebarPinned.value;
+  if (isSidebarPinned.value) {
+    isHoverExpanded.value = true;
+  }
   try {
-    localStorage.setItem('supervisor_sidebar_collapsed', String(isSidebarCollapsed.value));
+    localStorage.setItem('supervisor_sidebar_pinned', String(isSidebarPinned.value));
   } catch {
     // ignore
+  }
+  setTimeout(() => {
+    window.dispatchEvent(new Event('resize'));
+  }, 260);
+}
+
+function onNavLinkClick() {
+  isMobileMenuOpen.value = false;
+  if (!isSidebarPinned.value) {
+    isHoverExpanded.value = false;
   }
 }
 

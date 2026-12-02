@@ -1,20 +1,69 @@
 <template>
   <SupervisorLayout full-bleed title="NEXO > Mapa de Padrón">
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden p-2.5 sm:p-3 gap-2.5 font-sans">
+    <div class="flex-1 flex flex-col min-h-0 overflow-hidden p-2 sm:p-3 gap-2 sm:gap-2.5 font-sans">
       <!-- Barra de Filtros Compacta (No reactiva: se aplica al presionar Consultar) -->
-      <div class="relative z-[900] apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div class="relative z-[900] apple-glass-card rounded-[14px] p-2 sm:p-2.5 shrink-0">
+        <!-- Cabecera Compacta Móvil (< md) -->
+        <div class="flex md:hidden items-center justify-between gap-2">
+          <button
+            type="button"
+            @click="filtrosMovilAbiertos = !filtrosMovilAbiertos"
+            class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer min-w-0 flex-1"
+          >
+            <svg class="w-3.5 h-3.5 text-[#0071E3] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+            <span class="font-bold text-[#1D1D1F] shrink-0">Filtros</span>
+            <span class="text-[10px] text-[#6E6E73] truncate">· {{ etiquetaCanales }} · {{ etiquetaRutas }}</span>
+            <span
+              v-if="hayFiltrosPendientes"
+              class="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+              title="Filtros modificados"
+            ></span>
+            <svg
+              class="w-3.5 h-3.5 text-[#86868B] ml-auto shrink-0 transition-transform duration-150"
+              :class="filtrosMovilAbiertos ? 'rotate-180 text-[#0071E3]' : ''"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            @click="consultarDatos"
+            :disabled="cargando"
+            class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer disabled:opacity-70 shrink-0"
+            :class="hayFiltrosPendientes && !cargando ? 'ring-2 ring-amber-400/90' : ''"
+          >
+            <svg v-if="cargando" class="w-3.5 h-3.5 animate-spin text-white shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <svg v-else class="w-3.5 h-3.5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span>{{ cargando ? '...' : 'Consultar' }}</span>
+          </button>
+        </div>
+
+        <div
+          class="items-center gap-1.5 sm:gap-2"
+          :class="filtrosMovilAbiertos ? 'grid grid-cols-2 mt-2 pt-2 border-t border-black/[0.06] md:flex md:flex-wrap md:mt-0 md:pt-0 md:border-t-0' : 'hidden md:flex md:flex-wrap'"
+        >
           <!-- 1. Canal -->
           <div class="relative" ref="canalMenuRef">
             <button
               type="button"
               @click="toggleMenu('canales')"
-              class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+              class="w-full md:w-auto justify-between md:justify-start flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
-              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider shrink-0">Canal:</span>
               <span class="max-w-[115px] truncate font-bold text-[#0071E3]">{{ etiquetaCanales }}</span>
               <svg
-                class="w-3 h-3 text-[#86868B] transition-transform duration-150"
+                class="w-3 h-3 text-[#86868B] transition-transform duration-150 shrink-0"
                 :class="menuAbierto === 'canales' ? 'rotate-180 text-[#0071E3]' : ''"
                 fill="none"
                 stroke="currentColor"
@@ -26,7 +75,7 @@
 
             <div
               v-if="menuAbierto === 'canales'"
-              class="absolute top-full left-0 mt-2 w-56 glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
+              class="absolute top-full left-0 mt-2 w-[min(calc(100vw-2rem),14rem)] glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodosCanales" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todos</button>
@@ -60,12 +109,12 @@
             <button
               type="button"
               @click="toggleMenu('rutas')"
-              class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+              class="w-full md:w-auto justify-between md:justify-start flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
-              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Rutas:</span>
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider shrink-0">Rutas:</span>
               <span class="max-w-[125px] truncate font-bold text-[#0071E3]">{{ etiquetaRutas }}</span>
               <svg
-                class="w-3 h-3 text-[#86868B] transition-transform duration-150"
+                class="w-3 h-3 text-[#86868B] transition-transform duration-150 shrink-0"
                 :class="menuAbierto === 'rutas' ? 'rotate-180 text-[#0071E3]' : ''"
                 fill="none"
                 stroke="currentColor"
@@ -77,7 +126,7 @@
 
             <div
               v-if="menuAbierto === 'rutas'"
-              class="absolute top-full left-0 mt-2 w-68 glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
+              class="absolute top-full right-0 md:right-auto md:left-0 mt-2 w-[min(calc(100vw-2rem),17rem)] glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodasRutas" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todas</button>
@@ -123,12 +172,12 @@
             <button
               type="button"
               @click="toggleMenu('dias')"
-              class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+              class="w-full md:w-auto justify-between md:justify-start flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             >
-              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Días:</span>
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider shrink-0">Días:</span>
               <span class="max-w-[115px] truncate font-bold text-[#0071E3]">{{ etiquetaDias }}</span>
               <svg
-                class="w-3 h-3 text-[#86868B] transition-transform duration-150"
+                class="w-3 h-3 text-[#86868B] transition-transform duration-150 shrink-0"
                 :class="menuAbierto === 'dias' ? 'rotate-180 text-[#0071E3]' : ''"
                 fill="none"
                 stroke="currentColor"
@@ -140,7 +189,7 @@
 
             <div
               v-if="menuAbierto === 'dias'"
-              class="absolute top-full left-0 mt-2 w-52 glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
+              class="absolute top-full left-0 mt-2 w-[min(calc(100vw-2rem),13.5rem)] glass-dropdown rounded-[14px] z-[910] p-2 space-y-1 shadow-float"
             >
               <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
                 <button type="button" @click="seleccionarTodosDias" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Todos</button>
@@ -169,44 +218,9 @@
             </div>
           </div>
 
-          <!-- 4. Estado Cliente -->
-          <div class="inline-flex items-center apple-control-pill rounded-[10px] p-0.5 text-[10.5px] font-bold">
-            <button
-              v-for="est in estadosOpciones"
-              :key="est.id"
-              type="button"
-              @click="filtroEstado = est.id"
-              class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
-              :class="filtroEstado === est.id ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            >
-              {{ est.label }}
-            </button>
-          </div>
-
-          <!-- 5. Color por Ruta / Día -->
-          <div class="inline-flex items-center gap-1 apple-control-pill rounded-[10px] p-0.5 text-[10.5px] font-bold">
-            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider pl-1.5">Color:</span>
-            <button
-              type="button"
-              @click="filtroColorPor = 'ruta'"
-              class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
-              :class="filtroColorPor === 'ruta' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            >
-              Ruta
-            </button>
-            <button
-              type="button"
-              @click="filtroColorPor = 'dia'"
-              class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
-              :class="filtroColorPor === 'dia' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            >
-              Día
-            </button>
-          </div>
-
           <!-- 6. Toggle Fronteras de Ruta -->
           <label
-            class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+            class="flex items-center justify-center md:justify-start gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
             title="Incluir o excluir polígonos de fronteras de ruta al consultar"
           >
             <input
@@ -217,8 +231,43 @@
             <span class="whitespace-nowrap">Fronteras Ruta</span>
           </label>
 
+          <!-- 4. Estado Cliente -->
+          <div class="col-span-2 md:col-span-1 flex md:inline-flex items-center justify-between md:justify-start apple-control-pill rounded-[10px] p-0.5 text-[10.5px] font-bold">
+            <button
+              v-for="est in estadosOpciones"
+              :key="est.id"
+              type="button"
+              @click="filtroEstado = est.id"
+              class="flex-1 md:flex-none px-2 py-1 rounded-[7px] transition-all cursor-pointer text-center"
+              :class="filtroEstado === est.id ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            >
+              {{ est.label }}
+            </button>
+          </div>
+
+          <!-- 5. Color por Ruta / Día -->
+          <div class="col-span-2 md:col-span-1 flex md:inline-flex items-center gap-1 apple-control-pill rounded-[10px] p-0.5 text-[10.5px] font-bold">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider pl-1.5 shrink-0">Color:</span>
+            <button
+              type="button"
+              @click="filtroColorPor = 'ruta'"
+              class="flex-1 md:flex-none px-2 py-1 rounded-[7px] transition-all cursor-pointer text-center"
+              :class="filtroColorPor === 'ruta' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            >
+              Ruta
+            </button>
+            <button
+              type="button"
+              @click="filtroColorPor = 'dia'"
+              class="flex-1 md:flex-none px-2 py-1 rounded-[7px] transition-all cursor-pointer text-center"
+              :class="filtroColorPor === 'dia' ? 'bg-white text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            >
+              Día
+            </button>
+          </div>
+
           <!-- 7. Buscador de Cliente -->
-          <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
+          <div class="col-span-2 md:col-span-1 flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1">
             <svg class="w-3.5 h-3.5 text-[#86868B] shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
@@ -227,7 +276,7 @@
               type="text"
               placeholder="Buscar ID o cliente..."
               @keyup.enter="consultarDatos"
-              class="bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-32 sm:w-40"
+              class="bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-full md:w-36 lg:w-44"
             />
             <button
               v-if="filtroBusqueda"
@@ -240,12 +289,12 @@
             </button>
           </div>
 
-          <!-- 8. Botón Consultar Principal -->
+          <!-- 8. Botón Consultar Principal (Desktop >= md) -->
           <button
             type="button"
             @click="consultarDatos"
             :disabled="cargando"
-            class="relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer disabled:opacity-70 shrink-0"
+            class="hidden md:flex relative items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer disabled:opacity-70 shrink-0"
             :class="hayFiltrosPendientes && !cargando ? 'ring-2 ring-amber-400/90' : ''"
             :title="hayFiltrosPendientes ? 'Tienes filtros modificados: haz clic en Consultar para aplicar' : 'Consultar padrón y fronteras de ruta'"
           >
@@ -289,14 +338,14 @@
         </div>
 
         <!-- Controles Flotantes Superiores Derecha (Capas, Etiquetas, Encuadrar) -->
-        <div class="absolute top-3 right-3 z-[450] flex items-center gap-1.5 flex-wrap justify-end">
-          <div class="inline-flex p-0.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold">
+        <div class="absolute top-2 right-2 sm:top-3 sm:right-3 z-[450] flex items-center gap-1 sm:gap-1.5 flex-wrap justify-end max-w-[calc(100%-3.75rem)] sm:max-w-none">
+          <div class="inline-flex p-0.5 glass-dropdown rounded-[10px] shadow-md text-[10px] sm:text-[10.5px] font-bold">
             <button
               v-for="(layer, key) in mapsConfig.tileLayers"
               :key="key"
               type="button"
               @click="cambiarCapaMapa(key)"
-              class="px-2.5 py-1 rounded-[8px] transition-all cursor-pointer"
+              class="px-2 sm:px-2.5 py-1 rounded-[8px] transition-all cursor-pointer"
               :class="capaActual === key ? 'bg-[#0071E3] text-white shadow-xs' : 'text-[#48484A] hover:text-[#1D1D1F]'"
             >
               {{ layer.name }}
@@ -307,7 +356,7 @@
             v-if="leyendaFiltro?.dia && clientesConOrdenEnMapa.length > 0"
             type="button"
             @click="toggleLineasRecorrido"
-            class="px-2.5 py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1"
+            class="px-2 sm:px-2.5 py-1 sm:py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10px] sm:text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1"
             :class="mostrarLineasRecorrido ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
             title="Mostrar u ocultar línea que une la secuencia cronológica (1 → 2 → 3...)"
           >
@@ -322,7 +371,7 @@
             v-if="filtrosAplicados.verFronteras"
             type="button"
             @click="mostrarEtiquetasRuta = !mostrarEtiquetasRuta"
-            class="px-2.5 py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold transition-all cursor-pointer"
+            class="px-2 sm:px-2.5 py-1 sm:py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10px] sm:text-[10.5px] font-bold transition-all cursor-pointer"
             :class="mostrarEtiquetasRuta ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
             title="Mostrar u ocultar nombres de ruta sobre los polígonos"
           >
@@ -332,7 +381,7 @@
           <button
             type="button"
             @click="ajustarEncuadre"
-            class="px-2.5 py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold text-[#1D1D1F] hover:text-[#0071E3] transition-all cursor-pointer"
+            class="px-2 sm:px-2.5 py-1 sm:py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10px] sm:text-[10.5px] font-bold text-[#1D1D1F] hover:text-[#0071E3] transition-all cursor-pointer"
             title="Ajustar vista al padrón y fronteras visibles"
           >
             Encuadrar
@@ -341,14 +390,17 @@
 
         <!-- Panel Flotante Inferior Izquierda: Resumen y Leyenda Matricial (Ruta × Día) -->
         <div
-          class="absolute bottom-3 left-3 z-[450] glass-dropdown rounded-[12px] shadow-float overflow-hidden transition-all"
-          :class="leyendaAbierta ? 'max-w-[92vw] sm:max-w-[470px]' : 'max-w-[270px]'"
+          class="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 z-[450] glass-dropdown rounded-[12px] shadow-float overflow-hidden transition-all"
+          :class="[
+            leyendaAbierta ? 'max-w-[calc(100vw-1.75rem)] sm:max-w-[470px]' : 'max-w-[calc(100vw-1.75rem)] sm:max-w-[270px]',
+            clienteSeleccionado ? 'hidden md:block' : ''
+          ]"
         >
           <div
             @click="leyendaAbierta = !leyendaAbierta"
-            class="px-3 py-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/40 transition-colors"
+            class="px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3 cursor-pointer hover:bg-white/40 transition-colors"
           >
-            <div class="flex items-center gap-2 text-[10.5px] font-mono flex-wrap">
+            <div class="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[10.5px] font-mono flex-wrap">
               <span class="font-bold text-[#1D1D1F]">{{ clientesEnMapa.length }}<span v-if="leyendaFiltro" class="text-[#86868B] font-normal">/{{ clientesVisibles.length }}</span> cli</span>
               <span class="text-[#86868B]">·</span>
               <span class="font-semibold text-[#0071E3]">{{ clientesConGpsVisibles.length }} GPS</span>
@@ -375,7 +427,7 @@
             </svg>
           </div>
 
-          <div v-if="leyendaAbierta" class="border-t border-black/[0.06] max-h-60 overflow-auto custom-scroll">
+          <div v-if="leyendaAbierta" class="border-t border-black/[0.06] max-h-[42vh] sm:max-h-60 overflow-auto custom-scroll">
             <div v-if="matrizLeyenda.filas.length === 0" class="text-[10px] text-[#86868B] text-center py-3 px-4">
               Sin rutas ni clientes cargados
             </div>
@@ -490,9 +542,9 @@
         <!-- Tarjeta Flotante de Cliente Seleccionado -->
         <div
           v-if="clienteSeleccionado"
-          class="absolute bottom-3 right-3 z-[460] w-[300px] sm:w-[330px] glass-dropdown rounded-[14px] shadow-float border border-white/80 overflow-hidden"
+          class="absolute inset-x-2 bottom-2 sm:inset-x-auto sm:bottom-3 sm:right-3 z-[460] w-auto sm:w-[330px] max-h-[55vh] flex flex-col glass-dropdown rounded-[14px] shadow-float border border-white/80 overflow-hidden"
         >
-          <div class="px-3.5 py-2.5 bg-white/70 border-b border-black/[0.06] flex items-start justify-between gap-2">
+          <div class="px-3.5 py-2.5 bg-white/70 border-b border-black/[0.06] flex items-start justify-between gap-2 shrink-0">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/[0.06] text-[#1D1D1F]">
@@ -519,7 +571,7 @@
             </button>
           </div>
 
-          <div class="p-3 space-y-2 text-[11px]">
+          <div class="p-3 space-y-2 text-[11px] overflow-y-auto custom-scroll">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span
                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold text-white"
@@ -653,10 +705,11 @@ const filtrosAplicados = ref({
 })
 
 const menuAbierto = ref(null)
+const filtrosMovilAbiertos = ref(false)
 const canalMenuRef = ref(null)
 const rutasMenuRef = ref(null)
 const diasMenuRef = ref(null)
-const leyendaAbierta = ref(true)
+const leyendaAbierta = ref(typeof window !== 'undefined' ? window.innerWidth >= 768 : true)
 const leyendaFiltro = ref(null) // null | { ruta: string, dia: string | null }
 const mostrarEtiquetasRuta = ref(true)
 const mostrarLineasRecorrido = ref(true)
@@ -1187,6 +1240,7 @@ function enfocarRutaDia(ruta, diaKey) {
 async function consultarDatos() {
   const reqId = ++requestSequence
   menuAbierto.value = null
+  filtrosMovilAbiertos.value = false
   cargando.value = true
   errorMsg.value = null
   cerrarDetalleCliente()
@@ -1273,6 +1327,12 @@ function handleKeyDown(e) {
   }
 }
 
+function handleWindowResize() {
+  if (map) {
+    map.invalidateSize()
+  }
+}
+
 watch(mostrarEtiquetasRuta, () => {
   renderFronteras()
 })
@@ -1281,10 +1341,18 @@ watch(mostrarLineasRecorrido, () => {
   renderRecorrido()
 })
 
+watch(filtrosMovilAbiertos, async () => {
+  await nextTick()
+  if (map) {
+    map.invalidateSize()
+  }
+})
+
 onMounted(async () => {
   registerRutasCatalogo(props.catalogo_rutas)
   document.addEventListener('pointerdown', handleClickOutside, true)
   document.addEventListener('keydown', handleKeyDown)
+  window.addEventListener('resize', handleWindowResize)
   await nextTick()
   initMap()
   await consultarDatos()
@@ -1293,6 +1361,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleClickOutside, true)
   document.removeEventListener('keydown', handleKeyDown)
+  window.removeEventListener('resize', handleWindowResize)
   if (map) {
     map.remove()
     map = null
