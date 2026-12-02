@@ -1201,10 +1201,24 @@
                                               </div>
                                             </th>
                                             <th
-                                              class="py-2 px-2 text-center font-sans whitespace-nowrap"
-                                              title="Días de visita en el mes (resaltado = ya pasó, normal = restante)"
+                                              class="py-1.5 px-2 text-center font-mono whitespace-nowrap"
+                                              title="Fechas de visita en el mes (resaltado = ya pasó, vacío = restante)"
                                             >
-                                              Visitas Mes
+                                              <div
+                                                v-if="casillasVisitasMesCobCore(g.dia).length > 0"
+                                                class="inline-flex items-center justify-center gap-1"
+                                              >
+                                                <span
+                                                  v-for="cas in casillasVisitasMesCobCore(g.dia)"
+                                                  :key="cas.fecha"
+                                                  class="inline-flex items-center justify-center w-5 text-[9px] font-bold"
+                                                  :class="cas.yaPaso ? 'text-[#0071E3]' : 'text-[#86868B]'"
+                                                  :title="`${g.dia} ${cas.fechaFmt}`"
+                                                >
+                                                  {{ cas.diaNum }}
+                                                </span>
+                                              </div>
+                                              <span v-else class="font-sans">Visitas</span>
                                             </th>
                                             <th class="py-2 px-2 text-center font-mono whitespace-nowrap">Foto</th>
                                             <th
@@ -1289,14 +1303,12 @@
                                                   <span
                                                     v-for="cas in casillasVisitasMesCobCore(g.dia)"
                                                     :key="cas.fecha"
-                                                    class="inline-flex items-center justify-center w-5 h-5 rounded-[5px] text-[9px] font-mono border transition-colors select-none"
+                                                    class="inline-flex items-center justify-center w-5 h-4 rounded-[4px] border transition-colors select-none"
                                                     :class="cas.yaPaso
-                                                      ? 'bg-[#0071E3] text-white border-[#0071E3] font-bold shadow-2xs'
-                                                      : 'bg-white text-[#6E6E73] border-black/[0.15] font-medium'"
+                                                      ? 'bg-[#0071E3] border-[#0071E3] shadow-2xs'
+                                                      : 'bg-white border-black/[0.18]'"
                                                     :title="`${g.dia} ${cas.fechaFmt} — ${cas.yaPaso ? 'Ya pasó' : 'Pendiente'}`"
-                                                  >
-                                                    {{ cas.diaNum }}
-                                                  </span>
+                                                  ></span>
                                                 </div>
                                                 <span v-else class="text-[#AEAEB2]">-</span>
                                               </td>
