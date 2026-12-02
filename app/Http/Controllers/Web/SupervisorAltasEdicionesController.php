@@ -148,6 +148,7 @@ class SupervisorAltasEdicionesController extends Controller
                 'telefono' => $request->input('telefono') !== null ? (string) $request->input('telefono') : null,
                 'nit' => $request->input('nit') !== null ? (string) $request->input('nit') : null,
                 'exclude_id' => $request->filled('exclude_id') ? (int) $request->input('exclude_id') : null,
+                'canal' => $request->filled('canal') ? (string) $request->input('canal') : '',
             ];
 
             $result = $action->execute($params);

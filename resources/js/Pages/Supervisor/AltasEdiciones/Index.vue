@@ -1242,7 +1242,7 @@
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                     <span class="text-[11px] font-bold text-[#1D1D1F] tracking-tight">
-                      Clientes Cercanos (Radio 200m)
+                      Comparación Global (200m + NIT/Tel)
                     </span>
                   </div>
                   <span
@@ -1250,14 +1250,14 @@
                     class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full"
                     :class="datosCercanos.tiene_duplicados ? 'bg-[#FF3B30] text-white shadow-2xs' : 'bg-[#EBF9EF] text-[#248A3D] border border-[#248A3D]/20'"
                   >
-                    {{ datosCercanos.tiene_duplicados ? 'COINCIDENCIAS DETECTADAS' : `${datosCercanos.total_cercanos} en 200m` }}
+                    {{ datosCercanos.tiene_duplicados ? 'COINCIDENCIAS DETECTADAS' : `${datosCercanos.total_cercanos} en global` }}
                   </span>
                 </div>
 
                 <!-- Cargando -->
                 <div v-if="cargandoCercanos" class="py-4 flex flex-col items-center justify-center gap-2 text-xs text-[#6E6E73] bg-[#FBFBFD] rounded-[8px] border border-dashed border-[#E5E5EA]">
                   <span class="w-4 h-4 rounded-full border-2 border-[#0071E3] border-t-transparent animate-spin"></span>
-                  <span class="font-medium text-[11px]">Escaneando clientes de cualquier ruta en 200m a la redonda...</span>
+                  <span class="font-medium text-[11px]">Escaneando padrón global (todos los canales) en 200m + NIT/Teléfono...</span>
                 </div>
 
                 <div v-else-if="datosCercanos" class="space-y-2.5">
@@ -1290,45 +1290,57 @@
                     </span>
                   </div>
 
-                  <!-- Filtro interactivo de clientes cercanos -->
+                  <!-- Filtro interactivo de clientes cercanos y alcance por canal -->
                   <div v-if="datosCercanos.clientes_cercanos && datosCercanos.clientes_cercanos.length > 0">
-                    <div class="flex items-center justify-between gap-1 pb-1 border-b border-[#E5E5EA]">
-                      <div class="flex items-center gap-1">
+                    <div class="flex items-center justify-between gap-1.5 flex-wrap pb-1.5 border-b border-[#E5E5EA]">
+                      <div class="flex items-center gap-1 flex-wrap">
                         <button
                           type="button"
                           @click="filtroCercanosTipo = 'todos'"
                           class="px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer"
                           :class="filtroCercanosTipo === 'todos' ? 'bg-[#0071E3] text-white' : 'bg-[#F2F2F7] text-[#6E6E73] hover:text-[#1D1D1F]'"
                         >
-                          Todos ({{ datosCercanos.clientes_cercanos.length }})
+                          Todos ({{ clientesCercanosPorCanal.length }})
                         </button>
                         <button
-                          v-if="datosCercanos.clientes_cercanos.some(x => x.tiene_duplicidad)"
+                          v-if="clientesCercanosPorCanal.some(x => x.tiene_duplicidad)"
                           type="button"
                           @click="filtroCercanosTipo = 'alertas'"
                           class="px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer"
                           :class="filtroCercanosTipo === 'alertas' ? 'bg-[#FF3B30] text-white' : 'bg-[#FFF2F2] text-[#D70015] hover:bg-[#FFE5E5]'"
                         >
-                          Alertas ({{ datosCercanos.clientes_cercanos.filter(x => x.tiene_duplicidad).length }})
+                          Alertas ({{ clientesCercanosPorCanal.filter(x => x.tiene_duplicidad).length }})
                         </button>
                         <button
-                          v-if="datosCercanos.clientes_cercanos.some(x => x.fotos_count > 0 || x.ultima_foto)"
+                          v-if="clientesCercanosPorCanal.some(x => x.fotos_count > 0 || x.ultima_foto)"
                           type="button"
                           @click="filtroCercanosTipo = 'fotos'"
                           class="px-2 py-0.5 rounded text-[10px] font-semibold transition-colors cursor-pointer"
                           :class="filtroCercanosTipo === 'fotos' ? 'bg-[#5856D6] text-white' : 'bg-[#F4F3FF] text-[#5856D6] hover:bg-[#EBE9FE]'"
                         >
-                          Con Fotos ({{ datosCercanos.clientes_cercanos.filter(x => x.fotos_count > 0 || x.ultima_foto).length }})
+                          Con Fotos ({{ clientesCercanosPorCanal.filter(x => x.fotos_count > 0 || x.ultima_foto).length }})
                         </button>
                       </div>
 
-                      <button
-                        type="button"
-                        @click="mostrarListaCercanos = !mostrarListaCercanos"
-                        class="text-[10px] text-[#0071E3] font-semibold hover:underline cursor-pointer"
-                      >
-                        {{ mostrarListaCercanos ? 'Ocultar' : 'Ver lista' }}
-                      </button>
+                      <div class="flex items-center gap-1.5">
+                        <select
+                          v-model="filtroCercanosCanal"
+                          class="h-6 px-1.5 rounded bg-[#F2F2F7] border border-[#E5E5EA] text-[10px] font-semibold text-[#1D1D1F] focus:outline-none focus:border-[#0071E3] cursor-pointer"
+                          title="Por defecto compara contra el padrón global (todos los canales)"
+                        >
+                          <option value="TODOS">Global (Todos)</option>
+                          <option v-for="cn in (datosCercanos.canales_encontrados || [])" :key="cn" :value="cn">
+                            Solo {{ cn }}
+                          </option>
+                        </select>
+                        <button
+                          type="button"
+                          @click="mostrarListaCercanos = !mostrarListaCercanos"
+                          class="text-[10px] text-[#0071E3] font-semibold hover:underline cursor-pointer"
+                        >
+                          {{ mostrarListaCercanos ? 'Ocultar' : 'Ver lista' }}
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Lista de tarjetas de clientes cercanos -->
@@ -1343,6 +1355,14 @@
                         <div class="flex items-start justify-between gap-1.5">
                           <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                             <span
+                              v-if="c.fuera_de_radio"
+                              class="px-1.5 py-0.2 rounded font-mono font-bold text-[9.5px] bg-[#FF3B30] text-white"
+                              title="Coincidencia detectada en el padrón global fuera del radio de 200m"
+                            >
+                              Global · {{ c.distancia_metros !== null && c.distancia_metros !== undefined ? formatDistanciaTexto(c.distancia_metros) : 'Sin GPS' }}
+                            </span>
+                            <span
+                              v-else
                               class="px-1.5 py-0.2 rounded font-mono font-bold text-[9.5px]"
                               :class="c.distancia_metros <= 20 ? 'bg-[#FF3B30] text-white' : (c.distancia_metros <= 50 ? 'bg-[#FFF5E5] text-[#B25E00] border border-[#B25E00]/20' : 'bg-[#F2F2F7] text-[#6E6E73]')"
                             >
@@ -1359,9 +1379,18 @@
                             </span>
                           </div>
 
-                          <span class="px-1.5 py-0.2 bg-[#F2F2F7] text-[#1D1D1F] border border-[#E5E5EA] rounded font-mono font-bold text-[9.5px] shrink-0">
-                            Ruta {{ c.ruta }}
-                          </span>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <span
+                              v-if="c.canal"
+                              class="px-1.5 py-0.2 bg-[#EBF5FF] text-[#0071E3] border border-[#0071E3]/20 rounded font-mono font-bold text-[9px]"
+                              title="Canal comercial del cliente"
+                            >
+                              {{ c.canal }}
+                            </span>
+                            <span class="px-1.5 py-0.2 bg-[#F2F2F7] text-[#1D1D1F] border border-[#E5E5EA] rounded font-mono font-bold text-[9.5px]">
+                              Ruta {{ c.ruta }}
+                            </span>
+                          </div>
                         </div>
 
                         <!-- Cuerpo con miniatura de foto y datos del cliente -->
@@ -3828,9 +3857,18 @@ const fotoActualModal = computed(() => {
   return modalFotos.fotos[modalFotos.indice] || modalFotos.fotos[0] || null;
 });
 
-const clientesCercanosFiltrados = computed(() => {
+const filtroCercanosCanal = ref('TODOS');
+
+const clientesCercanosPorCanal = computed(() => {
   if (!datosCercanos.value || !Array.isArray(datosCercanos.value.clientes_cercanos)) return [];
   const list = datosCercanos.value.clientes_cercanos;
+  if (!filtroCercanosCanal.value || filtroCercanosCanal.value === 'TODOS') return list;
+  const target = String(filtroCercanosCanal.value).trim().toUpperCase();
+  return list.filter(x => String(x.canal || '').trim().toUpperCase() === target);
+});
+
+const clientesCercanosFiltrados = computed(() => {
+  const list = clientesCercanosPorCanal.value;
   if (filtroCercanosTipo.value === 'alertas') {
     return list.filter(x => x.tiene_duplicidad);
   }
@@ -4914,6 +4952,8 @@ function limpiarLienasAuxiliares() {
 function consultarCercanos(r) {
   if (!canCercanos.value) return;
   datosCercanos.value = null;
+  filtroCercanosCanal.value = 'TODOS';
+  filtroCercanosTipo.value = 'todos';
   const lat = Number(r.latitud);
   const lng = Number(r.longitud);
 
@@ -5175,7 +5215,7 @@ function dibujarCercanosEnMapa(r, data) {
       nearMarker.bindTooltip(`
         <div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; font-size: 11px; line-height: 1.3;">
           <strong style="color: ${esDupe ? '#D70015' : '#1D1D1F'}">${escapeHtml(c.cliente)}</strong> (${c.distancia_metros}m)<br/>
-          <span style="color: #6E6E73;">Ruta: <strong>${escapeHtml(c.ruta)}</strong></span>
+          <span style="color: #6E6E73;">Ruta: <strong>${escapeHtml(c.ruta)}</strong>${c.canal ? ` · <strong>${escapeHtml(c.canal)}</strong>` : ''}</span>
           ${c.tipo_negocio ? `<br/><span style="color: #86868B;">${escapeHtml(c.tipo_negocio)}</span>` : ''}
           ${esDupe ? '<div style="color: #FF3B30; font-weight: 700; margin-top: 2px;">Coincidencia de datos</div>' : ''}
         </div>

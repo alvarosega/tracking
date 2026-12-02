@@ -32,11 +32,49 @@ class GetClientesCercanosAltasAction
         $lng = (float) $params['longitud'];
         $radio = isset($params['radio']) ? max(10, min(1000, (int) $params['radio'])) : self::DEFAULT_RADIO_METROS;
         $excludeId = isset($params['exclude_id']) ? (int) $params['exclude_id'] : null;
+        $canalFiltro = strtoupper(trim((string) ($params['canal'] ?? '')));
+        if ($canalFiltro === 'TODOS') {
+            $canalFiltro = '';
+        }
 
         $candidatoNombre = isset($params['cliente']) ? trim((string) $params['cliente']) : '';
         $candidatoCelular = $this->cleanDigits($params['celular'] ?? null);
         $candidatoTelefono = $this->cleanDigits($params['telefono'] ?? null);
         $candidatoNit = $this->cleanDigits($params['nit'] ?? null);
+
+        // Mapa ruta -> canal desde dim_rutas para etiquetar todos los resultados
+        $rutaCanalMap = [];
+        try {
+            $dimRows = DB::connection('supervisor')->table('dim_rutas')
+                ->whereNotNull('ruta')
+                ->select(['ruta', 'canal'])
+                ->get();
+            foreach ($dimRows as $dr) {
+                $rKey = strtoupper(trim((string) $dr->ruta));
+                $cVal = strtoupper(trim((string) ($dr->canal ?? '')));
+                if ($rKey !== '' && $cVal !== '') {
+                    $rutaCanalMap[$rKey] = $cVal;
+                }
+            }
+        } catch (\Throwable) {
+            // Continuar con mapa vacío
+        }
+
+        $resolverCanal = static function (?string $ruta) use ($rutaCanalMap): string {
+            $rKey = strtoupper(trim((string) $ruta));
+            if ($rKey === '') {
+                return 'SIN CANAL';
+            }
+            if (isset($rutaCanalMap[$rKey])) {
+                return $rutaCanalMap[$rKey];
+            }
+            foreach (['TDB', 'MAY', 'PRT', 'HOR', 'MOD', 'SUP'] as $pref) {
+                if (str_starts_with($rKey, $pref)) {
+                    return $pref;
+                }
+            }
+            return 'OTRO';
+        };
 
         // 1. Optimización por Caja Delimitadora (Bounding Box) antes de Haversine
         $deltaLat = ($radio + 150) / 111139.0;
@@ -84,9 +122,73 @@ class GetClientesCercanosAltasAction
 
         // Deduplicar en memoria por cliente_id para soportar clientes con múltiples días de visita
         $clientesQuery = $clientesRaw->unique('cliente_id');
+        $cidsEnRadio = $clientesQuery->pluck('cliente_id')->filter()->map(fn ($id) => (int) $id)->all();
 
-        // Consultar fotografías registradas en visitas para los clientes encontrados
-        $clienteIds = $clientesQuery->pluck('cliente_id')->filter()->unique()->toArray();
+        // 2.5. Búsqueda GLOBAL en todo pan_ruteo (todos los canales, fuera del radio de 200m)
+        // para detectar coincidencias de NIT/CI o Teléfono/Celular sin importar distancia ni canal
+        $clientesGlobalesFueraRadio = collect();
+        $telsBuscar = array_values(array_unique(array_filter([
+            ($candidatoCelular && strlen($candidatoCelular) >= 7) ? substr($candidatoCelular, -7) : null,
+            ($candidatoTelefono && strlen($candidatoTelefono) >= 7) ? substr($candidatoTelefono, -7) : null,
+        ])));
+        $nitBuscar = ($candidatoNit && strlen($candidatoNit) >= 5 && !preg_match('/^0+$/', $candidatoNit))
+            ? $candidatoNit
+            : null;
+
+        if (!empty($telsBuscar) || $nitBuscar !== null) {
+            try {
+                $globalQuery = DB::connection('supervisor')
+                    ->table('pan_ruteo')
+                    ->where(function ($q) use ($telsBuscar, $nitBuscar): void {
+                        if ($nitBuscar !== null) {
+                            $q->orWhere('nit', 'LIKE', "%{$nitBuscar}%")
+                              ->orWhere('ci', 'LIKE', "%{$nitBuscar}%");
+                        }
+                        foreach ($telsBuscar as $tel7) {
+                            $q->orWhere('celular', 'LIKE', "%{$tel7}%")
+                              ->orWhere('telefono', 'LIKE', "%{$tel7}%");
+                        }
+                    });
+
+                if (!empty($cidsEnRadio)) {
+                    $globalQuery->whereNotIn('cliente_id', $cidsEnRadio);
+                }
+
+                $clientesGlobalesFueraRadio = $globalQuery
+                    ->select([
+                        'id',
+                        'cliente_id',
+                        DB::raw("COALESCE(NULLIF(cliente, ''), cliente_norm, 'Cliente Sin Nombre') as cliente"),
+                        'cliente_norm',
+                        'nombre_factura',
+                        'nit',
+                        'ci',
+                        'ruta',
+                        'vendedor',
+                        DB::raw("COALESCE(TRIM(dia_norm), TRIM(dia), 'SIN DIA') as dia"),
+                        'direccion',
+                        'referencia',
+                        'tipo_negocio',
+                        DB::raw("COALESCE(NULLIF(celular, ''), telefono) as celular"),
+                        'telefono',
+                        DB::raw("COALESCE(NULLIF(estado, ''), 'Activo') as estado"),
+                        'latitud',
+                        'longitud',
+                    ])
+                    ->limit(60)
+                    ->get()
+                    ->unique('cliente_id');
+            } catch (\Throwable) {
+                $clientesGlobalesFueraRadio = collect();
+            }
+        }
+
+        // Consultar fotografías registradas en visitas para todos los clientes encontrados (en radio + globales)
+        $clienteIds = $clientesQuery->pluck('cliente_id')
+            ->merge($clientesGlobalesFueraRadio->pluck('cliente_id'))
+            ->filter()
+            ->unique()
+            ->toArray();
         $fotosVisitasMap = [];
         if (!empty($clienteIds)) {
             try {
@@ -203,18 +305,21 @@ class GetClientesCercanosAltasAction
 
             $cidInt = (int) $c->cliente_id;
             $fotoInfo = $fotosVisitasMap[$cidInt] ?? null;
+            $canalCli = $resolverCanal((string) $c->ruta);
 
             $clientesCercanos[] = [
                 'id' => (int) $c->id,
                 'cliente_id' => $cidInt,
                 'saneamiento_id' => null,
                 'es_alta_pendiente' => false,
+                'fuera_de_radio' => false,
                 'cliente' => trim((string) $c->cliente),
                 'cliente_norm' => trim((string) ($c->cliente_norm ?? '')),
                 'nombre_factura' => trim((string) ($c->nombre_factura ?? '')),
                 'nit' => trim((string) ($c->nit ?? '')),
                 'ci' => trim((string) ($c->ci ?? '')),
                 'ruta' => trim((string) $c->ruta),
+                'canal' => $canalCli,
                 'vendedor' => trim((string) ($c->vendedor ?? '')),
                 'dia' => trim((string) ($c->dia ?? 'SIN DIA')),
                 'tipo_negocio' => trim((string) ($c->tipo_negocio ?? '')),
@@ -236,6 +341,78 @@ class GetClientesCercanosAltasAction
                 'ultima_foto' => $fotoInfo['ultima_foto'] ?? null,
                 'photo_url' => $fotoInfo['ultima_foto'] ?? null,
                 'foto_fecha' => $fotoInfo['ultima_fecha'] ?? null,
+            ];
+        }
+
+        // 4.5. Evaluar coincidencias GLOBALES fuera de radio (solo agregar si confirman NIT o Teléfono duplicado)
+        foreach ($clientesGlobalesFueraRadio as $cg) {
+            $latG = (float) ($cg->latitud ?? 0);
+            $lngG = (float) ($cg->longitud ?? 0);
+            $tieneGpsG = ($latG != 0.0 && $lngG != 0.0);
+            $distG = $tieneGpsG ? $this->calcularDistanciaMetros($lat, $lng, $latG, $lngG) : 999999.0;
+
+            $canalCliG = $resolverCanal((string) $cg->ruta);
+            $nitRealG = trim((string) ($cg->nit ?: ($cg->ci ?? '')));
+            $analisisG = $this->analizarCoincidencias(
+                candidatoNombre: '',
+                candidatoCelular: $candidatoCelular,
+                candidatoTelefono: $candidatoTelefono,
+                candidatoNit: $candidatoNit,
+                clienteNombre: (string) $cg->cliente,
+                clienteCelular: (string) ($cg->celular ?? ''),
+                clienteTelefono: (string) ($cg->telefono ?? ''),
+                clienteNit: $nitRealG,
+                distanciaMetros: $distG,
+                ruta: trim((string) $cg->ruta) . " ({$canalCliG})",
+                esAltaPendiente: false,
+                fueraDeRadio: true
+            );
+
+            if (empty($analisisG['coincidencias'])) {
+                continue;
+            }
+
+            foreach ($analisisG['alertas'] as $alerta) {
+                $alertasGlobales[] = $alerta;
+            }
+
+            $cidIntG = (int) $cg->cliente_id;
+            $fotoInfoG = $fotosVisitasMap[$cidIntG] ?? null;
+
+            $clientesCercanos[] = [
+                'id' => (int) $cg->id,
+                'cliente_id' => $cidIntG,
+                'saneamiento_id' => null,
+                'es_alta_pendiente' => false,
+                'fuera_de_radio' => true,
+                'cliente' => trim((string) $cg->cliente),
+                'cliente_norm' => trim((string) ($cg->cliente_norm ?? '')),
+                'nombre_factura' => trim((string) ($cg->nombre_factura ?? '')),
+                'nit' => trim((string) ($cg->nit ?? '')),
+                'ci' => trim((string) ($cg->ci ?? '')),
+                'ruta' => trim((string) $cg->ruta),
+                'canal' => $canalCliG,
+                'vendedor' => trim((string) ($cg->vendedor ?? '')),
+                'dia' => trim((string) ($cg->dia ?? 'SIN DIA')),
+                'tipo_negocio' => trim((string) ($cg->tipo_negocio ?? '')),
+                'direccion' => trim((string) ($cg->direccion ?? '')),
+                'referencia' => trim((string) ($cg->referencia ?? '')),
+                'celular' => trim((string) ($cg->celular ?? '')),
+                'telefono' => trim((string) ($cg->telefono ?? '')),
+                'contacto' => '',
+                'zona' => '',
+                'lista_precios' => '',
+                'estado' => trim((string) ($cg->estado ?? 'Activo')),
+                'latitud' => $latG,
+                'longitud' => $lngG,
+                'distancia_metros' => $tieneGpsG ? (int) round($distG) : null,
+                'tiene_duplicidad' => true,
+                'coincidencias' => $analisisG['coincidencias'],
+                'alertas' => $analisisG['alertas'],
+                'fotos_count' => $fotoInfoG ? (int) $fotoInfoG['total_fotos'] : 0,
+                'ultima_foto' => $fotoInfoG['ultima_foto'] ?? null,
+                'photo_url' => $fotoInfoG['ultima_foto'] ?? null,
+                'foto_fecha' => $fotoInfoG['ultima_fecha'] ?? null,
             ];
         }
 
@@ -275,12 +452,14 @@ class GetClientesCercanosAltasAction
                 'cliente_id' => null,
                 'saneamiento_id' => (int) $a->saneamiento_id,
                 'es_alta_pendiente' => true,
+                'fuera_de_radio' => false,
                 'cliente' => trim((string) $a->cliente) . ' (Alta en revisión)',
                 'cliente_norm' => '',
                 'nombre_factura' => trim((string) ($a->nombre_factura ?? '')),
                 'nit' => trim((string) ($a->nit ?? '')),
                 'ci' => '',
                 'ruta' => trim((string) $a->ruta),
+                'canal' => $resolverCanal((string) $a->ruta),
                 'vendedor' => '',
                 'dia' => 'PENDIENTE',
                 'tipo_negocio' => trim((string) ($a->tipo_negocio ?? '')),
@@ -306,7 +485,41 @@ class GetClientesCercanosAltasAction
             ];
         }
 
-        usort($clientesCercanos, fn($x, $y) => $x['distancia_metros'] <=> $y['distancia_metros']);
+        // Canales presentes en los resultados globales
+        $canalesEncontrados = array_values(array_unique(array_filter(
+            array_map(fn ($x) => (string) ($x['canal'] ?? ''), $clientesCercanos),
+            fn ($c) => $c !== ''
+        )));
+        sort($canalesEncontrados);
+
+        // Filtro opcional por canal (si el usuario decide acotar; por defecto es global)
+        if ($canalFiltro !== '') {
+            $clientesCercanos = array_values(array_filter(
+                $clientesCercanos,
+                fn ($x) => strtoupper((string) ($x['canal'] ?? '')) === $canalFiltro
+            ));
+            $alertasGlobales = [];
+            foreach ($clientesCercanos as $item) {
+                foreach ($item['alertas'] ?? [] as $al) {
+                    $alertasGlobales[] = $al;
+                }
+            }
+        }
+
+        // Ordenar: primero los que tienen duplicidad, luego por distancia ascendente
+        usort($clientesCercanos, function ($x, $y) {
+            $dupX = !empty($x['tiene_duplicidad']) ? 0 : 1;
+            $dupY = !empty($y['tiene_duplicidad']) ? 0 : 1;
+            if ($dupX !== $dupY) {
+                return $dupX <=> $dupY;
+            }
+            $dX = $x['distancia_metros'] ?? 9999999;
+            $dY = $y['distancia_metros'] ?? 9999999;
+            return $dX <=> $dY;
+        });
+
+        $totalGlobales = count(array_filter($clientesCercanos, fn ($x) => !empty($x['fuera_de_radio'])));
+        $totalEnRadio = count($clientesCercanos) - $totalGlobales;
 
         return [
             'success' => true,
@@ -315,7 +528,11 @@ class GetClientesCercanosAltasAction
                 'longitud' => $lng,
                 'radio' => $radio,
             ],
+            'alcance' => $canalFiltro === '' ? 'GLOBAL' : $canalFiltro,
             'total_cercanos' => count($clientesCercanos),
+            'total_en_radio' => $totalEnRadio,
+            'total_globales' => $totalGlobales,
+            'canales_encontrados' => $canalesEncontrados,
             'tiene_duplicados' => !empty($alertasGlobales),
             'alertas_duplicidad' => array_values(array_unique($alertasGlobales)),
             'clientes_cercanos' => $clientesCercanos,
@@ -336,20 +553,21 @@ class GetClientesCercanosAltasAction
         string $clienteNit,
         float $distanciaMetros,
         string $ruta,
-        bool $esAltaPendiente = false
+        bool $esAltaPendiente = false,
+        bool $fueraDeRadio = false
     ): array {
         $coincidencias = [];
         $alertas = [];
         $tipoPunto = $esAltaPendiente ? 'alta en revisión' : 'cliente registrado';
 
         // 1. Proximidad crítica (menos de 20 metros)
-        if ($distanciaMetros <= self::DISTANCIA_PROXIMIDAD_CRITICA) {
+        if (!$fueraDeRadio && $distanciaMetros <= self::DISTANCIA_PROXIMIDAD_CRITICA) {
             $coincidencias[] = 'proximidad_extrema';
             $alertas[] = "Proximidad crítica: Hay un {$tipoPunto} ('{$clienteNombre}', Ruta {$ruta}) a solo " . round($distanciaMetros) . "m.";
         }
 
-        // 2. Coincidencia de Nombre
-        if ($candidatoNombre !== '') {
+        // 2. Coincidencia de Nombre (solo dentro del radio)
+        if (!$fueraDeRadio && $candidatoNombre !== '') {
             $similitud = $this->calcularSimilitudNombres($candidatoNombre, $clienteNombre);
             if ($similitud >= 80.0) {
                 $coincidencias[] = 'nombre_similar';
@@ -444,6 +662,15 @@ class GetClientesCercanosAltasAction
         }
         $digits = preg_replace('/[^0-9]/', '', $val);
         return ($digits !== '' && $digits !== null) ? $digits : null;
+    }
+
+    private function calcularDistanciaMetros(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $r = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+        return $r * 2 * asin(min(1.0, sqrt($a)));
     }
 }
 
