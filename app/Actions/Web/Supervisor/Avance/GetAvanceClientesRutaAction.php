@@ -1057,6 +1057,183 @@ class GetAvanceClientesRutaAction
             }
         }
 
+        // Cargar estados de visitas del mes (fact_visitas + mysql.visitas) para Coberturas Core
+        $visitasMesPorCliente = [];
+        if ($kpiClave === 'cob_core' && !empty($clientesLista)) {
+            $mesInicioVis = $carbonCorte->copy()->startOfMonth()->toDateString();
+            $mesFinVis = $carbonCorte->copy()->endOfMonth()->toDateString();
+            $cidsCobCore = array_values(array_unique(array_filter(
+                array_map(fn ($c) => (int) ($c['cliente_id'] ?? 0), $clientesLista),
+                fn ($id) => $id > 0
+            )));
+
+            // Mapa cliente_norm -> cliente_id para cruzar fact_visitas
+            $normToCidCob = [];
+            foreach ($clientesLista as $cTmp) {
+                $cidTmp = (int) ($cTmp['cliente_id'] ?? 0);
+                $nomTmp = strtolower(trim((string) ($cTmp['cliente'] ?? '')));
+                if ($cidTmp > 0 && $nomTmp !== '') {
+                    $normToCidCob[$nomTmp] = $cidTmp;
+                }
+            }
+            if (!empty($cidsCobCore)) {
+                try {
+                    foreach (array_chunk($cidsCobCore, 500) as $chunkIds) {
+                        $prRows = DB::connection('supervisor')->table('pan_ruteo')
+                            ->whereIn('cliente_id', $chunkIds)
+                            ->select(['cliente_id', 'cliente', 'cliente_norm'])
+                            ->get();
+                        foreach ($prRows as $pr) {
+                            $cidPr = (int) $pr->cliente_id;
+                            $cn1 = strtolower(trim((string) ($pr->cliente_norm ?? '')));
+                            $cn2 = strtolower(trim((string) ($pr->cliente ?? '')));
+                            if ($cn1 !== '') {
+                                $normToCidCob[$cn1] = $cidPr;
+                            }
+                            if ($cn2 !== '') {
+                                $normToCidCob[$cn2] = $cidPr;
+                            }
+                        }
+                    }
+                } catch (\Throwable) {
+                    // Continuar con mapa base
+                }
+            }
+
+            $normalizarEstadoVisita = static function (?string $tipo, ?string $motivo, ?string $statusApp, float $monto = 0.0): ?string {
+                if ($statusApp !== null && $statusApp !== '') {
+                    $st = strtoupper(trim($statusApp));
+                    $st = str_replace(' ', '_', $st);
+                    return match ($st) {
+                        'PREVENTA', 'VENTA' => 'PREVENTA',
+                        'SIN_DINERO' => 'SIN_DINERO',
+                        'TIENDA_CERRADA' => 'TIENDA_CERRADA',
+                        'AUSENTE' => 'AUSENTE',
+                        'CON_STOCK' => 'CON_STOCK',
+                        default => null,
+                    };
+                }
+
+                $tNorm = strtoupper(trim((string) $tipo));
+                $mNorm = strtoupper(trim((string) $motivo));
+                if ($tNorm === 'PREVENTA' || $monto > 0 || ($mNorm === '' && str_contains($tNorm, 'VENTA'))) {
+                    return 'PREVENTA';
+                }
+                if (str_contains($mNorm, 'DINERO')) {
+                    return 'SIN_DINERO';
+                }
+                if (str_contains($mNorm, 'CERRADA')) {
+                    return 'TIENDA_CERRADA';
+                }
+                if (str_contains($mNorm, 'AUSENTE')) {
+                    return 'AUSENTE';
+                }
+                if (str_contains($mNorm, 'STOCK')) {
+                    return 'CON_STOCK';
+                }
+                return null;
+            };
+
+            $registrarEstado = static function (array &$mapa, int $cid, string $fecha, string $estado, string $fuente, string $hora = '', float $monto = 0.0): void {
+                if (!isset($mapa[$cid][$fecha])) {
+                    $mapa[$cid][$fecha] = [
+                        'estado' => $estado,
+                        'fuente' => $fuente,
+                        'hora' => $hora,
+                        'monto' => round($monto, 2),
+                    ];
+                    return;
+                }
+                $actual = $mapa[$cid][$fecha];
+                // Regla 1: PREVENTA gana siempre sobre cualquier otro estado
+                if ($estado === 'PREVENTA' && $actual['estado'] !== 'PREVENTA') {
+                    $mapa[$cid][$fecha] = [
+                        'estado' => $estado,
+                        'fuente' => $fuente,
+                        'hora' => $hora,
+                        'monto' => round($monto, 2),
+                    ];
+                    return;
+                }
+                // Si ambos son PREVENTA, preferir el que tenga monto > 0 o ERP
+                if ($estado === 'PREVENTA' && $actual['estado'] === 'PREVENTA') {
+                    if ($monto > ($actual['monto'] ?? 0) || ($fuente === 'ERP' && $actual['fuente'] !== 'ERP')) {
+                        $mapa[$cid][$fecha] = [
+                            'estado' => $estado,
+                            'fuente' => $fuente,
+                            'hora' => $hora ?: ($actual['hora'] ?? ''),
+                            'monto' => round(max($monto, (float) ($actual['monto'] ?? 0)), 2),
+                        ];
+                    }
+                    return;
+                }
+                // Regla 2: Si ninguno es PREVENTA, ERP (fact_visitas) tiene prioridad sobre App (visitas)
+                if ($actual['estado'] !== 'PREVENTA' && $fuente === 'ERP' && $actual['fuente'] !== 'ERP') {
+                    $mapa[$cid][$fecha] = [
+                        'estado' => $estado,
+                        'fuente' => $fuente,
+                        'hora' => $hora,
+                        'monto' => round($monto, 2),
+                    ];
+                }
+            };
+
+            // 1. Fuente ERP: supervisor.fact_visitas
+            try {
+                if (!empty($normToCidCob) && Schema::connection('supervisor')->hasTable('fact_visitas')) {
+                    $fvRows = DB::connection('supervisor')->table('fact_visitas')
+                        ->whereBetween('fecha_norm', [$mesInicioVis, $mesFinVis])
+                        ->select(['fecha_norm', 'cliente_norm', 'cliente', 'tipo', 'motivo', 'monto', 'check_in'])
+                        ->get();
+
+                    foreach ($fvRows as $fv) {
+                        $cn = strtolower(trim((string) ($fv->cliente_norm ?? '')));
+                        $cidFv = $normToCidCob[$cn] ?? ($normToCidCob[strtolower(trim((string) ($fv->cliente ?? '')))] ?? 0);
+                        if ($cidFv <= 0) {
+                            continue;
+                        }
+                        $fechaFv = substr((string) $fv->fecha_norm, 0, 10);
+                        $montoFv = (float) ($fv->monto ?? 0.0);
+                        $estFv = $normalizarEstadoVisita((string) ($fv->tipo ?? ''), (string) ($fv->motivo ?? ''), null, $montoFv);
+                        if ($fechaFv !== '' && $estFv !== null) {
+                            $horaFv = substr(trim((string) ($fv->check_in ?? '')), 0, 5);
+                            $registrarEstado($visitasMesPorCliente, $cidFv, $fechaFv, $estFv, 'ERP', $horaFv, $montoFv);
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Continuar si fact_visitas falla
+            }
+
+            // 2. Fuente App móvil: mysql.visitas
+            try {
+                if (!empty($cidsCobCore) && Schema::connection('mysql')->hasTable('visitas')) {
+                    foreach (array_chunk($cidsCobCore, 500) as $chunkIds) {
+                        $appRows = DB::connection('mysql')->table('visitas')
+                            ->whereIn('client_id', $chunkIds)
+                            ->whereNotNull('visited_at')
+                            ->whereBetween('visited_at', ["{$mesInicioVis} 00:00:00", "{$mesFinVis} 23:59:59"])
+                            ->select(['client_id', 'status', 'visited_at'])
+                            ->orderBy('visited_at', 'asc')
+                            ->get();
+
+                        foreach ($appRows as $av) {
+                            $cidAv = (int) $av->client_id;
+                            $rawAt = (string) $av->visited_at;
+                            $fechaAv = substr($rawAt, 0, 10);
+                            $horaAv = strlen($rawAt) >= 16 ? substr($rawAt, 11, 5) : '';
+                            $estAv = $normalizarEstadoVisita(null, null, (string) ($av->status ?? ''), 0.0);
+                            if ($cidAv > 0 && $fechaAv !== '' && $estAv !== null) {
+                                $registrarEstado($visitasMesPorCliente, $cidAv, $fechaAv, $estAv, 'App', $horaAv, 0.0);
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Continuar si mysql.visitas falla
+            }
+        }
+
         foreach ($clientesLista as &$cItem) {
             $primerDiaRaw = explode(',', (string) ($cItem['dia_visita'] ?? ($cItem['dia'] ?? '')))[0] ?? '';
             $primerDiaKey = strtr(strtoupper(trim($primerDiaRaw)), [
@@ -1065,6 +1242,7 @@ class GetAvanceClientesRutaAction
             $cidItem = (int) ($cItem['cliente_id'] ?? 0);
             $cItem['orden_visita'] = $ordenCronoPorDiaCid["{$primerDiaKey}|{$cidItem}"]
                 ?? ($ordenCronoPorCid[$cidItem] ?? null);
+            $cItem['visitas_mes'] = $visitasMesPorCliente[$cidItem] ?? [];
 
             $cItem['pct_ruta'] = ($totalVentaRuta > 0) ? round(($cItem['monto_bs'] / $totalVentaRuta) * 100, 1) : 0.0;
             $cItem['pct_avance_sugerido'] = ($cItem['total_sugerido'] > 0)

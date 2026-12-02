@@ -1202,7 +1202,7 @@
                                             </th>
                                             <th
                                               class="py-1.5 px-2 text-center font-mono whitespace-nowrap"
-                                              title="Fechas de visita en el mes (resaltado = ya pasó, vacío = restante)"
+                                              title="Estado de visitas del mes: P=Preventa · D=Sin Dinero · C=Cerrada · A=Ausente · S=Con Stock · ×=No visitado · Vacío=Pendiente"
                                             >
                                               <div
                                                 v-if="casillasVisitasMesCobCore(g.dia).length > 0"
@@ -1303,12 +1303,12 @@
                                                   <span
                                                     v-for="cas in casillasVisitasMesCobCore(g.dia)"
                                                     :key="cas.fecha"
-                                                    class="inline-flex items-center justify-center w-5 h-4 rounded-[4px] border transition-colors select-none"
-                                                    :class="cas.yaPaso
-                                                      ? 'bg-[#0071E3] border-[#0071E3] shadow-2xs'
-                                                      : 'bg-white border-black/[0.18]'"
-                                                    :title="`${g.dia} ${cas.fechaFmt} — ${cas.yaPaso ? 'Ya pasó' : 'Pendiente'}`"
-                                                  ></span>
+                                                    class="inline-flex items-center justify-center w-5 h-5 rounded-[4px] border text-[9px] font-mono font-extrabold leading-none transition-colors select-none"
+                                                    :class="estadoCasillaVisitaCobCore(cli, cas).clases"
+                                                    :title="estadoCasillaVisitaCobCore(cli, cas).tooltip"
+                                                  >
+                                                    {{ estadoCasillaVisitaCobCore(cli, cas).letra }}
+                                                  </span>
                                                 </div>
                                                 <span v-else class="text-[#AEAEB2]">-</span>
                                               </td>
@@ -4914,6 +4914,74 @@ function casillasVisitasMesCobCore(diaLabel) {
     }
   }
   return casillas
+}
+
+const ESTADOS_VISITA_COBCORE = {
+  PREVENTA: {
+    letra: 'P',
+    etiqueta: 'Preventa',
+    clases: 'bg-emerald-500 text-white border-emerald-600 shadow-2xs',
+  },
+  SIN_DINERO: {
+    letra: 'D',
+    etiqueta: 'Sin Dinero',
+    clases: 'bg-amber-400 text-amber-950 border-amber-500 shadow-2xs',
+  },
+  TIENDA_CERRADA: {
+    letra: 'C',
+    etiqueta: 'Tienda Cerrada',
+    clases: 'bg-rose-500 text-white border-rose-600 shadow-2xs',
+  },
+  AUSENTE: {
+    letra: 'A',
+    etiqueta: 'Ausente',
+    clases: 'bg-purple-500 text-white border-purple-600 shadow-2xs',
+  },
+  CON_STOCK: {
+    letra: 'S',
+    etiqueta: 'Con Stock',
+    clases: 'bg-sky-500 text-white border-sky-600 shadow-2xs',
+  },
+}
+
+function estadoCasillaVisitaCobCore(cli, cas) {
+  const reg = cli?.visitas_mes?.[cas.fecha] || null
+
+  // Si existe registro de visita (incluso hoy), mostrar su estado real
+  if (reg && ESTADOS_VISITA_COBCORE[reg.estado]) {
+    const meta = ESTADOS_VISITA_COBCORE[reg.estado]
+    const partes = [`${cas.fechaFmt} · ${meta.etiqueta}`]
+    if (reg.estado === 'PREVENTA' && Number(reg.monto || 0) > 0) {
+      partes.push(`Bs ${formatNum(reg.monto, 2)}`)
+    }
+    if (reg.hora) {
+      partes.push(reg.hora)
+    }
+    if (reg.fuente) {
+      partes.push(`[${reg.fuente}]`)
+    }
+    return {
+      letra: meta.letra,
+      clases: meta.clases,
+      tooltip: partes.join(' · '),
+    }
+  }
+
+  // Día aún no transcurrido → casilla blanca vacía
+  if (!cas.yaPaso) {
+    return {
+      letra: '',
+      clases: 'bg-white text-transparent border-black/[0.18]',
+      tooltip: `${cas.fechaFmt} · Pendiente`,
+    }
+  }
+
+  // Día ya pasó y no hubo registro ni en fact_visitas ni en visitas
+  return {
+    letra: '×',
+    clases: 'bg-slate-200 text-slate-500 border-slate-300',
+    tooltip: `${cas.fechaFmt} · No visitado`,
+  }
 }
 
 function clientesDelDiaFiltrados(grupo) {
