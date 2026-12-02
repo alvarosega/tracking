@@ -1471,10 +1471,11 @@
                                                         <tbody class="divide-y divide-black/[0.03] bg-white">
                                                           <template v-for="(prod, pidx) in productosHistorialFiltrados(cli.cliente_id)" :key="prod.producto || prod.codigo || pidx">
                                                             <tr
-                                                              @click="toggleProductoExpandido(prod.producto || prod.codigo)"
-                                                              class="hover:bg-black/[0.025] transition-colors cursor-pointer"
+                                                              @click="toggleProductoCobCore(prod)"
+                                                              class="transition-colors"
                                                               :class="[
-                                                                productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-black/[0.03]' : '',
+                                                                puedeExpandirProductoCobCore(prod) ? 'hover:bg-black/[0.025] cursor-pointer' : 'cursor-default',
+                                                                puedeExpandirProductoCobCore(prod) && productoExpandidoKey === (prod.producto || prod.codigo) ? 'bg-black/[0.03]' : '',
                                                                 productoExpandidoKey !== null && productoExpandidoKey !== (prod.producto || prod.codigo) ? 'focus-dimmed' : ''
                                                               ]"
                                                             >
@@ -1488,6 +1489,7 @@
                                                               >
                                                                 <div class="flex items-center gap-1.5 min-w-0">
                                                                   <span
+                                                                    v-if="puedeExpandirProductoCobCore(prod)"
                                                                     class="w-4 h-4 inline-flex items-center justify-center rounded text-[#6E6E73] transition-transform duration-150 shrink-0"
                                                                     :class="productoExpandidoKey === (prod.producto || prod.codigo) ? 'rotate-90 text-[#1D1D1F]' : ''"
                                                                   >
@@ -1495,6 +1497,7 @@
                                                                       <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                                                     </svg>
                                                                   </span>
+                                                                  <span v-else class="w-4 h-4 shrink-0"></span>
                                                                   <span
                                                                     class="font-medium text-[#1D1D1F] truncate"
                                                                     :class="{
@@ -1502,11 +1505,7 @@
                                                                       'border-b-[1.5px] border-orange-500/70 pb-0.5': tipoProductoCobCore(prod) === 'infaltable',
                                                                       'border-b-[1.5px] border-[#0071E3]/70 pb-0.5': tipoProductoCobCore(prod) === 'innovacion',
                                                                     }"
-                                                                    :title="`${prod.producto || ''}${tipoProductoCobCore(prod) === 'habito'
-                                                                      ? ' — Hábito de compra (histórico propio del cliente)'
-                                                                      : (tipoProductoCobCore(prod) === 'infaltable'
-                                                                        ? ' — Infaltables (mix principal de la ruta)'
-                                                                        : (tipoProductoCobCore(prod) === 'innovacion' ? ' — Ampliación de Portafolio (compra MTD fuera de hábito e infaltables)' : ''))}`"
+                                                                    :title="prod.producto || ''"
                                                                   >{{ prod.producto }}</span>
                                                                 </div>
                                                               </td>
@@ -1568,34 +1567,29 @@
                                                               </td>
                                                             </tr>
 
-                                                            <!-- NIVEL 5: Acordeón Histórico del Cliente específicamente del Producto -->
-                                                            <tr v-if="productoExpandidoKey === (prod.producto || prod.codigo)" class="bg-[#F8F8FA]/80">
+                                                            <!-- NIVEL 5: Detalle del Producto (Hábito -> Historial directo; Infaltable -> Motivo; Ampliación -> No expandible) -->
+                                                            <tr
+                                                              v-if="puedeExpandirProductoCobCore(prod) && productoExpandidoKey === (prod.producto || prod.codigo)"
+                                                              class="bg-[#F8F8FA]/80"
+                                                            >
                                                               <td colspan="3" class="py-2.5 pl-4 pr-3 border-y border-black/[0.06] whitespace-normal">
                                                                 <div class="space-y-2.5">
+                                                                  <!-- Solo para Infaltables: mostrar por qué es infaltable -->
                                                                   <div
-                                                                    class="px-2.5 py-1.5 rounded-[8px] border border-black/[0.07] bg-[#F5F5F7] text-[#1D1D1F] text-[10px] font-sans flex flex-wrap items-center justify-between gap-2"
-                                                                    :class="{
-                                                                      'border-l-[3px] border-l-emerald-500': tipoProductoCobCore(prod) === 'habito',
-                                                                      'border-l-[3px] border-l-orange-500': tipoProductoCobCore(prod) === 'infaltable',
-                                                                      'border-l-[3px] border-l-[#0071E3]': tipoProductoCobCore(prod) === 'innovacion',
-                                                                    }"
+                                                                    v-if="tipoProductoCobCore(prod) === 'infaltable'"
+                                                                    class="px-3 py-2 rounded-[8px] border border-black/[0.07] border-l-[3px] border-l-orange-500 bg-white text-[#1D1D1F] text-[10px] font-sans flex flex-wrap items-center justify-between gap-2 shadow-2xs"
                                                                   >
                                                                     <div class="font-medium text-[#48484A]">
-                                                                      <template v-if="tipoProductoCobCore(prod) === 'habito'">
-                                                                        <span class="font-bold text-emerald-700">Hábito de compra (3M):</span>
-                                                                        compró <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.total_cantidad_3m }} u</span> en <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.meses_distintos_3m || 1 }}</span> mes(es) (Bs <span class="font-mono font-bold text-[#1D1D1F]">{{ formatNum(prod.total_bs_3m, 2) }}</span>).
-                                                                      </template>
-                                                                      <template v-else-if="tipoProductoCobCore(prod) === 'infaltable'">
-                                                                        <span class="font-bold text-orange-600">Infaltables (Mix de ruta):</span>
-                                                                        sin compras propias en los últimos 3M<template v-if="prod.pareto_ruta_info">; producto clave en la ruta (<span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</span> clientes, <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span> en 3M)</template>.
-                                                                      </template>
-                                                                      <template v-else-if="tipoProductoCobCore(prod) === 'innovacion'">
-                                                                        <span class="font-bold text-[#0071E3]">Ampliación de Portafolio (MTD):</span>
-                                                                        compra nueva facturada este mes fuera de Hábito de compra e Infaltables (<span class="font-mono font-bold text-[#0071E3]">Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}</span> · <span class="font-mono font-bold text-[#0071E3]">{{ prod.total_cantidad_mes_actual }} u</span>; no suma al % de avance del sugerido).
+                                                                      <span class="font-bold text-orange-600">Infaltable (Mix de ruta):</span>
+                                                                      <template v-if="prod.pareto_ruta_info">
+                                                                        producto principal en la ruta, comprado por
+                                                                        <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</span>
+                                                                        clientes con
+                                                                        <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span>
+                                                                        en los últimos {{ mesesCerradosRuta.length || 3 }} meses cerrados.
                                                                       </template>
                                                                       <template v-else>
-                                                                        <span class="font-bold text-[#1D1D1F]">Sin sugerencia activa:</span>
-                                                                        producto sin pedido sugerido en el período actual.
+                                                                        producto del mix principal de la ruta sin compras propias en los últimos {{ mesesCerradosRuta.length || 3 }} meses cerrados.
                                                                       </template>
                                                                     </div>
                                                                     <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-[#1D1D1F] whitespace-nowrap">
@@ -1603,10 +1597,14 @@
                                                                     </div>
                                                                   </div>
 
-                                                                  <div class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs">
+                                                                  <!-- Para Hábito de compra (u otro con historial): mostrar directamente el historial de compras -->
+                                                                  <div
+                                                                    v-if="tipoProductoCobCore(prod) !== 'infaltable'"
+                                                                    class="bg-white rounded-[8px] border border-black/[0.06] overflow-hidden shadow-2xs"
+                                                                  >
                                                                     <div class="px-3 py-1.5 bg-[#F8F8FA] border-b border-black/[0.06] flex items-center justify-between text-[10px]">
                                                                       <div class="flex items-center gap-1.5 font-sans font-bold text-[#1D1D1F]">
-                                                                        <span class="w-1.5 h-1.5 rounded-full bg-[#6E6E73]"></span>
+                                                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                                         <span>Histórico de Compras (Últimos {{ mesesCerradosRuta.length || 3 }} Meses Cerrados)</span>
                                                                       </div>
                                                                       <span class="text-[9px] text-[#48484A] font-mono font-bold">
@@ -1638,7 +1636,7 @@
                                                                           </tr>
                                                                           <tr v-if="!(prod.compras_3m && prod.compras_3m.length > 0)">
                                                                             <td colspan="4" class="py-3 text-center text-[#86868B] font-sans">
-                                                                              {{ prod.es_core_pareto ? 'Sin compras propias en los últimos 3 meses cerrados (sugerido en Infaltables de la ruta).' : 'Sin compras registradas en los últimos 3 meses cerrados.' }}
+                                                                              Sin compras registradas en los últimos 3 meses cerrados.
                                                                             </td>
                                                                           </tr>
                                                                         </tbody>
@@ -4495,6 +4493,15 @@ const productoExpandidoKey = ref(null)
 function toggleProductoExpandido(key) {
   if (hayTextoSeleccionado()) return
   productoExpandidoKey.value = productoExpandidoKey.value === key ? null : key
+}
+
+function puedeExpandirProductoCobCore(prod) {
+  return tipoProductoCobCore(prod) !== 'innovacion'
+}
+
+function toggleProductoCobCore(prod) {
+  if (!puedeExpandirProductoCobCore(prod)) return
+  toggleProductoExpandido(prod.producto || prod.codigo)
 }
 
 function totalCliente3mCant(clienteId) {
