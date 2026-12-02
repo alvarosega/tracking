@@ -6,6 +6,7 @@ namespace App\Actions\Web\Supervisor\Avance;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class GetAvanceClientesRutaAction
 {
@@ -1027,7 +1028,44 @@ class GetAvanceClientesRutaAction
 
         $totalVentaRuta = array_sum(array_column($clientesLista, 'monto_bs'));
         $totalSugeridoRuta = round(array_sum($sugeridoClienteMap ?? []), 2);
+
+        // Cargar orden cronológico de visita desde pan_ruteo_cronologico para esta ruta
+        $ordenCronoPorDiaCid = [];
+        $ordenCronoPorCid = [];
+        if ($rutaClean !== '' && Schema::connection('supervisor')->hasTable('pan_ruteo_cronologico')) {
+            try {
+                $ordRows = DB::connection('supervisor')->table('pan_ruteo_cronologico')
+                    ->whereRaw('UPPER(TRIM(ruta)) = ?', [strtoupper(trim($rutaClean))])
+                    ->select(['dia_norm', 'cliente_id', 'orden_visita'])
+                    ->get();
+
+                foreach ($ordRows as $or) {
+                    $dNorm = strtr(strtoupper(trim((string) $or->dia_norm)), [
+                        'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U',
+                    ]);
+                    $cidOrd = (int) $or->cliente_id;
+                    $numOrd = (int) $or->orden_visita;
+                    if ($cidOrd > 0 && $numOrd > 0) {
+                        $ordenCronoPorDiaCid["{$dNorm}|{$cidOrd}"] = $numOrd;
+                        if (!isset($ordenCronoPorCid[$cidOrd])) {
+                            $ordenCronoPorCid[$cidOrd] = $numOrd;
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                // Continuar sin orden cronológico si la tabla no responde
+            }
+        }
+
         foreach ($clientesLista as &$cItem) {
+            $primerDiaRaw = explode(',', (string) ($cItem['dia_visita'] ?? ($cItem['dia'] ?? '')))[0] ?? '';
+            $primerDiaKey = strtr(strtoupper(trim($primerDiaRaw)), [
+                'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U',
+            ]);
+            $cidItem = (int) ($cItem['cliente_id'] ?? 0);
+            $cItem['orden_visita'] = $ordenCronoPorDiaCid["{$primerDiaKey}|{$cidItem}"]
+                ?? ($ordenCronoPorCid[$cidItem] ?? null);
+
             $cItem['pct_ruta'] = ($totalVentaRuta > 0) ? round(($cItem['monto_bs'] / $totalVentaRuta) * 100, 1) : 0.0;
             $cItem['pct_avance_sugerido'] = ($cItem['total_sugerido'] > 0)
                 ? round(($cItem['monto_bs'] / $cItem['total_sugerido']) * 100, 1)

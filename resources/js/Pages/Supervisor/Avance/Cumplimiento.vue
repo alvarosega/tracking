@@ -1152,7 +1152,17 @@
                                         </colgroup>
                                         <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                           <tr>
-                                            <th class="py-2 px-3 text-center">#</th>
+                                            <th
+                                              class="py-2 px-3 text-center cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
+                                              :class="sortClientesCol === 'orden_visita' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
+                                              @click="ordenarClientes('orden_visita')"
+                                              title="Ordenar por orden cronológico de visita"
+                                            >
+                                              <div class="flex items-center justify-center gap-0.5">
+                                                <span>#</span>
+                                                <span v-if="sortClientesCol === 'orden_visita'" class="text-[8px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                              </div>
+                                            </th>
                                             <th
                                               class="py-2 px-3 cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'cliente_id' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
@@ -1243,7 +1253,12 @@
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                                   </svg>
                                                 </span>
-                                                <span>{{ cidx + 1 }}</span>
+                                                <span
+                                                  :class="cli.orden_visita ? 'font-bold text-[#1D1D1F]' : 'text-[#AEAEB2]'"
+                                                  :title="cli.orden_visita ? `Orden cronológico #${cli.orden_visita}` : 'Sin orden cronológico registrado'"
+                                                >
+                                                  {{ cli.orden_visita ?? (cidx + 1) }}
+                                                </span>
                                               </td>
                                               <td class="py-1.5 px-3 font-bold text-[#6E6E73] whitespace-nowrap">{{ cli.cliente_id }}</td>
                                               <td class="py-1.5 px-3 font-sans font-medium text-[#1D1D1F] truncate" :title="cli.cliente">{{ cli.cliente }}</td>
@@ -4412,7 +4427,7 @@ function ordenarClientes(col) {
     sortClientesDir.value = sortClientesDir.value === 'asc' ? 'desc' : 'asc'
   } else {
     sortClientesCol.value = col
-    sortClientesDir.value = (col === 'cliente' || col === 'dia_visita') ? 'asc' : 'desc'
+    sortClientesDir.value = (col === 'cliente' || col === 'dia_visita' || col === 'orden_visita') ? 'asc' : 'desc'
   }
 }
 
@@ -4809,6 +4824,16 @@ function clientesDelDiaFiltrados(grupo) {
   const dir = sortClientesDir.value === 'asc' ? 1 : -1
 
   copia.sort((a, b) => {
+    if (col === 'orden_visita') {
+      const ordA = a.orden_visita !== null && Number(a.orden_visita) > 0 ? Number(a.orden_visita) : null
+      const ordB = b.orden_visita !== null && Number(b.orden_visita) > 0 ? Number(b.orden_visita) : null
+      if (ordA !== null && ordB !== null && ordA !== ordB) {
+        return dir * (ordA - ordB)
+      }
+      if (ordA !== null && ordB === null) return -1
+      if (ordA === null && ordB !== null) return 1
+      return Number(b.total_sugerido || 0) - Number(a.total_sugerido || 0)
+    }
     if (col === 'cliente_id') {
       return dir * (Number(a.cliente_id || 0) - Number(b.cliente_id || 0))
     }
@@ -4824,6 +4849,9 @@ function clientesDelDiaFiltrados(grupo) {
     if (col === 'pct_avance_sugerido') {
       return dir * (pctAvanceClienteSugerido(a) - pctAvanceClienteSugerido(b))
     }
+    const ordA = a.orden_visita !== null && Number(a.orden_visita) > 0 ? Number(a.orden_visita) : 999999
+    const ordB = b.orden_visita !== null && Number(b.orden_visita) > 0 ? Number(b.orden_visita) : 999999
+    if (ordA !== ordB) return ordA - ordB
     return Number(b.total_sugerido || 0) - Number(a.total_sugerido || 0)
   })
 
@@ -5380,8 +5408,8 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
       modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
       vistaCobCore.value = 'clientes'
-      sortClientesCol.value = 'cuota_objetivo'
-      sortClientesDir.value = 'desc'
+      sortClientesCol.value = 'orden_visita'
+      sortClientesDir.value = 'asc'
       sortProdCol.value = 'monto_sugerido'
       sortProdDir.value = 'desc'
     } else if (esCobertura.value) {
