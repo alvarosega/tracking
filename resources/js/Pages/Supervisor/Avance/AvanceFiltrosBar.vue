@@ -1,44 +1,102 @@
 <template>
   <div
-    class="relative apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 mb-2.5 font-sans transition-all duration-150"
+    class="relative apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 mb-2.5 font-sans transition-all duration-150"
     :class="menuCanalAbierto || menuRutasAbierto || props.menuExtraAbierto ? 'z-[100]' : 'z-30'"
   >
-    <!-- Grupo de Filtros Izquierda -->
-    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+    <!-- Cabecera Compacta Móvil (< md): Resumen + Botón Filtros + Botón Consultar -->
+    <div class="flex md:hidden items-center justify-between gap-2 w-full">
+      <button
+        type="button"
+        @click="filtrosMovilAbiertos = !filtrosMovilAbiertos"
+        class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 text-[11px] font-bold text-[#1D1D1F] cursor-pointer min-w-0 flex-1 justify-between"
+      >
+        <div class="flex items-center gap-1.5 min-w-0 truncate">
+          <svg class="w-3.5 h-3.5 text-[#0071E3] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          <span class="shrink-0">Filtros</span>
+          <span class="text-[10px] font-mono font-semibold text-[#6E6E73] truncate">
+            · {{ store.fechaCorte || 'Hoy' }} · {{ etiquetaCanalesSeleccionados }}
+          </span>
+        </div>
+        <svg
+          class="w-3.5 h-3.5 text-[#86868B] transition-transform duration-150 shrink-0"
+          :class="filtrosMovilAbiertos ? 'rotate-180 text-[#0071E3]' : ''"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        @click="onConsultarClick"
+        :disabled="store.cargandoCumplimiento"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer disabled:opacity-75 shrink-0"
+      >
+        <svg
+          v-if="store.cargandoCumplimiento"
+          class="w-3.5 h-3.5 animate-spin text-white shrink-0"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+        </svg>
+        <svg
+          v-else
+          class="w-3.5 h-3.5 text-white shrink-0"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <span>{{ store.cargandoCumplimiento ? '...' : 'Consultar' }}</span>
+      </button>
+    </div>
+
+    <!-- Grupo de Filtros (Colapsable en móvil, siempre visible en escritorio) -->
+    <div
+      class="w-full md:w-auto flex-wrap items-center gap-1.5 sm:gap-2"
+      :class="filtrosMovilAbiertos ? 'grid grid-cols-2 sm:flex pt-1 border-t border-black/[0.06] md:border-t-0 md:pt-0' : 'hidden md:flex'"
+    >
       <!-- Filtro Fecha Inicio -->
-      <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
-        <label class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Desde:</label>
+      <div class="flex items-center justify-between md:justify-start gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 min-w-0">
+        <label class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider shrink-0">Desde:</label>
         <input
           v-model="store.fechaInicio"
           type="date"
           @keyup.enter="onConsultarClick"
-          class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer font-mono"
+          class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer font-mono min-w-0 w-full md:w-auto"
         />
       </div>
 
       <!-- Filtro Fecha Corte -->
-      <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
-        <label class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Corte:</label>
+      <div class="flex items-center justify-between md:justify-start gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 min-w-0">
+        <label class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider shrink-0">Corte:</label>
         <input
           v-model="store.fechaCorte"
           type="date"
           @change="onFechaCorteChange"
           @keyup.enter="onConsultarClick"
-          class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer font-mono"
+          class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer font-mono min-w-0 w-full md:w-auto"
         />
       </div>
 
       <!-- Selector de Canal (Multiselección) -->
-      <div class="relative inline-block text-left" :class="menuCanalAbierto ? 'z-[101]' : 'z-10'" ref="canalDropdownRef">
+      <div class="relative inline-block text-left min-w-0" :class="menuCanalAbierto ? 'z-[101]' : 'z-10'" ref="canalDropdownRef">
         <button
           type="button"
           @click="menuCanalAbierto = !menuCanalAbierto; if (menuCanalAbierto) menuRutasAbierto = false"
-          class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+          class="w-full md:w-auto flex items-center justify-between md:justify-start gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
         >
           <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
           <span class="max-w-[110px] truncate text-[11px] font-bold text-[#0071E3]">{{ etiquetaCanalesSeleccionados }}</span>
           <svg
-            class="w-3 h-3 text-[#86868B] transition-transform duration-200 pointer-events-none"
+            class="w-3 h-3 text-[#86868B] transition-transform duration-200 pointer-events-none shrink-0"
             :class="menuCanalAbierto ? 'rotate-180 text-[#0071E3]' : ''"
             fill="none"
             stroke="currentColor"
@@ -51,7 +109,7 @@
         <!-- Dropdown Canales -->
         <div
           v-if="menuCanalAbierto"
-          class="absolute top-full left-0 mt-2 w-56 glass-dropdown rounded-[14px] z-[102] p-2 space-y-1 shadow-float"
+          class="absolute top-full left-0 mt-2 w-[min(calc(100vw-2rem),14rem)] md:w-56 glass-dropdown rounded-[14px] z-[102] p-2 space-y-1 shadow-float"
         >
           <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
             <button type="button" @click="seleccionarTodosCanales" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Marcar todos</button>
@@ -84,16 +142,16 @@
       </div>
 
       <!-- Selector de Rutas (Multiselección) -->
-      <div class="relative inline-block text-left" :class="menuRutasAbierto ? 'z-[101]' : 'z-10'" ref="rutasDropdownRef">
+      <div class="relative inline-block text-left min-w-0" :class="menuRutasAbierto ? 'z-[101]' : 'z-10'" ref="rutasDropdownRef">
         <button
           type="button"
           @click="menuRutasAbierto = !menuRutasAbierto; if (menuRutasAbierto) menuCanalAbierto = false"
-          class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+          class="w-full md:w-auto flex items-center justify-between md:justify-start gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
         >
           <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Rutas:</span>
           <span class="max-w-[120px] truncate text-[11px] font-bold text-[#0071E3]">{{ etiquetaRutasSeleccionadas }}</span>
           <svg
-            class="w-3 h-3 text-[#86868B] transition-transform duration-200 pointer-events-none"
+            class="w-3 h-3 text-[#86868B] transition-transform duration-200 pointer-events-none shrink-0"
             :class="menuRutasAbierto ? 'rotate-180 text-[#0071E3]' : ''"
             fill="none"
             stroke="currentColor"
@@ -106,7 +164,7 @@
         <!-- Dropdown Rutas -->
         <div
           v-if="menuRutasAbierto"
-          class="absolute top-full left-0 mt-2 w-64 glass-dropdown rounded-[14px] z-[102] p-2 space-y-1 shadow-float"
+          class="absolute top-full right-0 md:left-0 md:right-auto mt-2 w-[min(calc(100vw-2rem),16rem)] md:w-64 glass-dropdown rounded-[14px] z-[102] p-2 space-y-1 shadow-float"
         >
           <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
             <button type="button" @click="seleccionarTodas" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Marcar todas</button>
@@ -152,7 +210,7 @@
       <slot name="after-rutas" />
 
       <!-- Buscador -->
-      <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
+      <div class="col-span-2 sm:col-span-1 flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1">
         <svg class="w-3.5 h-3.5 text-[#86868B] shrink-0 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
@@ -161,16 +219,16 @@
           type="text"
           placeholder="Buscar ruta o vendedor..."
           @keyup.enter="onConsultarClick"
-          class="bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-32 sm:w-44"
+          class="bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder-[#86868B] focus:outline-none w-full md:w-36 lg:w-44"
         />
       </div>
 
-      <!-- Botón Consultar Principal -->
+      <!-- Botón Consultar Principal (Desktop) -->
       <button
         type="button"
         @click="onConsultarClick"
         :disabled="store.cargandoCumplimiento"
-        class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all duration-150 shadow-[0_2px_8px_rgba(0,113,227,0.35)] hover:shadow-[0_4px_12px_rgba(0,113,227,0.45)] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed shrink-0"
+        class="hidden md:flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all duration-150 shadow-[0_2px_8px_rgba(0,113,227,0.35)] hover:shadow-[0_4px_12px_rgba(0,113,227,0.45)] cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed shrink-0"
       >
         <svg
           v-if="store.cargandoCumplimiento"
@@ -212,6 +270,7 @@ const menuCanalAbierto = ref(false)
 const rutasDropdownRef = ref(null)
 const menuRutasAbierto = ref(false)
 const filtroTextoRuta = ref('')
+const filtrosMovilAbiertos = ref(false)
 
 const canalesDisponiblesLimpios = computed(() => {
   return (store.canalesDisponibles || []).filter(c => c && c !== 'TODOS' && c !== 'TODAS' && c !== '__NINGUNO__')
@@ -334,6 +393,7 @@ function onFechaCorteChange() {
 function onConsultarClick() {
   menuCanalAbierto.value = false
   menuRutasAbierto.value = false
+  filtrosMovilAbiertos.value = false
   store.aplicarFiltros()
   emit('consultar')
 }
