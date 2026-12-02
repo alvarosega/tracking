@@ -40,6 +40,14 @@ export const navigationConfig = {
           icon: 'MapPinIcon'
         },
         {
+          id: 'cronologico',
+          module: 'saneamiento',
+          name: 'Ruteo Cronológico',
+          route: 'supervisor.saneamiento.cronologico',
+          component: 'Supervisor/Saneamiento/RuteoCronologico',
+          icon: 'QueueListIcon'
+        },
+        {
           id: 'cercanos',
           module: 'saneamiento',
           name: 'Clientes Cercanos',
@@ -555,6 +563,7 @@ export const auditoriaSubTabs = [
 
 export const saneamientoSubTabs = [
   { id: 'visor', module: 'saneamiento', name: 'Visor y Fronteras', route: 'supervisor.saneamiento.visor' },
+  { id: 'cronologico', module: 'saneamiento', name: 'Ruteo Cronológico', route: 'supervisor.saneamiento.cronologico' },
   { id: 'cercanos', module: 'saneamiento', name: 'Clientes Cercanos', route: 'supervisor.saneamiento.cercanos' },
   { id: 'duplicados', module: 'saneamiento', name: 'Clientes Duplicados', route: 'supervisor.saneamiento.duplicados' },
   { id: 'bd', module: 'saneamiento', name: 'Matriz Saneamiento BD', route: 'supervisor.saneamiento.bd' },

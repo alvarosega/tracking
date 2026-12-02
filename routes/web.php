@@ -463,7 +463,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     Route::prefix('saneamiento')->name('saneamiento.')->middleware('module.access:saneamiento')->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
             $user = $request->user();
-            $submodules = ['visor', 'cercanos', 'duplicados', 'dias', 'bd', 'propuestas', 'intrusos'];
+            $submodules = ['visor', 'cronologico', 'cercanos', 'duplicados', 'dias', 'bd', 'propuestas', 'intrusos'];
             foreach ($submodules as $sub) {
                 if ($user->hasModuleAccess('saneamiento', $sub)) {
                     return redirect()->route("supervisor.saneamiento.{$sub}");
@@ -480,6 +480,13 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
             Route::post('/visor/activar-cliente', [SupervisorSaneamientoController::class, 'activarCliente'])->name('visor.activar-cliente');
             Route::match(['get', 'post'], '/visor/cliente/{clienteId}/kpis-ventas', [SupervisorSaneamientoController::class, 'getKpisVentasCliente'])->name('visor.cliente.kpis-ventas');
             Route::post('/fronteras/guardar', [SupervisorSaneamientoController::class, 'guardarFronteraRuta'])->name('fronteras.guardar');
+        });
+
+        // Submódulo: Ruteo Cronológico (Ordenamiento de Visitas)
+        Route::middleware('module.access:saneamiento,cronologico')->group(function () {
+            Route::get('/cronologico', [SupervisorSaneamientoController::class, 'cronologico'])->name('cronologico');
+            Route::post('/cronologico/data', [SupervisorSaneamientoController::class, 'getCronologicoData'])->name('cronologico.data');
+            Route::post('/cronologico/guardar', [SupervisorSaneamientoController::class, 'saveCronologico'])->name('cronologico.guardar');
         });
 
         // Submódulo 2: Clientes Cercanos (Radar Geográfico Espacial)

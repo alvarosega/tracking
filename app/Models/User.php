@@ -156,6 +156,9 @@ class User extends Authenticatable
                 if ($moduleKey === 'preventas' && in_array($subKey, ['pizarra-visual', 'entrega-preventas'], true) && in_array($itemSub, ['mapa', 'cumplimiento', 'pizarra-visual'], true)) {
                     return true;
                 }
+                if ($moduleKey === 'saneamiento' && $subKey === 'cronologico' && $itemSub === 'visor') {
+                    return true;
+                }
                 return false;
             });
 

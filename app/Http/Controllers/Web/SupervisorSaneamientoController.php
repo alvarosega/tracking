@@ -19,6 +19,7 @@ use App\Actions\Web\Supervisor\Saneamiento\AuditarSaneamientoBdAction;
 use App\Actions\Web\Supervisor\Saneamiento\ChangeDiaPropuestaAction;
 use App\Actions\Web\Supervisor\Saneamiento\ChangeEstadoPropuestaAction;
 use App\Actions\Web\Supervisor\Saneamiento\GetClientesFronterasAction;
+use App\Actions\Web\Supervisor\Saneamiento\GetRuteoCronologicoDataAction;
 use App\Actions\Web\Supervisor\Saneamiento\GetSaneamientoCatalogoAction;
 use App\Actions\Web\Supervisor\Saneamiento\GetSaneamientoFronterasAction;
 use App\Actions\Web\Supervisor\Saneamiento\ListPropuestasAction;
@@ -26,6 +27,7 @@ use App\Actions\Web\Supervisor\Saneamiento\RevertPropuestaAction;
 use App\Actions\Web\Supervisor\Saneamiento\SaveFronteraDiaAction;
 use App\Actions\Web\Supervisor\Saneamiento\SaveFronteraRutaAction;
 use App\Actions\Web\Supervisor\Saneamiento\SavePropuestaAction;
+use App\Actions\Web\Supervisor\Saneamiento\SaveRuteoCronologicoAction;
 use App\Actions\Web\Supervisor\Saneamiento\SearchClientesSaneamientoAction;
 use App\Actions\Web\Supervisor\Visitas\GetFotosClienteAction;
 use App\Http\Controllers\Controller;
@@ -819,6 +821,64 @@ class SupervisorSaneamientoController extends Controller
             'status' => 'ok',
             'actualizados' => $count,
             'nuevo_estado' => strtoupper(trim($nuevoEstado)),
+        ]);
+    }
+
+    /**
+     * Vista 7: Ruteo Cronológico (Ordenamiento de Visitas por Ruta y Día).
+     */
+    public function cronologico(GetCatalogoRutasAction $action): Response
+    {
+        $catalogoData = $action->execute();
+
+        return Inertia::render('Supervisor/Saneamiento/RuteoCronologico', [
+            'catalogo_rutas' => $catalogoData['catalogo'],
+            'canales' => $catalogoData['canales'],
+            'submoduloActivo' => 'cronologico',
+        ]);
+    }
+
+    /**
+     * Obtiene clientes de una ruta y día junto con su orden de visita guardado.
+     */
+    public function getCronologicoData(Request $request, GetRuteoCronologicoDataAction $action): JsonResponse
+    {
+        $request->validate([
+            'ruta' => ['required', 'string'],
+            'dia' => ['required', 'string'],
+        ]);
+
+        return response()->json($action->execute(
+            ruta: (string) $request->input('ruta'),
+            dia: (string) $request->input('dia')
+        ));
+    }
+
+    /**
+     * Guarda la secuencia cronológica de clientes para una ruta y día en pan_ruteo_cronologico.
+     */
+    public function saveCronologico(Request $request, SaveRuteoCronologicoAction $action): JsonResponse
+    {
+        $request->validate([
+            'ruta' => ['required', 'string'],
+            'dia' => ['required', 'string'],
+            'secuencia' => ['present', 'array'],
+            'secuencia.*.cliente_id' => ['required', 'integer'],
+            'secuencia.*.orden' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $resultado = $action->execute(
+            ruta: (string) $request->input('ruta'),
+            dia: (string) $request->input('dia'),
+            secuencia: (array) $request->input('secuencia', [])
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => $resultado['guardados'] > 0
+                ? "Secuencia cronológica guardada ({$resultado['guardados']} clientes ordenados)."
+                : "Orden cronológico limpiado para {$resultado['ruta']} ({$resultado['dia']}).",
+            'resultado' => $resultado,
         ]);
     }
 
