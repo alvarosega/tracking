@@ -1449,7 +1449,7 @@
                                                                   </span>
                                                                   <span class="inline-flex items-center gap-1">
                                                                     <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
-                                                                    <span class="border-b-[1.5px] border-[#0071E3]/70 pb-0.2">Innovación</span>
+                                                                    <span class="border-b-[1.5px] border-[#0071E3]/70 pb-0.2">Ampliación de Portafolio</span>
                                                                   </span>
                                                                 </div>
                                                               </div>
@@ -1506,7 +1506,7 @@
                                                                       ? ' — Hábito de compra (histórico propio del cliente)'
                                                                       : (tipoProductoCobCore(prod) === 'infaltable'
                                                                         ? ' — Infaltables (mix principal de la ruta)'
-                                                                        : (tipoProductoCobCore(prod) === 'innovacion' ? ' — Innovación (compra MTD fuera de hábito e infaltables)' : ''))}`"
+                                                                        : (tipoProductoCobCore(prod) === 'innovacion' ? ' — Ampliación de Portafolio (compra MTD fuera de hábito e infaltables)' : ''))}`"
                                                                   >{{ prod.producto }}</span>
                                                                 </div>
                                                               </td>
@@ -1539,9 +1539,9 @@
                                                                   <span
                                                                     v-else-if="(prod.cant_sugerida || 0) <= 0 && (prod.total_cantidad_mes_actual || 0) > 0"
                                                                     class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-semibold bg-[#0071E3]/10 text-[#0071E3] border border-[#0071E3]/20"
-                                                                    title="Innovación: producto comprado en MTD fuera de Hábito de compra e Infaltables (no suma al % de avance del pedido sugerido)"
+                                                                    title="Ampliación de Portafolio: producto comprado en MTD fuera de Hábito de compra e Infaltables (no suma al % de avance del pedido sugerido)"
                                                                   >
-                                                                    Innovación
+                                                                    Ampliación de Portafolio
                                                                   </span>
                                                                   <span
                                                                     v-else
@@ -1558,7 +1558,7 @@
                                                                     <span
                                                                       v-else
                                                                       class="font-bold text-[#0071E3]"
-                                                                      title="Monto real facturado en MTD por innovación (excluido del % de avance del sugerido)"
+                                                                      title="Monto real facturado en MTD por ampliación de portafolio (excluido del % de avance del sugerido)"
                                                                     >
                                                                       Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}
                                                                       <span class="font-normal text-[9.5px] text-[#0071E3]/75">({{ prod.total_cantidad_mes_actual }} u)</span>
@@ -1590,7 +1590,7 @@
                                                                         sin compras propias en los últimos 3M<template v-if="prod.pareto_ruta_info">; producto clave en la ruta (<span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</span> clientes, <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span> en 3M)</template>.
                                                                       </template>
                                                                       <template v-else-if="tipoProductoCobCore(prod) === 'innovacion'">
-                                                                        <span class="font-bold text-[#0071E3]">Innovación (MTD):</span>
+                                                                        <span class="font-bold text-[#0071E3]">Ampliación de Portafolio (MTD):</span>
                                                                         compra nueva facturada este mes fuera de Hábito de compra e Infaltables (<span class="font-mono font-bold text-[#0071E3]">Bs {{ formatNum(prod.total_bs_mes_actual, 2) }}</span> · <span class="font-mono font-bold text-[#0071E3]">{{ prod.total_cantidad_mes_actual }} u</span>; no suma al % de avance del sugerido).
                                                                       </template>
                                                                       <template v-else>
