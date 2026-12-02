@@ -339,8 +339,11 @@
           </button>
         </div>
 
-        <!-- Panel Flotante Inferior Izquierda: Resumen y Leyenda -->
-        <div class="absolute bottom-3 left-3 z-[450] max-w-[270px] sm:max-w-[300px] glass-dropdown rounded-[12px] shadow-float overflow-hidden">
+        <!-- Panel Flotante Inferior Izquierda: Resumen y Leyenda Matricial (Ruta × Día) -->
+        <div
+          class="absolute bottom-3 left-3 z-[450] glass-dropdown rounded-[12px] shadow-float overflow-hidden transition-all"
+          :class="leyendaAbierta ? 'max-w-[92vw] sm:max-w-[470px]' : 'max-w-[270px]'"
+        >
           <div
             @click="leyendaAbierta = !leyendaAbierta"
             class="px-3 py-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/40 transition-colors"
@@ -363,52 +366,115 @@
             </svg>
           </div>
 
-          <div v-if="leyendaAbierta" class="border-t border-black/[0.06] max-h-52 overflow-y-auto custom-scroll p-2 space-y-1">
-            <template v-if="filtrosAplicados.colorPor === 'ruta'">
-              <button
-                v-for="item in resumenPorRuta"
-                :key="item.ruta"
-                type="button"
-                @click="enfocarRuta(item.ruta)"
-                class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-[7px] hover:bg-white/70 text-[10.5px] transition-colors cursor-pointer text-left"
-                title="Clic para enfocar esta ruta en el mapa"
-              >
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span
-                    class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
-                    :style="{ backgroundColor: getRutaColor(item.ruta) }"
-                  ></span>
-                  <span class="font-bold text-[#1D1D1F] truncate">{{ item.ruta }}</span>
-                  <span
-                    v-if="item.tieneFrontera"
-                    class="text-[8.5px] font-mono px-1 py-0.2 rounded bg-[#0071E3]/10 text-[#0071E3] font-bold shrink-0"
-                  >
-                    Pol.
-                  </span>
-                </div>
-                <span class="font-mono font-semibold text-[#6E6E73] shrink-0">{{ item.total }}</span>
-              </button>
-              <div v-if="resumenPorRuta.length === 0" class="text-[10px] text-[#86868B] text-center py-2">
-                Sin rutas cargadas
-              </div>
-            </template>
+          <div v-if="leyendaAbierta" class="border-t border-black/[0.06] max-h-60 overflow-auto custom-scroll">
+            <div v-if="matrizLeyenda.filas.length === 0" class="text-[10px] text-[#86868B] text-center py-3 px-4">
+              Sin rutas ni clientes cargados
+            </div>
 
-            <template v-else>
-              <div
-                v-for="d in resumenPorDia"
-                :key="d.key"
-                class="flex items-center justify-between gap-2 px-2 py-1 text-[10.5px]"
+            <table v-else class="w-full border-collapse text-[10px] font-mono">
+              <thead class="sticky top-0 z-10 bg-white/95 backdrop-blur-md border-b border-black/[0.08]">
+                <tr>
+                  <th class="text-left font-sans font-bold text-[#48484A] px-2.5 py-1.5 whitespace-nowrap">
+                    Ruta
+                  </th>
+                  <th
+                    v-for="d in matrizLeyenda.dias"
+                    :key="d.key"
+                    class="text-center px-1.5 py-1.5 whitespace-nowrap"
+                    :title="d.label"
+                  >
+                    <span
+                      class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-[5px] text-[9px] font-sans font-bold text-white shadow-2xs"
+                      :style="{ backgroundColor: d.color }"
+                    >
+                      {{ d.corto }}
+                    </span>
+                  </th>
+                  <th class="text-right font-sans font-bold text-[#1D1D1F] px-2.5 py-1.5 whitespace-nowrap">
+                    Tot
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody class="divide-y divide-black/[0.04]">
+                <tr
+                  v-for="fila in matrizLeyenda.filas"
+                  :key="fila.ruta"
+                  class="hover:bg-white/75 transition-colors"
+                >
+                  <td class="px-2.5 py-1 whitespace-nowrap">
+                    <button
+                      type="button"
+                      @click="enfocarRuta(fila.ruta)"
+                      class="flex items-center gap-1.5 text-left cursor-pointer group"
+                      title="Clic para enfocar esta ruta en el mapa"
+                    >
+                      <span
+                        class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
+                        :style="{ backgroundColor: fila.colorRuta }"
+                      ></span>
+                      <span class="font-sans font-bold text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors">
+                        {{ fila.ruta }}
+                      </span>
+                      <span
+                        v-if="fila.tieneFrontera"
+                        class="text-[8px] px-1 py-0.2 rounded bg-[#0071E3]/10 text-[#0071E3] font-bold"
+                        title="Tiene frontera de ruta"
+                      >
+                        Pol
+                      </span>
+                    </button>
+                  </td>
+
+                  <td
+                    v-for="d in matrizLeyenda.dias"
+                    :key="d.key"
+                    class="text-center px-1 py-1 whitespace-nowrap"
+                  >
+                    <button
+                      v-if="(fila.porDia[d.key] || 0) > 0"
+                      type="button"
+                      @click="enfocarRutaDia(fila.ruta, d.key)"
+                      class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-[5px] font-bold text-[#1D1D1F] hover:scale-105 transition-transform cursor-pointer"
+                      :style="{
+                        backgroundColor: `${d.color}22`,
+                        border: `1px solid ${d.color}66`
+                      }"
+                      :title="`${fila.ruta} · ${d.label}: ${fila.porDia[d.key]} clientes (clic para enfocar)`"
+                    >
+                      {{ fila.porDia[d.key] }}
+                    </button>
+                    <span v-else class="text-[#C7C7CC]">·</span>
+                  </td>
+
+                  <td class="text-right px-2.5 py-1 font-bold text-[#1D1D1F] whitespace-nowrap">
+                    {{ fila.total }}
+                  </td>
+                </tr>
+              </tbody>
+
+              <tfoot
+                v-if="matrizLeyenda.filas.length > 1"
+                class="sticky bottom-0 z-10 bg-white/95 backdrop-blur-md border-t border-black/[0.08] font-bold text-[#1D1D1F]"
               >
-                <div class="flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: d.color }"></span>
-                  <span class="font-semibold text-[#1D1D1F]">{{ d.label }}</span>
-                </div>
-                <span class="font-mono font-semibold text-[#6E6E73]">{{ d.total }}</span>
-              </div>
-              <div v-if="resumenPorDia.length === 0" class="text-[10px] text-[#86868B] text-center py-2">
-                Sin clientes cargados
-              </div>
-            </template>
+                <tr>
+                  <td class="px-2.5 py-1.5 font-sans text-[9.5px] uppercase tracking-wider text-[#6E6E73]">
+                    Total
+                  </td>
+                  <td
+                    v-for="d in matrizLeyenda.dias"
+                    :key="d.key"
+                    class="text-center px-1 py-1.5"
+                    :style="{ color: d.color }"
+                  >
+                    {{ matrizLeyenda.totalesPorDia[d.key] || 0 }}
+                  </td>
+                  <td class="text-right px-2.5 py-1.5 text-[#1D1D1F]">
+                    {{ matrizLeyenda.totalGeneral }}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </div>
         </div>
 
@@ -757,37 +823,55 @@ function toggleLineasRecorrido() {
   mostrarLineasRecorrido.value = !mostrarLineasRecorrido.value
 }
 
-const resumenPorRuta = computed(() => {
-  const mapCounts = new Map()
+const matrizLeyenda = computed(() => {
   const fronterasSet = new Set(fronterasRutas.value.map(f => norm(f.ruta)))
+  const filasMap = new Map()
+  const totalesPorDia = {}
 
   clientesVisibles.value.forEach(c => {
     const r = formatRuta(c.ruta)
-    mapCounts.set(r, (mapCounts.get(r) || 0) + 1)
+    const dKey = normDia(c.dia_norm)
+    if (!filasMap.has(r)) {
+      filasMap.set(r, {
+        ruta: r,
+        colorRuta: getRutaColor(r),
+        tieneFrontera: fronterasSet.has(norm(r)),
+        porDia: {},
+        total: 0
+      })
+    }
+    const fila = filasMap.get(r)
+    fila.total += 1
+    if (dKey) {
+      fila.porDia[dKey] = (fila.porDia[dKey] || 0) + 1
+      totalesPorDia[dKey] = (totalesPorDia[dKey] || 0) + 1
+    }
   })
+
   fronterasRutas.value.forEach(f => {
     const r = formatRuta(f.ruta)
-    if (!mapCounts.has(r)) mapCounts.set(r, 0)
+    if (!filasMap.has(r)) {
+      filasMap.set(r, {
+        ruta: r,
+        colorRuta: getRutaColor(r),
+        tieneFrontera: true,
+        porDia: {},
+        total: 0
+      })
+    }
   })
 
-  return Array.from(mapCounts.entries())
-    .map(([ruta, total]) => ({
-      ruta,
-      total,
-      tieneFrontera: fronterasSet.has(norm(ruta))
-    }))
-    .sort((a, b) => a.ruta.localeCompare(b.ruta, undefined, { numeric: true }))
-})
+  const dias = DIAS_SEMANA_CONFIG.filter(d => (totalesPorDia[d.key] || 0) > 0)
+  const filas = Array.from(filasMap.values()).sort((a, b) =>
+    a.ruta.localeCompare(b.ruta, undefined, { numeric: true })
+  )
 
-const resumenPorDia = computed(() => {
-  const counts = new Map()
-  clientesVisibles.value.forEach(c => {
-    const k = normDia(c.dia_norm)
-    counts.set(k, (counts.get(k) || 0) + 1)
-  })
-  return DIAS_SEMANA_CONFIG
-    .map(d => ({ ...d, total: counts.get(d.key) || 0 }))
-    .filter(d => d.total > 0)
+  return {
+    dias,
+    filas,
+    totalesPorDia,
+    totalGeneral: clientesVisibles.value.length
+  }
 })
 
 function initMap() {
@@ -1038,6 +1122,17 @@ function enfocarRuta(ruta) {
   if (pts.length > 0) {
     const b = L.latLngBounds(pts.map(c => [Number(c.latitud), Number(c.longitud)]))
     if (b.isValid()) map.fitBounds(b, { padding: [44, 44], maxZoom: 16 })
+  }
+}
+
+function enfocarRutaDia(ruta, diaKey) {
+  if (!map) return
+  const rKey = norm(ruta)
+  const dKey = normDia(diaKey)
+  const pts = clientesConGpsVisibles.value.filter(c => norm(c.ruta) === rKey && normDia(c.dia_norm) === dKey)
+  if (pts.length > 0) {
+    const b = L.latLngBounds(pts.map(c => [Number(c.latitud), Number(c.longitud)]))
+    if (b.isValid()) map.fitBounds(b, { padding: [48, 48], maxZoom: 16 })
   }
 }
 

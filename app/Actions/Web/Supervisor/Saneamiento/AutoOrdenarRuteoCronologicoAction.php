@@ -121,7 +121,7 @@ class AutoOrdenarRuteoCronologicoAction
                 'cobertura_pct' => count($clientesMap) > 0
                     ? round(($totalVis / count($clientesMap)) * 100, 1)
                     : 0.0,
-                'preseleccionada' => $idx < 3,
+                'preseleccionada' => $idx === 0,
             ];
             $idx++;
         }

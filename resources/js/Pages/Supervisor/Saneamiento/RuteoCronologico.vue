@@ -460,8 +460,8 @@
           <!-- Body -->
           <div class="p-4 overflow-y-auto flex-1 space-y-3 custom-scroll">
             <p class="text-xs text-slate-600 leading-relaxed">
-              Selecciona las jornadas de <strong>{{ diaSeleccionado }}</strong> que quieres promediar por hora de <em>check-in</em>.
-              Los clientes sin visitas en esas fechas se insertarán automáticamente por <strong>cercanía GPS</strong>.
+              Selecciona la jornada de <strong>{{ diaSeleccionado }}</strong> (por defecto la última visita) para ordenar los clientes por su hora de <em>check-in</em>.
+              Los clientes sin visita en esa fecha se insertarán automáticamente por <strong>cercanía GPS</strong>.
             </p>
 
             <!-- Cargando fechas -->
@@ -491,10 +491,10 @@
                 <div class="flex items-center gap-2">
                   <button
                     type="button"
-                    @click="seleccionarUltimas3Fechas"
+                    @click="seleccionarUltimaFecha"
                     class="text-[#0071E3] hover:underline font-semibold cursor-pointer"
                   >
-                    Últimas 3
+                    Última visita
                   </button>
                   <span class="text-slate-300">|</span>
                   <button
@@ -879,9 +879,9 @@ function cerrarModalAutoOrdenar() {
   modalAutoOrdenarAbierto.value = false;
 }
 
-function seleccionarUltimas3Fechas() {
+function seleccionarUltimaFecha() {
   fechasSeleccionadas.value = fechasDisponibles.value
-    .slice(0, 3)
+    .slice(0, 1)
     .map(f => f.fecha);
 }
 
