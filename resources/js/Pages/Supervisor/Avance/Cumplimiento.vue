@@ -1145,8 +1145,10 @@
                                           <col class="w-[44px]" />
                                           <col class="w-[72px]" />
                                           <col />
+                                          <col class="w-[148px]" />
                                           <col class="w-[56px]" />
                                           <col class="w-[155px]" />
+                                          <col class="w-[135px]" />
                                           <col class="w-[135px]" />
                                           <col class="w-[110px]" />
                                         </colgroup>
@@ -1198,6 +1200,12 @@
                                                 </div>
                                               </div>
                                             </th>
+                                            <th
+                                              class="py-2 px-2 text-center font-sans whitespace-nowrap"
+                                              title="Días de visita en el mes (resaltado = ya pasó, normal = restante)"
+                                            >
+                                              Visitas Mes
+                                            </th>
                                             <th class="py-2 px-2 text-center font-mono whitespace-nowrap">Foto</th>
                                             <th
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
@@ -1208,6 +1216,17 @@
                                               <div class="flex items-center justify-end gap-1">
                                                 <span>Compra Sugerida</span>
                                                 <span v-if="sortClientesCol === 'total_sugerido'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                              </div>
+                                            </th>
+                                            <th
+                                              class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
+                                              :class="sortClientesCol === 'cuota_objetivo' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
+                                              @click="ordenarClientes('cuota_objetivo')"
+                                              title="Ordenar por Objetivo del Cliente (Bs)"
+                                            >
+                                              <div class="flex items-center justify-end gap-1">
+                                                <span>Objetivo</span>
+                                                <span v-if="sortClientesCol === 'cuota_objetivo'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                               </div>
                                             </th>
                                             <th
@@ -1262,6 +1281,25 @@
                                               </td>
                                               <td class="py-1.5 px-3 font-bold text-[#6E6E73] whitespace-nowrap">{{ cli.cliente_id }}</td>
                                               <td class="py-1.5 px-3 font-sans font-medium text-[#1D1D1F] truncate" :title="cli.cliente">{{ cli.cliente }}</td>
+                                              <td class="py-1.5 px-2 text-center whitespace-nowrap" @click.stop>
+                                                <div
+                                                  v-if="casillasVisitasMesCobCore(g.dia).length > 0"
+                                                  class="inline-flex items-center justify-center gap-1"
+                                                >
+                                                  <span
+                                                    v-for="cas in casillasVisitasMesCobCore(g.dia)"
+                                                    :key="cas.fecha"
+                                                    class="inline-flex items-center justify-center w-5 h-5 rounded-[5px] text-[9px] font-mono border transition-colors select-none"
+                                                    :class="cas.yaPaso
+                                                      ? 'bg-[#0071E3] text-white border-[#0071E3] font-bold shadow-2xs'
+                                                      : 'bg-white text-[#6E6E73] border-black/[0.15] font-medium'"
+                                                    :title="`${g.dia} ${cas.fechaFmt} — ${cas.yaPaso ? 'Ya pasó' : 'Pendiente'}`"
+                                                  >
+                                                    {{ cas.diaNum }}
+                                                  </span>
+                                                </div>
+                                                <span v-else class="text-[#AEAEB2]">-</span>
+                                              </td>
                                               <td class="py-1 px-2 text-center whitespace-nowrap" @click.stop>
                                                 <button
                                                   v-if="cli.foto_pdv"
@@ -1304,6 +1342,9 @@
                                                   Pendiente
                                                 </span>
                                               </td>
+                                              <td class="py-1.5 px-3 text-right text-[#48484A] whitespace-nowrap">
+                                                {{ (cli.cuota_objetivo || 0) > 0 ? `Bs ${formatNum(cli.cuota_objetivo, 2)}` : '-' }}
+                                              </td>
                                               <td class="py-1.5 px-3 text-right whitespace-nowrap" :class="(cli.monto_bs || 0) > 0 ? 'font-bold text-[#1D1D1F]' : 'text-[#86868B]'">
                                                 {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                               </td>
@@ -1317,7 +1358,7 @@
 
                                             <!-- NIVEL 4: Acordeón de Productos del Cliente -->
                                             <tr v-if="clienteExpandidoId === cli.cliente_id" class="bg-[#F5F5F7]/80">
-                                              <td colspan="7" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
+                                              <td colspan="9" class="py-2 pl-4 pr-0 border-y border-black/[0.06]">
                                                 <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/20 border-black/[0.07] overflow-hidden shadow-2xs">
                                                   <!-- Skeleton de productos -->
                                                   <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="overflow-hidden bg-white">
@@ -1670,18 +1711,21 @@
                                             </tr>
                                           </template>
                                           <tr v-if="clientesDelDiaFiltrados(g).length === 0">
-                                            <td colspan="7" class="py-4 text-center text-[10.5px] text-[#86868B] font-sans">
+                                            <td colspan="9" class="py-4 text-center text-[10.5px] text-[#86868B] font-sans">
                                               No se encontraron clientes para la búsqueda aplicada en {{ g.dia }}.
                                             </td>
                                           </tr>
                                         </tbody>
                                         <tfoot class="bg-[#F8F8FA] text-[#1D1D1F] font-bold font-mono tabular-nums border-t border-black/[0.08]">
                                           <tr>
-                                            <td colspan="4" class="py-1.5 px-3 text-left text-[10px] text-[#6E6E73] font-sans">
+                                            <td colspan="5" class="py-1.5 px-3 text-left text-[10px] text-[#6E6E73] font-sans">
                                               TOTAL {{ g.dia.toUpperCase() }} ({{ clientesDelDiaFiltrados(g).length }} clientes)
                                             </td>
                                             <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_sugerido, 2) }}
+                                            </td>
+                                            <td class="py-1.5 px-3 text-right text-[#48484A] whitespace-nowrap">
+                                              Bs {{ formatNum(g.total_objetivo, 2) }}
                                             </td>
                                             <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_mtd, 2) }}
@@ -4808,6 +4852,58 @@ const gruposDiaCobCore = computed(() => {
     .sort((a, b) => a.orden - b.orden)
 })
 
+const MAPA_DIA_A_JS_DOW = {
+  DOMINGO: 0,
+  LUNES: 1,
+  MARTES: 2,
+  MIERCOLES: 3,
+  JUEVES: 4,
+  VIERNES: 5,
+  SABADO: 6,
+}
+
+function casillasVisitasMesCobCore(diaLabel) {
+  const diaKey = String(diaLabel || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .trim()
+  const targetDow = MAPA_DIA_A_JS_DOW[diaKey]
+  if (targetDow === undefined) return []
+
+  const fechaRefRaw = store.filtrosAplicados?.fechaCorte || store.fechaCorte || props.fecha_corte_default || ''
+  let fechaRef = String(fechaRefRaw).slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaRef)) {
+    const now = new Date()
+    const y = now.getFullYear()
+    const m = String(now.getMonth() + 1).padStart(2, '0')
+    const d = String(now.getDate()).padStart(2, '0')
+    fechaRef = `${y}-${m}-${d}`
+  }
+
+  const [yearStr, monthStr] = fechaRef.split('-')
+  const year = Number(yearStr)
+  const month = Number(monthStr)
+  if (!year || !month) return []
+
+  const ultimoDia = new Date(year, month, 0).getDate()
+  const casillas = []
+  for (let d = 1; d <= ultimoDia; d++) {
+    const dt = new Date(year, month - 1, d)
+    if (dt.getDay() === targetDow) {
+      const dd = String(d).padStart(2, '0')
+      const fechaIso = `${yearStr}-${monthStr}-${dd}`
+      casillas.push({
+        fecha: fechaIso,
+        diaNum: dd,
+        fechaFmt: `${dd}/${monthStr}/${yearStr}`,
+        yaPaso: fechaIso <= fechaRef,
+      })
+    }
+  }
+  return casillas
+}
+
 function clientesDelDiaFiltrados(grupo) {
   let lista = grupo?.clientes || []
   if (busquedaClienteTexto.value.trim()) {
@@ -4842,6 +4938,9 @@ function clientesDelDiaFiltrados(grupo) {
     }
     if (col === 'total_sugerido') {
       return dir * (Number(a.total_sugerido || 0) - Number(b.total_sugerido || 0))
+    }
+    if (col === 'cuota_objetivo') {
+      return dir * (Number(a.cuota_objetivo || 0) - Number(b.cuota_objetivo || 0))
     }
     if (col === 'monto_bs') {
       return dir * (Number(a.monto_bs || 0) - Number(b.monto_bs || 0))
