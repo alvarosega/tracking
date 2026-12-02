@@ -72,13 +72,13 @@
 
           <!-- Acciones de Ordenamiento y Guardado -->
           <div class="flex items-center gap-1.5 flex-wrap">
-            <!-- Auto-ordenar por cercanía -->
+            <!-- Auto-ordenar por historial de visitas / cercanía -->
             <button
               type="button"
-              @click="autoOrdenarPorCercania"
+              @click="abrirModalAutoOrdenar"
               :disabled="clientes.length === 0"
               class="h-8 px-2.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
-              title="Sugerir secuencia automática por cercanía geográfica (si ya marcaste el #1, parte desde ese cliente)"
+              title="Sugerir secuencia automática según historial de visitas (Web + App) o cercanía GPS"
             >
               <svg class="w-3.5 h-3.5 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
@@ -298,11 +298,25 @@
                   </span>
                 </div>
                 <p class="text-[10.5px] text-slate-500 truncate">{{ c.direccion }}</p>
-                <div class="flex items-center gap-2 mt-0.5 text-[9.5px] font-mono text-slate-400">
+                <div class="flex items-center gap-2 mt-0.5 text-[9.5px] font-mono text-slate-400 flex-wrap">
                   <span>ID: {{ c.cliente_id }}</span>
                   <span>•</span>
                   <span :class="c.tiene_gps ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold'">
                     {{ c.tiene_gps ? 'GPS' : 'SIN GPS' }}
+                  </span>
+                  <span
+                    v-if="c.origen_orden === 'visitas' && c.hora_promedio"
+                    class="px-1.5 py-0.2 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold"
+                    :title="`Hora promedio de check-in calculada en ${c.visitas_count} jornada(s)`"
+                  >
+                    ~{{ c.hora_promedio }} ({{ c.visitas_count }}v)
+                  </span>
+                  <span
+                    v-else-if="c.origen_orden === 'cercania_gps'"
+                    class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 font-bold"
+                    title="No tuvo visitas en las jornadas elegidas; insertado por cercanía GPS"
+                  >
+                    +GPS
                   </span>
                 </div>
               </div>
@@ -416,6 +430,167 @@
           </div>
         </div>
       </div>
+
+      <!-- Modal Selector de Jornadas para Auto-ordenamiento por Visitas -->
+      <div
+        v-if="modalAutoOrdenarAbierto"
+        class="fixed inset-0 z-[100000] flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs"
+        @click.self="cerrarModalAutoOrdenar"
+      >
+        <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+          <!-- Header -->
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/80">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Auto-ordenar por Historial de Visitas</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                Ruta <span class="font-mono font-bold text-slate-800">{{ formatRuta(rutaSeleccionada) }}</span> ·
+                <span class="font-semibold text-slate-700">{{ diaSeleccionado }}</span>
+                <span class="text-slate-400"> (Web + App móvil)</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              @click="cerrarModalAutoOrdenar"
+              class="w-7 h-7 rounded-lg hover:bg-slate-200/80 text-slate-500 hover:text-slate-900 flex items-center justify-center font-bold cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+
+          <!-- Body -->
+          <div class="p-4 overflow-y-auto flex-1 space-y-3 custom-scroll">
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Selecciona las jornadas de <strong>{{ diaSeleccionado }}</strong> que quieres promediar por hora de <em>check-in</em>.
+              Los clientes sin visitas en esas fechas se insertarán automáticamente por <strong>cercanía GPS</strong>.
+            </p>
+
+            <!-- Cargando fechas -->
+            <div v-if="cargandoFechasVisitas" class="py-10 text-center space-y-2">
+              <div class="w-5 h-5 border-2 border-[#0071E3] border-t-transparent rounded-full animate-spin mx-auto"></div>
+              <p class="text-xs text-slate-500 font-mono">Buscando jornadas con visitas en los últimos 120 días...</p>
+            </div>
+
+            <!-- Sin fechas encontradas -->
+            <div
+              v-else-if="fechasDisponibles.length === 0"
+              class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1"
+            >
+              <p class="font-bold">No se encontraron visitas registradas para esta ruta en días {{ diaSeleccionado }}.</p>
+              <p class="text-amber-800">
+                Puedes usar el botón <strong>Solo Cercanía GPS</strong> para sugerir el orden geográfico directamente.
+              </p>
+            </div>
+
+            <!-- Lista de fechas seleccionables -->
+            <div v-else class="space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-slate-600">
+                  Jornadas disponibles ({{ fechasDisponibles.length }}) · Seleccionadas:
+                  <strong class="text-[#0071E3]">{{ fechasSeleccionadas.length }}</strong>
+                </span>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    @click="seleccionarUltimas3Fechas"
+                    class="text-[#0071E3] hover:underline font-semibold cursor-pointer"
+                  >
+                    Últimas 3
+                  </button>
+                  <span class="text-slate-300">|</span>
+                  <button
+                    type="button"
+                    @click="fechasSeleccionadas = []"
+                    class="text-slate-500 hover:text-slate-800 hover:underline font-semibold cursor-pointer"
+                  >
+                    Ninguna
+                  </button>
+                </div>
+              </div>
+
+              <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                <label
+                  v-for="f in fechasDisponibles"
+                  :key="f.fecha"
+                  class="flex items-center justify-between gap-3 px-3.5 py-2.5 cursor-pointer transition-colors"
+                  :class="fechasSeleccionadas.includes(f.fecha) ? 'bg-sky-50/70' : 'bg-white hover:bg-slate-50'"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      :value="f.fecha"
+                      v-model="fechasSeleccionadas"
+                      class="w-4 h-4 rounded border-slate-300 text-[#0071E3] focus:ring-[#0071E3] cursor-pointer"
+                    />
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-mono font-bold text-slate-900">{{ f.fecha_fmt }}</span>
+                        <span
+                          v-if="f.preseleccionada"
+                          class="px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 text-[9.5px] font-bold"
+                        >
+                          Reciente
+                        </span>
+                      </div>
+                      <div class="flex items-center gap-2 text-[10px] font-mono text-slate-500 mt-0.5">
+                        <span>Web: <strong class="text-slate-700">{{ f.clientes_web }}</strong></span>
+                        <span>•</span>
+                        <span>App: <strong class="text-slate-700">{{ f.clientes_app }}</strong></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="text-right shrink-0">
+                    <div class="text-xs font-mono font-bold text-slate-900">
+                      {{ f.total_visitados }} / {{ totalCarteraVisitas || clientes.length }}
+                    </div>
+                    <div
+                      class="text-[10px] font-mono font-bold"
+                      :class="f.cobertura_pct >= 60 ? 'text-emerald-700' : (f.cobertura_pct >= 30 ? 'text-amber-700' : 'text-rose-600')"
+                    >
+                      {{ f.cobertura_pct }}% cob.
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2 flex-wrap">
+            <button
+              type="button"
+              @click="ejecutarSoloCercaniaDesdeModal"
+              :disabled="calculandoAutoOrden"
+              class="h-8 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
+              title="Ignorar visitas y ordenar solo por cercanía geográfica"
+            >
+              Solo Cercanía GPS
+            </button>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                @click="cerrarModalAutoOrdenar"
+                :disabled="calculandoAutoOrden"
+                class="h-8 px-3 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg text-xs font-semibold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                @click="aplicarAutoOrdenPorVisitas"
+                :disabled="calculandoAutoOrden || fechasSeleccionadas.length === 0"
+                class="h-8 px-3.5 bg-[#0071E3] hover:bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-40"
+              >
+                <span v-if="calculandoAutoOrden" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                <span>
+                  {{ calculandoAutoOrden ? 'Calculando...' : `Calcular Orden (${fechasSeleccionadas.length})` }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </SupervisorLayout>
 </template>
@@ -469,6 +644,14 @@ const fronteraDia = ref(null);
 // Drag & drop state
 const draggedClienteId = ref(null);
 const dragOverId = ref(null);
+
+// Modal Auto-ordenar por Visitas
+const modalAutoOrdenarAbierto = ref(false);
+const cargandoFechasVisitas = ref(false);
+const calculandoAutoOrden = ref(false);
+const fechasDisponibles = ref([]);
+const fechasSeleccionadas = ref([]);
+const totalCarteraVisitas = ref(0);
 
 // Leaflet instances
 let map = null;
@@ -661,6 +844,103 @@ function onDrop(targetCli) {
   renderizarMapa(true);
 }
 
+async function abrirModalAutoOrdenar() {
+  if (!rutaSeleccionada.value || clientes.value.length === 0) return;
+  modalAutoOrdenarAbierto.value = true;
+  cargandoFechasVisitas.value = true;
+  fechasDisponibles.value = [];
+  fechasSeleccionadas.value = [];
+  totalCarteraVisitas.value = clientes.value.length;
+
+  try {
+    const url = typeof route === 'function'
+      ? route('supervisor.saneamiento.cronologico.fechas-visitas')
+      : '/supervisor/saneamiento/cronologico/fechas-visitas';
+    const res = await axios.post(url, {
+      ruta: rutaSeleccionada.value,
+      dia: diaSeleccionado.value,
+    });
+    const lista = res.data?.fechas || [];
+    fechasDisponibles.value = lista;
+    totalCarteraVisitas.value = res.data?.total_cartera || clientes.value.length;
+    fechasSeleccionadas.value = lista
+      .filter(f => f.preseleccionada)
+      .map(f => f.fecha);
+  } catch (err) {
+    console.error('Error al consultar fechas de visitas:', err);
+    mostrarToast('No se pudieron cargar las fechas de visitas.');
+  } finally {
+    cargandoFechasVisitas.value = false;
+  }
+}
+
+function cerrarModalAutoOrdenar() {
+  if (calculandoAutoOrden.value) return;
+  modalAutoOrdenarAbierto.value = false;
+}
+
+function seleccionarUltimas3Fechas() {
+  fechasSeleccionadas.value = fechasDisponibles.value
+    .slice(0, 3)
+    .map(f => f.fecha);
+}
+
+function ejecutarSoloCercaniaDesdeModal() {
+  modalAutoOrdenarAbierto.value = false;
+  autoOrdenarPorCercania();
+}
+
+async function aplicarAutoOrdenPorVisitas() {
+  if (calculandoAutoOrden.value || fechasSeleccionadas.value.length === 0) return;
+  calculandoAutoOrden.value = true;
+  try {
+    const url = typeof route === 'function'
+      ? route('supervisor.saneamiento.cronologico.auto-ordenar-visitas')
+      : '/supervisor/saneamiento/cronologico/auto-ordenar-visitas';
+    const res = await axios.post(url, {
+      ruta: rutaSeleccionada.value,
+      dia: diaSeleccionado.value,
+      fechas: fechasSeleccionadas.value,
+    });
+
+    const seq = res.data?.secuencia || [];
+    const resumen = res.data?.resumen || {};
+    const porId = new Map(seq.map(item => [Number(item.cliente_id), item]));
+
+    clientes.value.forEach(c => {
+      const match = porId.get(Number(c.cliente_id));
+      if (match) {
+        c.orden_visita = match.orden_visita;
+        c.origen_orden = match.origen_orden || null;
+        c.hora_promedio = match.hora_promedio || null;
+        c.visitas_count = match.visitas_count || 0;
+      } else {
+        c.orden_visita = null;
+        c.origen_orden = null;
+        c.hora_promedio = null;
+        c.visitas_count = 0;
+      }
+    });
+
+    hayCambiosSinGuardar.value = true;
+    modalAutoOrdenarAbierto.value = false;
+    renderizarMapa(true);
+
+    const nVis = resumen.por_visitas ?? 0;
+    const nGps = resumen.por_cercania ?? 0;
+    const nSin = resumen.sin_gps ?? 0;
+    const partes = [`${nVis} por visitas`];
+    if (nGps > 0) partes.push(`${nGps} por cercanía GPS`);
+    if (nSin > 0) partes.push(`${nSin} sin GPS`);
+    mostrarToast(`Orden calculado (${partes.join(', ')}). Revisa y presiona Guardar Orden.`);
+  } catch (err) {
+    console.error('Error al calcular auto-orden por visitas:', err);
+    alert('Error al calcular el orden: ' + (err.response?.data?.message || err.message));
+  } finally {
+    calculandoAutoOrden.value = false;
+  }
+}
+
 function autoOrdenarPorCercania() {
   if (clientes.value.length === 0) return;
   const conGps = clientes.value.filter(c => c.tiene_gps);
@@ -669,6 +949,9 @@ function autoOrdenarPorCercania() {
   if (conGps.length === 0) {
     clientes.value.forEach((c, idx) => {
       c.orden_visita = idx + 1;
+      c.origen_orden = null;
+      c.hora_promedio = null;
+      c.visitas_count = 0;
     });
     hayCambiosSinGuardar.value = true;
     renderizarMapa(true);
@@ -709,6 +992,9 @@ function autoOrdenarPorCercania() {
   const finalList = [...secuencia, ...sinGps];
   finalList.forEach((c, idx) => {
     c.orden_visita = idx + 1;
+    c.origen_orden = null;
+    c.hora_promedio = null;
+    c.visitas_count = 0;
   });
 
   hayCambiosSinGuardar.value = true;
@@ -720,6 +1006,9 @@ function limpiarOrden() {
   if (!confirm('¿Quitar el orden de todos los clientes de esta vista? (Se aplicará en BD al presionar Guardar Orden)')) return;
   clientes.value.forEach(c => {
     c.orden_visita = null;
+    c.origen_orden = null;
+    c.hora_promedio = null;
+    c.visitas_count = 0;
   });
   hayCambiosSinGuardar.value = true;
   renderizarMapa(true);

@@ -487,6 +487,8 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
             Route::get('/cronologico', [SupervisorSaneamientoController::class, 'cronologico'])->name('cronologico');
             Route::post('/cronologico/data', [SupervisorSaneamientoController::class, 'getCronologicoData'])->name('cronologico.data');
             Route::post('/cronologico/guardar', [SupervisorSaneamientoController::class, 'saveCronologico'])->name('cronologico.guardar');
+            Route::post('/cronologico/fechas-visitas', [SupervisorSaneamientoController::class, 'getCronologicoFechasVisitas'])->name('cronologico.fechas-visitas');
+            Route::post('/cronologico/auto-ordenar-visitas', [SupervisorSaneamientoController::class, 'autoOrdenarCronologicoVisitas'])->name('cronologico.auto-ordenar-visitas');
         });
 
         // Submódulo 2: Clientes Cercanos (Radar Geográfico Espacial)

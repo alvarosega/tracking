@@ -16,6 +16,7 @@ use App\Actions\Web\Supervisor\Saneamiento\AuditarCalidadAction;
 use App\Actions\Web\Supervisor\Saneamiento\AuditarDiasDesalineadosAction;
 use App\Actions\Web\Supervisor\Saneamiento\AuditarDuplicadosAction;
 use App\Actions\Web\Supervisor\Saneamiento\AuditarSaneamientoBdAction;
+use App\Actions\Web\Supervisor\Saneamiento\AutoOrdenarRuteoCronologicoAction;
 use App\Actions\Web\Supervisor\Saneamiento\ChangeDiaPropuestaAction;
 use App\Actions\Web\Supervisor\Saneamiento\ChangeEstadoPropuestaAction;
 use App\Actions\Web\Supervisor\Saneamiento\GetClientesFronterasAction;
@@ -880,6 +881,44 @@ class SupervisorSaneamientoController extends Controller
                 : "Orden cronológico limpiado para {$resultado['ruta']} ({$resultado['dia']}).",
             'resultado' => $resultado,
         ]);
+    }
+
+    /**
+     * Lista las últimas jornadas con visitas registradas (fact_visitas + alva.visitas)
+     * del mismo día de semana para la ruta seleccionada.
+     */
+    public function getCronologicoFechasVisitas(Request $request, AutoOrdenarRuteoCronologicoAction $action): JsonResponse
+    {
+        $request->validate([
+            'ruta' => ['required', 'string'],
+            'dia' => ['required', 'string'],
+        ]);
+
+        return response()->json($action->getFechasDisponibles(
+            ruta: (string) $request->input('ruta'),
+            dia: (string) $request->input('dia'),
+            limite: (int) $request->input('limite', 10)
+        ));
+    }
+
+    /**
+     * Calcula el orden cronológico sugerido promediando la hora de check-in de las fechas seleccionadas
+     * e insertando clientes no visitados por cercanía GPS.
+     */
+    public function autoOrdenarCronologicoVisitas(Request $request, AutoOrdenarRuteoCronologicoAction $action): JsonResponse
+    {
+        $request->validate([
+            'ruta' => ['required', 'string'],
+            'dia' => ['required', 'string'],
+            'fechas' => ['required', 'array', 'min:1'],
+            'fechas.*' => ['required', 'string'],
+        ]);
+
+        return response()->json($action->calcularOrden(
+            ruta: (string) $request->input('ruta'),
+            dia: (string) $request->input('dia'),
+            fechas: (array) $request->input('fechas', [])
+        ));
     }
 
     // ── Clientes y Fotografías ─────────────────────────────────────────────────
