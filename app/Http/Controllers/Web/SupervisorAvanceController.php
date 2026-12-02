@@ -37,6 +37,8 @@ use Carbon\Carbon;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -124,6 +126,48 @@ class SupervisorAvanceController extends Controller
             modoVista: 'original',
             estadoCliente: $request->estadoCliente()
         );
+
+        // Adjuntar orden cronológico guardado en pan_ruteo_cronologico (si existe)
+        if (!empty($resultado['clientes']) && Schema::connection('supervisor')->hasTable('pan_ruteo_cronologico')) {
+            $normDia = static function (?string $dia): string {
+                $d = strtoupper(trim((string) $dia));
+                return strtr($d, ['Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U']);
+            };
+
+            $rutasPresentes = [];
+            foreach ($resultado['clientes'] as $cli) {
+                $r = strtoupper(trim((string) ($cli['ruta'] ?? '')));
+                if ($r !== '') {
+                    $rutasPresentes[$r] = true;
+                }
+            }
+
+            if (!empty($rutasPresentes)) {
+                $ordenRows = DB::connection('supervisor')->table('pan_ruteo_cronologico')
+                    ->whereIn(DB::raw('UPPER(TRIM(ruta))'), array_keys($rutasPresentes))
+                    ->select(['ruta', 'dia_norm', 'cliente_id', 'orden_visita'])
+                    ->get();
+
+                $ordenMap = [];
+                foreach ($ordenRows as $or) {
+                    $rKey = strtoupper(trim((string) $or->ruta));
+                    $dKey = $normDia((string) $or->dia_norm);
+                    $cid = (int) $or->cliente_id;
+                    $ord = (int) $or->orden_visita;
+                    if ($cid > 0 && $ord > 0) {
+                        $ordenMap["{$rKey}|{$dKey}|{$cid}"] = $ord;
+                    }
+                }
+
+                foreach ($resultado['clientes'] as &$cli) {
+                    $rKey = strtoupper(trim((string) ($cli['ruta'] ?? '')));
+                    $dKey = $normDia((string) ($cli['dia_norm'] ?? ''));
+                    $cid = (int) ($cli['cliente_id'] ?? 0);
+                    $cli['orden_visita'] = $ordenMap["{$rKey}|{$dKey}|{$cid}"] ?? null;
+                }
+                unset($cli);
+            }
+        }
 
         return response()->json($resultado);
     }

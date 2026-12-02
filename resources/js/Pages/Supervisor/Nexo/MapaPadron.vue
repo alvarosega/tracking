@@ -304,6 +304,21 @@
           </div>
 
           <button
+            v-if="clientesConOrdenVisibles.length > 0"
+            type="button"
+            @click="toggleLineasRecorrido"
+            class="px-2.5 py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1"
+            :class="mostrarLineasRecorrido ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
+            title="Mostrar u ocultar líneas que unen la secuencia cronológica (1 → 2 → 3...)"
+          >
+            <span
+              class="w-2 h-2 rounded-full"
+              :class="mostrarLineasRecorrido ? 'bg-[#0071E3]' : 'bg-[#AEAEB2]'"
+            ></span>
+            <span>Recorrido</span>
+          </button>
+
+          <button
             v-if="filtrosAplicados.verFronteras"
             type="button"
             @click="mostrarEtiquetasRuta = !mostrarEtiquetasRuta"
@@ -444,6 +459,13 @@
                 {{ clienteSeleccionado.dia_norm || 'SIN DÍA' }}
               </span>
               <span
+                v-if="clienteSeleccionado.orden_visita"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-[#1D1D1F] text-white"
+                title="Orden cronológico de visita"
+              >
+                Orden #{{ clienteSeleccionado.orden_visita }}
+              </span>
+              <span
                 v-if="clienteSeleccionado.cluster_t"
                 class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-black/[0.05] text-[#48484A]"
               >
@@ -539,7 +561,7 @@ const filtroCanales = ref([...canalInicial.value])
 const filtroRutas = ref([]) // [] = todas las rutas del/los canal(es)
 const filtroDias = ref([]) // [] = todos los días
 const filtroEstado = ref('activos')
-const filtroColorPor = ref('ruta') // 'ruta' | 'dia'
+const filtroColorPor = ref('dia') // 'ruta' | 'dia'
 const filtroVerFronteras = ref(true)
 const filtroBusqueda = ref('')
 const busquedaRutaTexto = ref('')
@@ -550,7 +572,7 @@ const filtrosAplicados = ref({
   rutas: [],
   dias: [],
   estado: 'activos',
-  colorPor: 'ruta',
+  colorPor: 'dia',
   verFronteras: true,
   busqueda: ''
 })
@@ -561,6 +583,8 @@ const rutasMenuRef = ref(null)
 const diasMenuRef = ref(null)
 const leyendaAbierta = ref(true)
 const mostrarEtiquetasRuta = ref(true)
+const mostrarLineasRecorrido = ref(false)
+const lineasUsuarioTocado = ref(false)
 const cargando = ref(false)
 const errorMsg = ref(null)
 
@@ -577,6 +601,7 @@ let map = null
 let currentTileLayer = null
 let canvasRenderer = null
 let fronterasLayerGroup = null
+let recorridoLayerGroup = null
 let clientesLayerGroup = null
 let highlightLayerGroup = null
 const fronterasLayerByRuta = new Map()
@@ -723,6 +748,15 @@ const clientesConGpsVisibles = computed(() => {
   return clientesVisibles.value.filter(c => c.tiene_gps && Number.isFinite(Number(c.latitud)) && Number.isFinite(Number(c.longitud)))
 })
 
+const clientesConOrdenVisibles = computed(() => {
+  return clientesConGpsVisibles.value.filter(c => c.orden_visita !== null && Number(c.orden_visita) > 0)
+})
+
+function toggleLineasRecorrido() {
+  lineasUsuarioTocado.value = true
+  mostrarLineasRecorrido.value = !mostrarLineasRecorrido.value
+}
+
 const resumenPorRuta = computed(() => {
   const mapCounts = new Map()
   const fronterasSet = new Set(fronterasRutas.value.map(f => norm(f.ruta)))
@@ -771,6 +805,7 @@ function initMap() {
 
   aplicarCapaMapa(capaActual.value)
   fronterasLayerGroup = L.layerGroup().addTo(map)
+  recorridoLayerGroup = L.layerGroup().addTo(map)
   clientesLayerGroup = L.layerGroup().addTo(map)
   highlightLayerGroup = L.layerGroup().addTo(map)
 
@@ -835,6 +870,45 @@ function renderFronteras() {
   })
 }
 
+function renderRecorrido() {
+  if (!map || !recorridoLayerGroup) return
+  recorridoLayerGroup.clearLayers()
+
+  if (!mostrarLineasRecorrido.value) return
+
+  const modoColor = filtrosAplicados.value.colorPor
+  const grupos = new Map()
+
+  clientesConOrdenVisibles.value.forEach(c => {
+    const key = `${norm(c.ruta)}|${normDia(c.dia_norm)}`
+    if (!grupos.has(key)) {
+      grupos.set(key, {
+        ruta: c.ruta,
+        dia: c.dia_norm,
+        puntos: []
+      })
+    }
+    grupos.get(key).puntos.push(c)
+  })
+
+  grupos.forEach(grupo => {
+    if (grupo.puntos.length < 2) return
+    grupo.puntos.sort((a, b) => Number(a.orden_visita) - Number(b.orden_visita))
+    const coords = grupo.puntos.map(p => [Number(p.latitud), Number(p.longitud)])
+    const color = modoColor === 'dia'
+      ? getDiaColor(grupo.dia)
+      : getRutaColor(grupo.ruta)
+
+    L.polyline(coords, {
+      renderer: canvasRenderer,
+      color,
+      weight: 2.5,
+      opacity: 0.78,
+      dashArray: '6 4'
+    }).addTo(recorridoLayerGroup)
+  })
+}
+
 function renderClientes() {
   if (!map || !clientesLayerGroup) return
   clientesLayerGroup.clearLayers()
@@ -843,24 +917,48 @@ function renderClientes() {
 
   clientesConGpsVisibles.value.forEach(c => {
     const activo = esClienteActivo(c)
+    const orden = c.orden_visita !== null && Number(c.orden_visita) > 0 ? Number(c.orden_visita) : null
     const fillColor = modoColor === 'dia'
       ? getDiaColor(c.dia_norm)
       : getRutaColor(c.ruta)
 
-    const marker = L.circleMarker([Number(c.latitud), Number(c.longitud)], {
-      renderer: canvasRenderer,
-      radius: activo ? 5.5 : 4.5,
-      fillColor: activo ? fillColor : '#94A3B8',
-      color: activo ? '#FFFFFF' : '#E11D48',
-      weight: activo ? 1.4 : 1.6,
-      opacity: 1,
-      fillOpacity: activo ? 0.92 : 0.75
-    })
+    const tooltipHtml = `<div style="font-size:10.5px;line-height:1.3;">${
+      orden ? `<span style="display:inline-block;padding:0 5px;border-radius:4px;background:${fillColor};color:#fff;font-weight:800;font-family:monospace;margin-right:4px;">#${orden}</span>` : ''
+    }<strong>${c.cliente_id}</strong> · ${c.nombre || ''}<br/><span style="color:#64748B;">${formatRuta(c.ruta)} · ${c.dia_norm || 'Sin día'}</span></div>`
 
-    marker.bindTooltip(
-      `<div style="font-size:10.5px;line-height:1.3;"><strong>${c.cliente_id}</strong> · ${c.nombre || ''}<br/><span style="color:#64748B;">${formatRuta(c.ruta)} · ${c.dia_norm || 'Sin día'}</span></div>`,
-      { direction: 'top', offset: [0, -6] }
-    )
+    let marker
+
+    if (orden !== null) {
+      const esPrimero = orden === 1
+      const size = esPrimero ? 24 : (orden >= 100 ? 22 : 20)
+      const bg = activo ? fillColor : '#94A3B8'
+      const borderColor = activo ? (esPrimero ? '#0F172A' : '#FFFFFF') : '#E11D48'
+      const borderWidth = esPrimero ? 2.5 : 1.8
+
+      const icon = L.divIcon({
+        className: 'nexo-orden-pin',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};color:#FFFFFF;border:${borderWidth}px solid ${borderColor};box-shadow:0 1px 4px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:${orden >= 100 ? 8.5 : 9.5}px;line-height:1;">${orden}</div>`
+      })
+
+      marker = L.marker([Number(c.latitud), Number(c.longitud)], {
+        icon,
+        zIndexOffset: esPrimero ? 500 : (100 - Math.min(orden, 99))
+      })
+    } else {
+      marker = L.circleMarker([Number(c.latitud), Number(c.longitud)], {
+        renderer: canvasRenderer,
+        radius: activo ? 5.5 : 4.5,
+        fillColor: activo ? fillColor : '#94A3B8',
+        color: activo ? '#FFFFFF' : '#E11D48',
+        weight: activo ? 1.4 : 1.6,
+        opacity: 1,
+        fillOpacity: activo ? 0.92 : 0.75
+      })
+    }
+
+    marker.bindTooltip(tooltipHtml, { direction: 'top', offset: [0, orden !== null ? -10 : -6] })
 
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e)
@@ -992,7 +1090,14 @@ async function consultarDatos() {
     clientes.value = res.data?.clientes || []
     fronterasRutas.value = snapshot.verFronteras ? (res.data?.fronteras_rutas || []) : []
 
+    // Auto-activar líneas de recorrido cuando hay 1-2 rutas visibles (si el usuario no lo tocó manualmente)
+    if (!lineasUsuarioTocado.value) {
+      const rutasUnicas = new Set(clientesConOrdenVisibles.value.map(c => norm(c.ruta)))
+      mostrarLineasRecorrido.value = rutasUnicas.size > 0 && rutasUnicas.size <= 2
+    }
+
     renderFronteras()
+    renderRecorrido()
     renderClientes()
 
     if (snapshot.busqueda && clientesConGpsVisibles.value.length === 1) {
@@ -1034,6 +1139,10 @@ watch(mostrarEtiquetasRuta, () => {
   renderFronteras()
 })
 
+watch(mostrarLineasRecorrido, () => {
+  renderRecorrido()
+})
+
 onMounted(async () => {
   registerRutasCatalogo(props.catalogo_rutas)
   document.addEventListener('pointerdown', handleClickOutside, true)
@@ -1064,5 +1173,9 @@ onBeforeUnmount(() => {
 }
 .nexo-ruta-tooltip::before {
   display: none;
+}
+.nexo-orden-pin {
+  background: transparent;
+  border: none;
 }
 </style>
