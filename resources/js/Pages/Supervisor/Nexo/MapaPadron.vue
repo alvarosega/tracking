@@ -304,12 +304,12 @@
           </div>
 
           <button
-            v-if="clientesConOrdenVisibles.length > 0"
+            v-if="leyendaFiltro?.dia && clientesConOrdenEnMapa.length > 0"
             type="button"
             @click="toggleLineasRecorrido"
             class="px-2.5 py-1.5 glass-dropdown rounded-[10px] shadow-md text-[10.5px] font-bold transition-all cursor-pointer flex items-center gap-1"
             :class="mostrarLineasRecorrido ? 'text-[#0071E3]' : 'text-[#6E6E73]'"
-            title="Mostrar u ocultar líneas que unen la secuencia cronológica (1 → 2 → 3...)"
+            title="Mostrar u ocultar línea que une la secuencia cronológica (1 → 2 → 3...)"
           >
             <span
               class="w-2 h-2 rounded-full"
@@ -348,12 +348,21 @@
             @click="leyendaAbierta = !leyendaAbierta"
             class="px-3 py-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/40 transition-colors"
           >
-            <div class="flex items-center gap-2 text-[10.5px] font-mono">
-              <span class="font-bold text-[#1D1D1F]">{{ clientesVisibles.length }} cli</span>
+            <div class="flex items-center gap-2 text-[10.5px] font-mono flex-wrap">
+              <span class="font-bold text-[#1D1D1F]">{{ clientesEnMapa.length }}<span v-if="leyendaFiltro" class="text-[#86868B] font-normal">/{{ clientesVisibles.length }}</span> cli</span>
               <span class="text-[#86868B]">·</span>
               <span class="font-semibold text-[#0071E3]">{{ clientesConGpsVisibles.length }} GPS</span>
               <span class="text-[#86868B]">·</span>
               <span class="font-semibold text-[#48484A]">{{ fronterasRutas.length }} front.</span>
+              <button
+                v-if="leyendaFiltro"
+                type="button"
+                @click.stop="limpiarFiltroLeyenda"
+                class="ml-1 px-1.5 py-0.5 rounded-[6px] bg-[#0071E3] text-white font-sans font-bold text-[9.5px] hover:bg-[#0077ED] transition-colors cursor-pointer"
+                title="Quitar foco y mostrar todas las rutas y días"
+              >
+                {{ leyendaFiltro.ruta }}{{ leyendaFiltro.dia ? ` · ${leyendaFiltro.dia}` : '' }} ×
+              </button>
             </div>
             <svg
               class="w-3.5 h-3.5 text-[#6E6E73] transition-transform duration-150 shrink-0"
@@ -405,9 +414,10 @@
                   <td class="px-2.5 py-1 whitespace-nowrap">
                     <button
                       type="button"
-                      @click="enfocarRuta(fila.ruta)"
-                      class="flex items-center gap-1.5 text-left cursor-pointer group"
-                      title="Clic para enfocar esta ruta en el mapa"
+                      @click="seleccionarRutaLeyenda(fila.ruta)"
+                      class="flex items-center gap-1.5 text-left cursor-pointer group px-1 py-0.5 rounded-[5px] transition-colors"
+                      :class="leyendaFiltro && norm(leyendaFiltro.ruta) === norm(fila.ruta) && !leyendaFiltro.dia ? 'bg-[#0071E3]/15 ring-1 ring-[#0071E3]' : ''"
+                      title="Clic para aislar y enfocar esta ruta en el mapa"
                     >
                       <span
                         class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
@@ -434,13 +444,12 @@
                     <button
                       v-if="(fila.porDia[d.key] || 0) > 0"
                       type="button"
-                      @click="enfocarRutaDia(fila.ruta, d.key)"
-                      class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-[5px] font-bold text-[#1D1D1F] hover:scale-105 transition-transform cursor-pointer"
-                      :style="{
-                        backgroundColor: `${d.color}22`,
-                        border: `1px solid ${d.color}66`
-                      }"
-                      :title="`${fila.ruta} · ${d.label}: ${fila.porDia[d.key]} clientes (clic para enfocar)`"
+                      @click="seleccionarRutaDiaLeyenda(fila.ruta, d.key)"
+                      class="inline-flex items-center justify-center min-w-[24px] px-1.5 py-0.5 rounded-[5px] font-bold hover:scale-105 transition-all cursor-pointer"
+                      :style="esCeldaLeyendaActiva(fila.ruta, d.key)
+                        ? { backgroundColor: d.color, color: '#FFFFFF', border: '1px solid #0F172A', boxShadow: '0 1px 4px rgba(15,23,42,0.28)' }
+                        : { backgroundColor: `${d.color}22`, color: '#1D1D1F', border: `1px solid ${d.color}66` }"
+                      :title="`${fila.ruta} · ${d.label}: ${fila.porDia[d.key]} clientes (clic para mostrar solo este día y su orden)`"
                     >
                       {{ fila.porDia[d.key] }}
                     </button>
@@ -627,7 +636,7 @@ const filtroCanales = ref([...canalInicial.value])
 const filtroRutas = ref([]) // [] = todas las rutas del/los canal(es)
 const filtroDias = ref([]) // [] = todos los días
 const filtroEstado = ref('activos')
-const filtroColorPor = ref('dia') // 'ruta' | 'dia'
+const filtroColorPor = ref('ruta') // 'ruta' | 'dia'
 const filtroVerFronteras = ref(true)
 const filtroBusqueda = ref('')
 const busquedaRutaTexto = ref('')
@@ -638,7 +647,7 @@ const filtrosAplicados = ref({
   rutas: [],
   dias: [],
   estado: 'activos',
-  colorPor: 'dia',
+  colorPor: 'ruta',
   verFronteras: true,
   busqueda: ''
 })
@@ -648,9 +657,9 @@ const canalMenuRef = ref(null)
 const rutasMenuRef = ref(null)
 const diasMenuRef = ref(null)
 const leyendaAbierta = ref(true)
+const leyendaFiltro = ref(null) // null | { ruta: string, dia: string | null }
 const mostrarEtiquetasRuta = ref(true)
-const mostrarLineasRecorrido = ref(false)
-const lineasUsuarioTocado = ref(false)
+const mostrarLineasRecorrido = ref(true)
 const cargando = ref(false)
 const errorMsg = ref(null)
 
@@ -814,13 +823,63 @@ const clientesConGpsVisibles = computed(() => {
   return clientesVisibles.value.filter(c => c.tiene_gps && Number.isFinite(Number(c.latitud)) && Number.isFinite(Number(c.longitud)))
 })
 
-const clientesConOrdenVisibles = computed(() => {
-  return clientesConGpsVisibles.value.filter(c => c.orden_visita !== null && Number(c.orden_visita) > 0)
+const clientesEnMapa = computed(() => {
+  const f = leyendaFiltro.value
+  if (!f) return clientesConGpsVisibles.value
+  const rKey = norm(f.ruta)
+  const dKey = f.dia ? normDia(f.dia) : null
+  return clientesConGpsVisibles.value.filter(c => {
+    if (norm(c.ruta) !== rKey) return false
+    if (dKey && normDia(c.dia_norm) !== dKey) return false
+    return true
+  })
+})
+
+const clientesConOrdenEnMapa = computed(() => {
+  return clientesEnMapa.value.filter(c => c.orden_visita !== null && Number(c.orden_visita) > 0)
 })
 
 function toggleLineasRecorrido() {
-  lineasUsuarioTocado.value = true
   mostrarLineasRecorrido.value = !mostrarLineasRecorrido.value
+}
+
+function esCeldaLeyendaActiva(ruta, diaKey) {
+  const f = leyendaFiltro.value
+  return Boolean(f && norm(f.ruta) === norm(ruta) && f.dia && normDia(f.dia) === normDia(diaKey))
+}
+
+function seleccionarRutaLeyenda(ruta) {
+  const f = leyendaFiltro.value
+  if (f && norm(f.ruta) === norm(ruta) && !f.dia) {
+    limpiarFiltroLeyenda()
+    return
+  }
+  cerrarDetalleCliente()
+  leyendaFiltro.value = { ruta: formatRuta(ruta), dia: null }
+  renderRecorrido()
+  renderClientes()
+  enfocarRuta(ruta)
+}
+
+function seleccionarRutaDiaLeyenda(ruta, diaKey) {
+  if (esCeldaLeyendaActiva(ruta, diaKey)) {
+    limpiarFiltroLeyenda()
+    return
+  }
+  cerrarDetalleCliente()
+  leyendaFiltro.value = { ruta: formatRuta(ruta), dia: normDia(diaKey) }
+  mostrarLineasRecorrido.value = true
+  renderRecorrido()
+  renderClientes()
+  enfocarRutaDia(ruta, diaKey)
+}
+
+function limpiarFiltroLeyenda() {
+  cerrarDetalleCliente()
+  leyendaFiltro.value = null
+  renderRecorrido()
+  renderClientes()
+  ajustarEncuadre()
 }
 
 const matrizLeyenda = computed(() => {
@@ -958,39 +1017,24 @@ function renderRecorrido() {
   if (!map || !recorridoLayerGroup) return
   recorridoLayerGroup.clearLayers()
 
-  if (!mostrarLineasRecorrido.value) return
+  // Solo dibujar recorrido cuando el usuario aisló una ruta+día desde la leyenda
+  if (!leyendaFiltro.value?.dia || !mostrarLineasRecorrido.value) return
 
-  const modoColor = filtrosAplicados.value.colorPor
-  const grupos = new Map()
+  const puntos = [...clientesConOrdenEnMapa.value].sort(
+    (a, b) => Number(a.orden_visita) - Number(b.orden_visita)
+  )
+  if (puntos.length < 2) return
 
-  clientesConOrdenVisibles.value.forEach(c => {
-    const key = `${norm(c.ruta)}|${normDia(c.dia_norm)}`
-    if (!grupos.has(key)) {
-      grupos.set(key, {
-        ruta: c.ruta,
-        dia: c.dia_norm,
-        puntos: []
-      })
-    }
-    grupos.get(key).puntos.push(c)
-  })
+  const coords = puntos.map(p => [Number(p.latitud), Number(p.longitud)])
+  const color = getDiaColor(leyendaFiltro.value.dia)
 
-  grupos.forEach(grupo => {
-    if (grupo.puntos.length < 2) return
-    grupo.puntos.sort((a, b) => Number(a.orden_visita) - Number(b.orden_visita))
-    const coords = grupo.puntos.map(p => [Number(p.latitud), Number(p.longitud)])
-    const color = modoColor === 'dia'
-      ? getDiaColor(grupo.dia)
-      : getRutaColor(grupo.ruta)
-
-    L.polyline(coords, {
-      renderer: canvasRenderer,
-      color,
-      weight: 2.5,
-      opacity: 0.78,
-      dashArray: '6 4'
-    }).addTo(recorridoLayerGroup)
-  })
+  L.polyline(coords, {
+    renderer: canvasRenderer,
+    color,
+    weight: 2.6,
+    opacity: 0.82,
+    dashArray: '6 4'
+  }).addTo(recorridoLayerGroup)
 }
 
 function renderClientes() {
@@ -998,11 +1042,14 @@ function renderClientes() {
   clientesLayerGroup.clearLayers()
 
   const modoColor = filtrosAplicados.value.colorPor
+  const enFocoRutaDia = Boolean(leyendaFiltro.value?.dia)
+  const enFocoSoloRuta = Boolean(leyendaFiltro.value && !leyendaFiltro.value.dia)
 
-  clientesConGpsVisibles.value.forEach(c => {
+  clientesEnMapa.value.forEach(c => {
     const activo = esClienteActivo(c)
     const orden = c.orden_visita !== null && Number(c.orden_visita) > 0 ? Number(c.orden_visita) : null
-    const fillColor = modoColor === 'dia'
+    // En vista normal: respeta colorPor (por defecto 'ruta'); al aislar ruta o ruta+día en leyenda: color por día
+    const fillColor = (enFocoRutaDia || enFocoSoloRuta || modoColor === 'dia')
       ? getDiaColor(c.dia_norm)
       : getRutaColor(c.ruta)
 
@@ -1012,7 +1059,8 @@ function renderClientes() {
 
     let marker
 
-    if (orden !== null) {
+    // Solo mostrar pines numerados cuando el usuario hace clic en una celda (ruta + día) de la leyenda
+    if (enFocoRutaDia && orden !== null) {
       const esPrimero = orden === 1
       const size = esPrimero ? 24 : (orden >= 100 ? 22 : 20)
       const bg = activo ? fillColor : '#94A3B8'
@@ -1033,7 +1081,7 @@ function renderClientes() {
     } else {
       marker = L.circleMarker([Number(c.latitud), Number(c.longitud)], {
         renderer: canvasRenderer,
-        radius: activo ? 5.5 : 4.5,
+        radius: activo ? (enFocoRutaDia ? 6.5 : 5.5) : 4.5,
         fillColor: activo ? fillColor : '#94A3B8',
         color: activo ? '#FFFFFF' : '#E11D48',
         weight: activo ? 1.4 : 1.6,
@@ -1042,7 +1090,7 @@ function renderClientes() {
       })
     }
 
-    marker.bindTooltip(tooltipHtml, { direction: 'top', offset: [0, orden !== null ? -10 : -6] })
+    marker.bindTooltip(tooltipHtml, { direction: 'top', offset: [0, (enFocoRutaDia && orden !== null) ? -10 : -6] })
 
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e)
@@ -1184,12 +1232,7 @@ async function consultarDatos() {
 
     clientes.value = res.data?.clientes || []
     fronterasRutas.value = snapshot.verFronteras ? (res.data?.fronteras_rutas || []) : []
-
-    // Auto-activar líneas de recorrido cuando hay 1-2 rutas visibles (si el usuario no lo tocó manualmente)
-    if (!lineasUsuarioTocado.value) {
-      const rutasUnicas = new Set(clientesConOrdenVisibles.value.map(c => norm(c.ruta)))
-      mostrarLineasRecorrido.value = rutasUnicas.size > 0 && rutasUnicas.size <= 2
-    }
+    leyendaFiltro.value = null
 
     renderFronteras()
     renderRecorrido()
