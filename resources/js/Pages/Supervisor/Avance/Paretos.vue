@@ -261,16 +261,11 @@
                     <span :class="sortRutaCol === 'venta_mtd' ? 'text-[#0071E3]' : ''">Monto Bs</span>
                   </th>
                   <th
-                    @click="toggleSortRuta('unidades')"
-                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[86px]"
+                    @click="toggleSortRuta('indice_concentracion')"
+                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[108px]"
+                    title="Índice de Concentración de Ventas (Pareto 80/20): % de clientes compradores que concentran el 80% de la venta"
                   >
-                    <span :class="sortRutaCol === 'unidades' ? 'text-[#0071E3]' : ''">Unid / Cj</span>
-                  </th>
-                  <th
-                    @click="toggleSortRuta('facturas_efectivas')"
-                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[70px]"
-                  >
-                    <span :class="sortRutaCol === 'facturas_efectivas' ? 'text-[#0071E3]' : ''">Fact.</span>
+                    <span :class="sortRutaCol === 'indice_concentracion' ? 'text-[#0071E3]' : ''">Índ. Conc.</span>
                   </th>
                   <th
                     @click="toggleSortRuta('drop_size')"
@@ -336,13 +331,22 @@
                       Bs {{ formatNum(r.venta_mtd) }}
                     </td>
 
-                    <td class="py-2 px-2.5 text-right font-mono text-[10px] text-[#1D1D1F] whitespace-nowrap">
-                      <div><strong>{{ formatEntero(r.unidades) }}</strong> u.</div>
-                      <div class="text-[8.5px] text-[#86868B]">{{ formatNum(r.cajas) }} cj.</div>
-                    </td>
-
-                    <td class="py-2 px-2.5 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
-                      {{ formatEntero(r.facturas_efectivas) }}
+                    <td
+                      class="py-2 px-2.5 text-right font-mono whitespace-nowrap"
+                      :title="getTooltipConcentracion(r.concentracion, `la ruta ${r.ruta}`)"
+                    >
+                      <template v-if="r.concentracion && r.concentracion.indice !== null">
+                        <span
+                          class="inline-block px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold"
+                          :class="getClaseBadgeConcentracion(r.concentracion)"
+                        >
+                          {{ r.concentracion.indice.toFixed(1) }}%
+                        </span>
+                        <div class="text-[8.5px] text-[#86868B] mt-0.5">
+                          {{ r.concentracion.clientes_80 }}/{{ r.concentracion.clientes_con_venta }} cli
+                        </div>
+                      </template>
+                      <span v-else class="text-[#C7C7CC]">-</span>
                     </td>
 
                     <td class="py-2 px-2.5 text-right font-mono font-semibold text-[#48484A] whitespace-nowrap">
@@ -352,7 +356,7 @@
 
                   <!-- NIVEL 2: DÍAS DE VISITA DE LA RUTA (pan_ruteo) -->
                   <tr v-if="rutaExpandida === r.ruta" class="bg-black/[0.02]">
-                    <td colspan="8" class="py-2 pl-3 pr-0 border-y border-black/[0.08]">
+                    <td colspan="7" class="py-2 pl-3 pr-0 border-y border-black/[0.08]">
                       <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/40 border-black/[0.08] overflow-hidden shadow-2xs">
                         <table class="w-full text-left border-collapse text-[10.5px]">
                           <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9px] tracking-tight border-b border-black/[0.06]">
@@ -362,8 +366,12 @@
                               <th class="py-1.5 px-2.5 text-right font-mono w-[78px]">Clientes</th>
                               <th class="py-1.5 px-2.5 min-w-[185px]">Distribución por Rango</th>
                               <th class="py-1.5 px-2.5 text-right font-mono w-[105px]">Monto Bs</th>
-                              <th class="py-1.5 px-2.5 text-right font-mono w-[86px]">Unid / Cj</th>
-                              <th class="py-1.5 px-2.5 text-right font-mono w-[70px]">Fact.</th>
+                              <th
+                                class="py-1.5 px-2.5 text-right font-mono w-[108px]"
+                                title="Índice de Concentración de Ventas (Pareto 80/20): % de clientes compradores que concentran el 80% de la venta del día"
+                              >
+                                Índ. Conc.
+                              </th>
                               <th class="py-1.5 px-2.5 text-right font-mono w-[92px]">Drop Size</th>
                             </tr>
                           </thead>
@@ -419,13 +427,22 @@
                                   Bs {{ formatNum(g.venta_mtd) }}
                                 </td>
 
-                                <td class="py-2 px-2.5 text-right font-mono text-[10px] text-[#1D1D1F] whitespace-nowrap">
-                                  <div><strong>{{ formatEntero(g.unidades) }}</strong> u.</div>
-                                  <div class="text-[8.5px] text-[#86868B]">{{ formatNum(g.cajas) }} cj.</div>
-                                </td>
-
-                                <td class="py-2 px-2.5 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
-                                  {{ formatEntero(g.facturas_efectivas) }}
+                                <td
+                                  class="py-2 px-2.5 text-right font-mono whitespace-nowrap"
+                                  :title="getTooltipConcentracion(g.concentracion, `${g.dia} (${r.ruta})`)"
+                                >
+                                  <template v-if="g.concentracion && g.concentracion.indice !== null">
+                                    <span
+                                      class="inline-block px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold"
+                                      :class="getClaseBadgeConcentracion(g.concentracion)"
+                                    >
+                                      {{ g.concentracion.indice.toFixed(1) }}%
+                                    </span>
+                                    <div class="text-[8.5px] text-[#86868B] mt-0.5">
+                                      {{ g.concentracion.clientes_80 }}/{{ g.concentracion.clientes_con_venta }} cli
+                                    </div>
+                                  </template>
+                                  <span v-else class="text-[#C7C7CC]">-</span>
                                 </td>
 
                                 <td class="py-2 px-2.5 text-right font-mono font-semibold text-[#48484A] whitespace-nowrap">
@@ -435,7 +452,7 @@
 
                               <!-- NIVEL 3: CLIENTES DEL DÍA (CON RANGO ACTIVO + DESGLOSE 6M) -->
                               <tr v-if="diaExpandidoKey === g.key" class="bg-[#F8F8FA]/80">
-                                <td colspan="8" class="py-2 pl-3 pr-0 border-y border-black/[0.06]">
+                                <td colspan="7" class="py-2 pl-3 pr-0 border-y border-black/[0.06]">
                                   <div class="bg-white rounded-l-[10px] border-y border-l-2 border-l-[#0071E3]/25 border-black/[0.07] overflow-hidden shadow-2xs">
                                     <!-- Barra interna del día: Buscador + Filtro Rápido por Rango -->
                                     <div class="px-2.5 py-2 bg-[#F8F8FA] border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
@@ -492,10 +509,14 @@
                                             <th class="py-1.5 px-2 min-w-[140px]" title="Rango del cliente según el criterio activo y clase Pareto">Rango ({{ configCriterioActual.prefijoBoton }})</th>
                                             <th class="py-1.5 px-1.5 w-11 text-center">Fotos</th>
                                             <th class="py-1.5 px-2 text-right whitespace-nowrap">Monto Bs</th>
-                                            <th class="py-1.5 px-2 text-right whitespace-nowrap">Unid / Cj</th>
-                                            <th class="py-1.5 px-1.5 text-center whitespace-nowrap">Fact.</th>
-                                            <th class="py-1.5 px-1.5 text-center whitespace-nowrap">Portafolio</th>
+                                            <th
+                                              class="py-1.5 px-2 text-right whitespace-nowrap"
+                                              title="Participación del cliente sobre la venta total de este día y acumulado Pareto del día"
+                                            >
+                                              Índ. Conc.
+                                            </th>
                                             <th class="py-1.5 px-2 text-right whitespace-nowrap">Drop Size</th>
+                                            <th class="py-1.5 px-1.5 text-center whitespace-nowrap">Portafolio</th>
                                             <th class="py-1.5 px-1.5 text-center whitespace-nowrap">Consist.</th>
                                             <th class="py-1.5 px-1.5 text-right whitespace-nowrap">vs L2M</th>
                                             <th class="py-1.5 px-1.5 w-9 text-center">GIS</th>
@@ -615,27 +636,41 @@
                                               <!-- Monto Bs -->
                                               <td class="py-1.5 px-2 text-right font-bold text-[#1D1D1F] whitespace-nowrap font-mono align-middle">
                                                 <div>Bs {{ formatNum(c.venta_mtd) }}</div>
-                                                <div class="text-[8.5px] text-[#86868B]">{{ (c.pct_acumulado || 0).toFixed(1) }}%</div>
+                                                <div class="text-[8.5px] text-[#86868B] font-normal">Global: {{ (c.pct_acumulado || 0).toFixed(1) }}%</div>
                                               </td>
 
-                                              <!-- Unid / Cj -->
+                                              <!-- Índice de Concentración (% participación en el día + acumulado día) -->
+                                              <td
+                                                class="py-1.5 px-2 text-right font-mono whitespace-nowrap align-middle"
+                                                :title="Number(c.venta_mtd || 0) > 0
+                                                  ? `Participación en ${g.dia}: ${(c._part_dia_pct || 0).toFixed(1)}% (Acumulado día: ${(c._acum_dia_pct || 0).toFixed(1)}%). ${c._es_top80_dia ? 'Integra el núcleo Pareto 80% de este día.' : 'Fuera del 80% principal de este día.'}`
+                                                  : `Sin venta facturada en ${g.dia}`"
+                                              >
+                                                <template v-if="Number(c.venta_mtd || 0) > 0">
+                                                  <span
+                                                    class="inline-block px-1.5 py-0.5 rounded-[5px] text-[9.5px] font-bold"
+                                                    :class="c._es_top80_dia
+                                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                                      : 'bg-slate-100 text-[#48484A] border border-black/[0.06]'"
+                                                  >
+                                                    {{ (c._part_dia_pct || 0).toFixed(1) }}%
+                                                  </span>
+                                                  <div class="text-[8.5px] text-[#86868B] mt-0.5">
+                                                    Acum. {{ (c._acum_dia_pct || 0).toFixed(1) }}%
+                                                  </div>
+                                                </template>
+                                                <span v-else class="text-[#C7C7CC] text-[10px]">0.0%</span>
+                                              </td>
+
+                                              <!-- Drop Size (clic abre detalle de facturas) -->
                                               <td class="py-1.5 px-2 text-right font-mono text-[#1D1D1F] whitespace-nowrap text-[10px] align-middle">
-                                                <div><strong>{{ c.unidades || 0 }}</strong> u.</div>
-                                                <div class="text-[8.5px] text-[#86868B]">{{ formatNum(c.cajas) }} cj.</div>
-                                              </td>
-
-                                              <!-- Facturas -->
-                                              <td class="py-1.5 px-1.5 text-center whitespace-nowrap align-middle">
                                                 <button
                                                   type="button"
                                                   @click.stop="abrirModalFrecuencia(c)"
-                                                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-100 text-[#1D1D1F] cursor-pointer font-mono text-[10px]"
-                                                  title="Ver detalle de facturas efectivas"
+                                                  class="px-1.5 py-0.5 rounded hover:bg-slate-100 text-[#1D1D1F] cursor-pointer font-mono text-[10px] transition-colors"
+                                                  :title="`Drop Size (${c.facturas_efectivas || 0} facturas efectivas) · Clic para ver detalle de facturas`"
                                                 >
-                                                  <span class="font-bold">{{ c.facturas_efectivas || 0 }}</span>
-                                                  <span class="text-[8px] font-bold px-1 rounded" :class="getMicroBadge(c._clase_frec)">
-                                                    {{ c._clase_frec || 'C' }}
-                                                  </span>
+                                                  Bs {{ formatNum(c.drop_size) }}
                                                 </button>
                                               </td>
 
@@ -651,11 +686,6 @@
                                                   <span class="text-slate-400">/</span>
                                                   <span><strong>{{ c.marcas_distintas || 0 }}</strong>m</span>
                                                 </button>
-                                              </td>
-
-                                              <!-- Drop Size -->
-                                              <td class="py-1.5 px-2 text-right font-mono text-[#1D1D1F] whitespace-nowrap text-[10px] align-middle">
-                                                Bs {{ formatNum(c.drop_size) }}
                                               </td>
 
                                               <!-- Consistencia -->
@@ -696,7 +726,7 @@
 
                                             <!-- NIVEL 4: COMPORTAMIENTO 6 MESES ATRÁS -->
                                             <tr v-if="clientesExpandidos.has(c.cliente_id)" class="bg-slate-50/80 border-b border-black/[0.08]" @click.stop>
-                                              <td colspan="13" class="p-3">
+                                              <td colspan="12" class="p-3">
                                                 <!-- Loading Skeleton -->
                                                 <div v-if="cargandoHistorialCliente[c.cliente_id]" class="py-5 flex items-center justify-center gap-2 text-xs text-[#86868B] font-mono bg-white rounded-xl border border-black/[0.06]">
                                                   <svg class="w-4 h-4 animate-spin text-[#0071E3]" fill="none" viewBox="0 0 24 24">
@@ -846,7 +876,7 @@
                                           </template>
 
                                           <tr v-if="clientesDelDiaFiltrados(g).length === 0">
-                                            <td colspan="13" class="py-5 text-center text-[10.5px] text-[#86868B] font-sans">
+                                            <td colspan="12" class="py-5 text-center text-[10.5px] text-[#86868B] font-sans">
                                               No se encontraron clientes en {{ g.dia }} para los filtros aplicados.
                                             </td>
                                           </tr>
@@ -891,12 +921,22 @@
                   <td class="py-2 px-2.5 text-right whitespace-nowrap text-[#1D1D1F]">
                     Bs {{ formatNum(totalesGlobalesPareto.venta_mtd) }}
                   </td>
-                  <td class="py-2 px-2.5 text-right whitespace-nowrap text-[10px]">
-                    <div>{{ formatEntero(totalesGlobalesPareto.unidades) }} u.</div>
-                    <div class="text-[8.5px] text-[#86868B] font-normal">{{ formatNum(totalesGlobalesPareto.cajas) }} cj.</div>
-                  </td>
-                  <td class="py-2 px-2.5 text-right whitespace-nowrap">
-                    {{ formatEntero(totalesGlobalesPareto.facturas_efectivas) }}
+                  <td
+                    class="py-2 px-2.5 text-right whitespace-nowrap"
+                    :title="getTooltipConcentracion(totalesGlobalesPareto.concentracion, 'el consolidado global')"
+                  >
+                    <template v-if="totalesGlobalesPareto.concentracion && totalesGlobalesPareto.concentracion.indice !== null">
+                      <span
+                        class="inline-block px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold"
+                        :class="getClaseBadgeConcentracion(totalesGlobalesPareto.concentracion)"
+                      >
+                        {{ totalesGlobalesPareto.concentracion.indice.toFixed(1) }}%
+                      </span>
+                      <div class="text-[8.5px] text-[#86868B] font-normal mt-0.5">
+                        {{ totalesGlobalesPareto.concentracion.clientes_80 }}/{{ totalesGlobalesPareto.concentracion.clientes_con_venta }} cli
+                      </div>
+                    </template>
+                    <span v-else class="text-[#C7C7CC]">-</span>
                   </td>
                   <td class="py-2 px-2.5 text-right whitespace-nowrap text-[#48484A]">
                     Bs {{ formatNum(totalesGlobalesPareto.drop_size) }}
@@ -1434,8 +1474,86 @@ function toggleSortRuta(col) {
     sortRutaDir.value = sortRutaDir.value === 'desc' ? 'asc' : 'desc';
   } else {
     sortRutaCol.value = col;
-    sortRutaDir.value = col === 'ruta' ? 'asc' : 'desc';
+    sortRutaDir.value = (col === 'ruta' || col === 'indice_concentracion') ? 'asc' : 'desc';
   }
+}
+
+// Cálculo del Índice de Concentración de Ventas (Pareto 80/20):
+// % de clientes con venta que concentran el 80% del monto facturado del grupo
+function calcularConcentracionPareto(clientesLista) {
+  const lista = Array.isArray(clientesLista) ? clientesLista : [];
+  const totalClientes = lista.length;
+  const conVenta = lista
+    .filter(c => Number(c.venta_mtd || 0) > 0)
+    .sort((a, b) => Number(b.venta_mtd || 0) - Number(a.venta_mtd || 0));
+
+  const clientesConVenta = conVenta.length;
+  const ventaTotal = conVenta.reduce((acc, c) => acc + Number(c.venta_mtd || 0), 0);
+
+  if (clientesConVenta === 0 || ventaTotal <= 0) {
+    return {
+      indice: null,
+      clientes_80: 0,
+      clientes_con_venta: 0,
+      total_clientes: totalClientes,
+      venta_80_pct: 0,
+      venta_80_bs: 0,
+    };
+  }
+
+  let acum = 0;
+  let clientes80 = 0;
+  for (const c of conVenta) {
+    acum += Number(c.venta_mtd || 0);
+    clientes80++;
+    if ((acum / ventaTotal) >= 0.8) {
+      break;
+    }
+  }
+
+  const indice = Math.round((clientes80 / clientesConVenta) * 1000) / 10;
+  const venta80Pct = Math.round((acum / ventaTotal) * 1000) / 10;
+
+  return {
+    indice,
+    clientes_80: clientes80,
+    clientes_con_venta: clientesConVenta,
+    total_clientes: totalClientes,
+    venta_80_pct: venta80Pct,
+    venta_80_bs: Math.round(acum * 100) / 100,
+  };
+}
+
+function getClaseBadgeConcentracion(conc) {
+  if (!conc || conc.indice === null) {
+    return 'text-[#C7C7CC]';
+  }
+  if (conc.clientes_con_venta === 1) {
+    return 'bg-slate-100 text-slate-700 border border-slate-200';
+  }
+  if (conc.indice <= 20) {
+    return 'bg-rose-50 text-rose-700 border border-rose-200';
+  }
+  if (conc.indice <= 40) {
+    return 'bg-amber-50 text-amber-700 border border-amber-200';
+  }
+  return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+}
+
+function getTooltipConcentracion(conc, contextoLabel = 'este grupo') {
+  if (!conc || conc.indice === null) {
+    return `Sin ventas facturadas en ${contextoLabel}.`;
+  }
+  if (conc.clientes_con_venta === 1) {
+    return `1 único cliente con venta concentra el 100% del monto (Bs ${formatNum(conc.venta_80_bs)}). Cartera total en ${contextoLabel}: ${conc.total_clientes} clientes.`;
+  }
+  const nivelTxt = conc.indice <= 20
+    ? 'Alta concentración'
+    : (conc.indice <= 40 ? 'Concentración media' : 'Distribución diversificada');
+  const pctCartera = conc.total_clientes > 0
+    ? ((conc.clientes_80 / conc.total_clientes) * 100).toFixed(1)
+    : '0.0';
+  return `${nivelTxt} (Pareto 80/20): ${conc.clientes_80} de ${conc.clientes_con_venta} clientes compradores (${conc.indice.toFixed(1)}%) generan el ${conc.venta_80_pct.toFixed(1)}% de la venta (Bs ${formatNum(conc.venta_80_bs)}). Equivale al ${pctCartera}% de la cartera total (${conc.total_clientes} cli).`;
 }
 
 // Configuración de los 5 Mapas de Calor Analíticos
@@ -1904,6 +2022,7 @@ const gruposRutaPareto = computed(() => {
         cajas: 0,
         facturas_efectivas: 0,
         rangosMap: Object.fromEntries(crearContadoresRango().map(r => [r.key, r])),
+        clientes: [],
         diasMap: new Map(),
       });
     }
@@ -1914,6 +2033,7 @@ const gruposRutaPareto = computed(() => {
     rObj.unidades += Number(c.unidades || 0);
     rObj.cajas += Number(c.cajas || 0);
     rObj.facturas_efectivas += Number(c.facturas_efectivas || 0);
+    rObj.clientes.push(c);
     if (rangoInfo?.key && rObj.rangosMap[rangoInfo.key]) {
       rObj.rangosMap[rangoInfo.key].count++;
     }
@@ -1952,6 +2072,34 @@ const gruposRutaPareto = computed(() => {
       .sort((a, b) => a.orden - b.orden)
       .map(d => {
         d.clientes.sort((a, b) => Number(b.venta_mtd || 0) - Number(a.venta_mtd || 0));
+        const ventaDiaTotal = d.venta_mtd;
+        let acumDia = 0;
+        let yaPaso80 = false;
+        const clientesEnriquecidos = d.clientes.map(c => {
+          const v = Math.max(0, Number(c.venta_mtd || 0));
+          const partDiaPct = ventaDiaTotal > 0 ? Math.round((v / ventaDiaTotal) * 1000) / 10 : 0;
+          let acumDiaPct = 0;
+          let esTop80Dia = false;
+          if (v > 0 && ventaDiaTotal > 0) {
+            acumDia += v;
+            acumDiaPct = Math.round((acumDia / ventaDiaTotal) * 1000) / 10;
+            if (!yaPaso80) {
+              esTop80Dia = true;
+              if ((acumDia / ventaDiaTotal) >= 0.8) {
+                yaPaso80 = true;
+              }
+            }
+          } else {
+            acumDiaPct = ventaDiaTotal > 0 ? 100 : 0;
+          }
+          return {
+            ...c,
+            _part_dia_pct: partDiaPct,
+            _acum_dia_pct: acumDiaPct,
+            _es_top80_dia: esTop80Dia,
+          };
+        });
+
         return {
           key: d.key,
           dia: d.dia,
@@ -1962,8 +2110,9 @@ const gruposRutaPareto = computed(() => {
           cajas: Math.round(d.cajas * 100) / 100,
           facturas_efectivas: d.facturas_efectivas,
           drop_size: d.facturas_efectivas > 0 ? Math.round((d.venta_mtd / d.facturas_efectivas) * 100) / 100 : 0,
+          concentracion: calcularConcentracionPareto(d.clientes),
           rangos: opciones.map(op => d.rangosMap[op.key]),
-          clientes: d.clientes,
+          clientes: clientesEnriquecidos,
         };
       });
 
@@ -1977,6 +2126,7 @@ const gruposRutaPareto = computed(() => {
       cajas: Math.round(r.cajas * 100) / 100,
       facturas_efectivas: r.facturas_efectivas,
       drop_size: r.facturas_efectivas > 0 ? Math.round((r.venta_mtd / r.facturas_efectivas) * 100) / 100 : 0,
+      concentracion: calcularConcentracionPareto(r.clientes),
       rangos: opciones.map(op => r.rangosMap[op.key]),
       dias,
     };
@@ -1987,6 +2137,14 @@ const gruposRutaPareto = computed(() => {
   resultado.sort((a, b) => {
     if (col === 'ruta') {
       return a.ruta.localeCompare(b.ruta, 'es', { numeric: true }) * dir;
+    }
+    if (col === 'indice_concentracion') {
+      const va = a.concentracion?.indice ?? null;
+      const vb = b.concentracion?.indice ?? null;
+      if (va === null && vb === null) return a.ruta.localeCompare(b.ruta, 'es', { numeric: true });
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      return ((va - vb) * dir) || a.ruta.localeCompare(b.ruta, 'es', { numeric: true });
     }
     return ((Number(a[col] || 0) - Number(b[col] || 0)) * dir)
       || a.ruta.localeCompare(b.ruta, 'es', { numeric: true });
@@ -2033,6 +2191,7 @@ const totalesGlobalesPareto = computed(() => {
     cajas: Math.round(cajas * 100) / 100,
     facturas_efectivas: facturas,
     drop_size: facturas > 0 ? Math.round((ventaMtd / facturas) * 100) / 100 : 0,
+    concentracion: calcularConcentracionPareto(clientesFiltrados.value),
     rangos: opciones.map(op => rangosTot[op.key]),
   };
 });
