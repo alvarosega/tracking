@@ -1,465 +1,665 @@
 <template>
   <SupervisorLayout title="Gestión de Permisos de Supervisores">
-    <div class="space-y-4 max-w-7xl mx-auto pb-12 font-sans">
+    <div class="space-y-4 max-w-7xl mx-auto pb-20 font-sans">
       <!-- Navegación de Submódulos Admin (Permisos & Usuarios) -->
       <AdminSubTabs active-tab="permisos" />
 
-      <!-- Encabezado de la Vista -->
-      <div class="apple-glass-card rounded-[18px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.04]">
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-[17px] font-bold text-[#1D1D1F] tracking-tight">
-              Gestión de Permisos
-            </h1>
-            <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-              ROL SUPERADMIN
-            </span>
+      <!-- Encabezado Principal -->
+      <div class="apple-glass-card rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.05] bg-white/85">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#0071E3] to-indigo-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(0,113,227,0.3)] shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+            </svg>
           </div>
-          <p class="text-[11px] text-[#86868B] mt-0.5">
-            Configuración y control granular de acceso a módulos y submódulos (incluyendo Centro de Ingesta) por supervisor y administrador
-          </p>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-[18px] font-bold text-[#1D1D1F] tracking-tight leading-tight">
+                Permisos de Supervisores
+              </h1>
+              <span class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/80">
+                SUPERADMIN
+              </span>
+            </div>
+            <p class="text-[11.5px] text-[#6E6E73] mt-0.5">
+              Administra de forma granular qué módulos y submódulos puede ver y operar cada supervisor.
+            </p>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
             @click="recargar"
             :disabled="guardando"
-            class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] bg-white text-[#1D1D1F] border border-black/[0.12] hover:bg-black/[0.03] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+            class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] bg-white text-[#1D1D1F] border border-black/[0.1] hover:bg-black/[0.03] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
           >
-            <span>↻</span>
-            <span>Recargar Supervisores</span>
+            <svg class="w-3.5 h-3.5 text-[#6E6E73]" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Actualizar</span>
           </button>
         </div>
       </div>
 
-      <!-- Alertas de Éxito / Error -->
-      <div
-        v-if="mensajeExito"
-        class="p-3.5 rounded-[14px] bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold shadow-sm flex items-center justify-between"
+      <!-- Toast Flotante de Éxito / Error -->
+      <transition
+        enter-active-class="transition ease-out duration-200"
+        enter-from-class="opacity-0 translate-y-2"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition ease-in duration-150"
+        leave-from-class="opacity-100 translate-y-0"
+        leave-to-class="opacity-0 translate-y-2"
       >
-        <span>{{ mensajeExito }}</span>
-        <button type="button" @click="mensajeExito = null" class="text-emerald-800 hover:opacity-70 p-0.5">✕</button>
-      </div>
-
-      <div
-        v-if="mensajeError"
-        class="p-3.5 rounded-[14px] bg-red-50 text-red-700 border border-red-200 text-[11px] font-semibold shadow-sm flex items-center justify-between"
-      >
-        <span>{{ mensajeError }}</span>
-        <button type="button" @click="mensajeError = null" class="text-red-700 hover:opacity-70 p-0.5">✕</button>
-      </div>
-
-      <!-- Contenedor Maestro: Selector de Supervisor + Matriz de Permisos -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Columna Izquierda: Lista de Supervisores (4 cols en desktop, ocultable en móvil si hay uno seleccionado) -->
         <div
-          class="lg:col-span-4 space-y-3"
+          v-if="mensajeExito || mensajeError"
+          class="fixed top-4 right-4 z-[90] max-w-md px-4 py-3 rounded-[14px] shadow-xl border backdrop-blur-md flex items-center gap-2.5 text-[12px] font-semibold"
+          :class="mensajeError
+            ? 'bg-red-50/95 text-red-800 border-red-200'
+            : 'bg-emerald-50/95 text-emerald-900 border-emerald-200'"
+        >
+          <span
+            class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-white text-xs font-bold"
+            :class="mensajeError ? 'bg-red-500' : 'bg-emerald-500'"
+          >
+            {{ mensajeError ? '!' : '✓' }}
+          </span>
+          <span class="flex-1">{{ mensajeError || mensajeExito }}</span>
+          <button
+            type="button"
+            @click="mensajeExito = null; mensajeError = null"
+            class="opacity-60 hover:opacity-100 p-0.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </transition>
+
+      <!-- Layout Maestro: Sidebar Usuarios (4 cols) + Matriz de Módulos (8 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- COLUMNA IZQUIERDA: Lista de Supervisores -->
+        <aside
+          class="lg:col-span-4 lg:sticky lg:top-4"
           :class="supervisorSeleccionado ? 'hidden lg:block' : 'block'"
         >
-          <div class="apple-glass-card rounded-[18px] p-3 shadow-sm border border-black/[0.04]">
-            <div class="flex items-center justify-between mb-2.5 px-1">
-              <span class="text-[12px] font-bold text-[#1D1D1F]">Usuarios Operativos</span>
-              <span class="text-[10px] font-mono font-semibold text-[#86868B] bg-black/[0.04] px-2 py-0.5 rounded-full">
-                {{ supervisoresFiltrados.length }} usuarios
+          <div class="apple-glass-card rounded-[20px] p-3.5 shadow-sm border border-black/[0.05] bg-white/85 space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <h2 class="text-[13px] font-bold text-[#1D1D1F]">Usuarios Operativos</h2>
+                <p class="text-[10px] text-[#86868B]">Selecciona uno para configurar</p>
+              </div>
+              <span class="text-[10px] font-mono font-bold text-[#0071E3] bg-[#0071E3]/10 px-2 py-0.5 rounded-full">
+                {{ supervisoresFiltrados.length }}
               </span>
             </div>
 
-            <!-- Buscador -->
-            <div class="relative mb-2.5">
+            <!-- Buscador de Usuarios -->
+            <div class="relative">
               <input
                 v-model="busquedaSupervisor"
                 type="text"
-                placeholder="Buscar por usuario, rol o ruta..."
-                class="w-full px-3 py-1.5 pl-8 text-[11px] rounded-[10px] border border-black/[0.12] bg-white focus:outline-none focus:border-[#0071E3] font-sans"
+                placeholder="Buscar usuario, rol o ruta..."
+                class="w-full h-9 pl-9 pr-8 text-[11.5px] rounded-[11px] border border-black/[0.1] bg-[#F5F5F7]/70 focus:bg-white focus:outline-none focus:border-[#0071E3] focus:ring-2 focus:ring-[#0071E3]/15 transition-all"
               />
-              <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg class="w-4 h-4 text-[#86868B] absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
+              <button
+                v-if="busquedaSupervisor"
+                type="button"
+                @click="busquedaSupervisor = ''"
+                class="absolute right-2.5 top-2.5 text-[#86868B] hover:text-[#1D1D1F] text-xs cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
 
             <!-- Lista de Supervisores -->
-            <div class="space-y-1.5 max-h-[580px] overflow-y-auto custom-scroll pr-0.5">
+            <div class="space-y-1.5 max-h-[calc(100vh-280px)] overflow-y-auto custom-scroll pr-0.5">
               <div
                 v-if="supervisoresFiltrados.length === 0"
-                class="py-8 text-center text-[#86868B] text-[11px]"
+                class="py-10 text-center text-[#86868B] text-[11.5px]"
               >
-                No se encontraron usuarios.
+                No se encontraron usuarios con ese criterio.
               </div>
 
-              <div
+              <button
                 v-for="sup in supervisoresFiltrados"
                 :key="sup.id"
+                type="button"
                 @click="seleccionarSupervisor(sup)"
-                class="p-2.5 rounded-[12px] transition-all cursor-pointer border select-none"
+                class="w-full text-left p-2.5 rounded-[14px] transition-all cursor-pointer border select-none flex items-center gap-3 group"
                 :class="supervisorSeleccionado?.id === sup.id
-                  ? 'bg-[#0071E3] text-white border-[#0071E3] shadow-[0_2px_8px_rgba(0,113,227,0.35)]'
-                  : 'bg-white/80 hover:bg-white border-black/[0.05] text-[#1D1D1F]'"
+                  ? 'bg-[#0071E3] text-white border-[#0071E3] shadow-[0_4px_14px_rgba(0,113,227,0.32)]'
+                  : 'bg-white/90 hover:bg-white border-black/[0.05] hover:border-black/[0.12] text-[#1D1D1F] hover:shadow-2xs'"
               >
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-1.5 truncate">
-                    <span class="font-bold text-[12px] truncate">{{ sup.username }}</span>
+                <!-- Avatar con Iniciales -->
+                <div
+                  class="w-9 h-9 rounded-[11px] flex items-center justify-center font-bold text-[12px] shrink-0 transition-colors relative"
+                  :class="supervisorSeleccionado?.id === sup.id
+                    ? 'bg-white/20 text-white'
+                    : (sup.permissions_map?.is_all_allowed
+                      ? 'bg-purple-100 text-purple-700'
+                      : 'bg-slate-100 text-slate-700 group-hover:bg-[#0071E3]/10 group-hover:text-[#0071E3]')"
+                >
+                  {{ obtenerIniciales(sup.username) }}
+                  <span
+                    class="w-2.5 h-2.5 rounded-full border-2 absolute -bottom-0.5 -right-0.5"
+                    :class="[
+                      supervisorSeleccionado?.id === sup.id ? 'border-[#0071E3]' : 'border-white',
+                      sup.is_active ? 'bg-emerald-500' : 'bg-rose-500'
+                    ]"
+                    :title="sup.is_active ? 'Usuario Activo' : 'Usuario Inactivo'"
+                  ></span>
+                </div>
+
+                <!-- Datos del Usuario -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <span class="font-bold text-[12.5px] truncate">{{ sup.username }}</span>
                     <span
-                      v-if="sup.role && sup.role !== 'supervisor'"
-                      class="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded"
+                      v-if="sup.permissions_map?.is_all_allowed"
+                      class="text-[8.5px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0"
+                      :class="supervisorSeleccionado?.id === sup.id ? 'bg-white/20 text-white' : 'bg-purple-50 text-purple-700 border border-purple-200/80'"
+                    >
+                      GLOBAL
+                    </span>
+                    <span
+                      v-else
+                      class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0"
                       :class="supervisorSeleccionado?.id === sup.id
                         ? 'bg-white/20 text-white'
-                        : 'bg-purple-50 text-purple-700 border border-purple-200'"
+                        : (contarModulosSupervisor(sup) > 0
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200/70')"
                     >
-                      {{ sup.role }}
+                      {{ contarModulosSupervisor(sup) }}/{{ catalog.length }} mód
                     </span>
                   </div>
-                  <span
-                    class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded"
-                    :class="supervisorSeleccionado?.id === sup.id
-                      ? 'bg-white/20 text-white'
-                      : (sup.is_active ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200')"
-                  >
-                    {{ sup.is_active ? 'Activo' : 'Inactivo' }}
-                  </span>
-                </div>
 
-                <div class="flex items-center justify-between mt-1 text-[10px]" :class="supervisorSeleccionado?.id === sup.id ? 'text-white/80' : 'text-[#86868B]'">
-                  <span>{{ sup.ruta ? 'Ruta: ' + sup.ruta : (sup.role || 'Sin ruta') }}</span>
-                  <span v-if="sup.permissions_map?.is_all_allowed" class="italic">Acceso Global</span>
-                  <span v-else-if="sup.total_custom_rules === 0" class="italic font-medium" :class="supervisorSeleccionado?.id === sup.id ? 'text-white/90' : 'text-amber-600'">Sin permisos</span>
-                  <span v-else class="font-semibold">{{ sup.total_custom_rules }} reglas asignadas</span>
+                  <div class="flex items-center justify-between gap-2 mt-0.5 text-[10px]" :class="supervisorSeleccionado?.id === sup.id ? 'text-white/80' : 'text-[#86868B]'">
+                    <span class="truncate">{{ sup.ruta ? `Ruta ${sup.ruta}` : (sup.role || 'supervisor') }}</span>
+                    <span v-if="!sup.is_active" class="font-semibold text-rose-300">Inactivo</span>
+                  </div>
+
+                  <!-- Mini barra de cobertura -->
+                  <div
+                    v-if="!sup.permissions_map?.is_all_allowed"
+                    class="w-full h-1 rounded-full mt-1.5 overflow-hidden"
+                    :class="supervisorSeleccionado?.id === sup.id ? 'bg-white/25' : 'bg-black/[0.06]'"
+                  >
+                    <div
+                      class="h-full rounded-full transition-all duration-300"
+                      :class="supervisorSeleccionado?.id === sup.id ? 'bg-white' : 'bg-[#0071E3]'"
+                      :style="{ width: `${Math.round((contarModulosSupervisor(sup) / Math.max(catalog.length, 1)) * 100)}%` }"
+                    ></div>
+                  </div>
                 </div>
-              </div>
+              </button>
             </div>
           </div>
-        </div>
+        </aside>
 
-        <!-- Columna Derecha: Matriz de Permisos (8 cols en desktop, visible en móvil solo si hay uno seleccionado) -->
-        <div
+        <!-- COLUMNA DERECHA: Matriz de Módulos -->
+        <section
           class="lg:col-span-8 space-y-3"
           :class="!supervisorSeleccionado ? 'hidden lg:block' : 'block'"
         >
-          <!-- Botón Móvil: Volver a la Lista de Supervisores -->
-          <div v-if="supervisorSeleccionado" class="lg:hidden flex items-center justify-between p-2.5 rounded-[14px] bg-white border border-black/[0.08] shadow-xs">
+          <!-- Botón Móvil: Volver a la Lista -->
+          <div v-if="supervisorSeleccionado" class="lg:hidden flex items-center justify-between p-3 rounded-[14px] bg-white border border-black/[0.08] shadow-2xs">
             <button
               type="button"
               @click="supervisorSeleccionado = null"
-              class="text-[11px] font-bold text-[#0071E3] flex items-center gap-1.5 active:scale-95 cursor-pointer"
+              class="text-[11.5px] font-bold text-[#0071E3] flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <span>←</span>
-              <span>Cambiar de supervisor</span>
+              <span>Usuarios</span>
             </button>
-            <div class="flex items-center gap-1.5 text-[10px] font-mono">
-              <span class="text-[#86868B]">Editando:</span>
-              <span class="font-bold text-[#1D1D1F]">{{ supervisorSeleccionado.username }}</span>
-            </div>
-          </div>
-          <div v-if="!supervisorSeleccionado" class="apple-glass-card rounded-[18px] p-12 text-center text-[#86868B] shadow-sm border border-black/[0.04]">
-            <svg class="w-12 h-12 mx-auto text-[#86868B]/40 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
-            </svg>
-            <div class="text-[13px] font-bold text-[#1D1D1F]">Selecciona un supervisor</div>
-            <div class="text-[11px] text-[#86868B] mt-0.5">Elige un supervisor de la lista izquierda para editar sus permisos de módulos.</div>
+            <span class="text-[11px] font-bold text-[#1D1D1F] truncate">{{ supervisorSeleccionado.username }}</span>
           </div>
 
-          <div v-else class="space-y-3">
-            <!-- Barra de Acciones del Supervisor Seleccionado -->
-            <div class="apple-glass-card rounded-[18px] p-3.5 shadow-sm border border-black/[0.04] bg-white/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-[13px] font-bold text-[#1D1D1F]">
-                    Permisos de {{ supervisorSeleccionado.username }}
-                  </span>
-                  <span
-                    v-if="hayCambiosSinGuardar"
-                    class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse"
-                  >
-                    Cambios sin guardar
-                  </span>
+          <!-- Estado Vacío -->
+          <div v-if="!supervisorSeleccionado" class="apple-glass-card rounded-[20px] p-14 text-center text-[#86868B] shadow-sm border border-black/[0.05] bg-white/80">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-[#0071E3]/10 text-[#0071E3] flex items-center justify-center mb-3">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+              </svg>
+            </div>
+            <div class="text-[14px] font-bold text-[#1D1D1F]">Selecciona un supervisor</div>
+            <div class="text-[11.5px] text-[#6E6E73] mt-1 max-w-xs mx-auto">
+              Elige un usuario del panel izquierdo para revisar y editar sus accesos por módulo y submódulo.
+            </div>
+          </div>
+
+          <!-- Panel de Edición del Supervisor Seleccionado -->
+          <template v-else>
+            <!-- Cabecera del Usuario + Barra de Acciones -->
+            <div class="apple-glass-card rounded-[20px] p-4 shadow-sm border border-black/[0.05] bg-white/90 space-y-3.5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-[14px] bg-gradient-to-br from-slate-800 to-slate-900 text-white flex items-center justify-center font-bold text-[14px] shadow-sm shrink-0">
+                    {{ obtenerIniciales(supervisorSeleccionado.username) }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h2 class="text-[15px] font-bold text-[#1D1D1F] truncate">
+                        {{ supervisorSeleccionado.username }}
+                      </h2>
+                      <span class="text-[9.5px] font-mono font-semibold px-2 py-0.5 rounded-full bg-black/[0.05] text-[#48484A] uppercase">
+                        {{ supervisorSeleccionado.role || 'supervisor' }}
+                      </span>
+                      <span
+                        v-if="hayCambiosSinGuardar"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        Sin guardar
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-[#6E6E73] mt-0.5 font-mono">
+                      <span><strong class="text-[#1D1D1F]">{{ resumenSeleccionado.modulosActivos }}</strong>/{{ resumenSeleccionado.totalModulos }} módulos</span>
+                      <span class="text-black/20">·</span>
+                      <span><strong class="text-[#0071E3]">{{ resumenSeleccionado.submodulosActivos }}</strong>/{{ resumenSeleccionado.totalSubmodulos }} submódulos activos</span>
+                    </div>
+                  </div>
                 </div>
-                <p class="text-[10px] text-[#86868B] mt-0.5">
-                  Alterna módulos completos o submódulos individuales y guarda los cambios.
-                </p>
+
+                <!-- Acciones Principales -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    @click="aplicarPreset('enable_all')"
+                    :disabled="guardando"
+                    class="px-2.5 py-1.5 text-[10.5px] font-semibold rounded-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 transition-all cursor-pointer disabled:opacity-40"
+                    title="Habilitar todos los módulos y submódulos"
+                  >
+                    ✓ Todo
+                  </button>
+                  <button
+                    type="button"
+                    @click="aplicarPreset('disable_all')"
+                    :disabled="guardando"
+                    class="px-2.5 py-1.5 text-[10.5px] font-semibold rounded-[9px] bg-rose-50 text-rose-700 border border-rose-200/80 hover:bg-rose-100 transition-all cursor-pointer disabled:opacity-40"
+                    title="Bloquear todos los módulos"
+                  >
+                    ✕ Ninguno
+                  </button>
+                  <button
+                    type="button"
+                    @click="abrirModalClonar"
+                    :disabled="guardando"
+                    class="px-2.5 py-1.5 text-[10.5px] font-semibold rounded-[9px] bg-purple-50 text-purple-700 border border-purple-200/80 hover:bg-purple-100 transition-all cursor-pointer disabled:opacity-40"
+                    title="Copiar configuración desde otro supervisor"
+                  >
+                    Clonar
+                  </button>
+                  <button
+                    type="button"
+                    @click="guardarMatrizCompleta"
+                    :disabled="guardando"
+                    class="px-4 py-1.5 text-[11.5px] font-bold rounded-[10px] bg-[#0071E3] text-white hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_10px_rgba(0,113,227,0.32)] cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    :class="hayCambiosSinGuardar ? 'ring-2 ring-[#0071E3]/35' : ''"
+                  >
+                    <span v-if="guardando" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>{{ guardando ? 'Guardando...' : 'Guardar Permisos' }}</span>
+                  </button>
+                </div>
               </div>
 
-              <!-- Botones Rápidos Preset -->
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  @click="aplicarPreset('enable_all')"
-                  :disabled="guardando"
-                  class="px-2.5 py-1 text-[10px] font-semibold rounded-[8px] bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-all cursor-pointer"
-                  title="Habilitar todos los módulos y submódulos"
-                >
-                  Habilitar Todo
-                </button>
-                <button
-                  type="button"
-                  @click="aplicarPreset('disable_all')"
-                  :disabled="guardando"
-                  class="px-2.5 py-1 text-[10px] font-semibold rounded-[8px] bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-all cursor-pointer"
-                  title="Bloquear todos los módulos"
-                >
-                  Deshabilitar Todo
-                </button>
-                <button
-                  type="button"
-                  @click="aplicarPreset('reset_default')"
-                  :disabled="guardando"
-                  class="px-2.5 py-1 text-[10px] font-semibold rounded-[8px] bg-black/[0.04] text-[#6E6E73] border border-black/[0.08] hover:bg-black/[0.08] transition-all cursor-pointer"
-                  title="Restablecer al comportamiento global por defecto"
-                >
-                  Por Defecto
-                </button>
-                <button
-                  type="button"
-                  @click="abrirModalClonar"
-                  :disabled="guardando"
-                  class="px-2.5 py-1 text-[10px] font-semibold rounded-[8px] bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 transition-all cursor-pointer"
-                  title="Copiar permisos de otro supervisor"
-                >
-                  Clonar de...
-                </button>
-                <button
-                  type="button"
-                  @click="guardarMatrizCompleta"
-                  :disabled="guardando"
-                  class="w-full sm:w-auto justify-center px-4 py-2 sm:py-1 text-[11px] font-bold rounded-[8px] bg-[#0071E3] text-white hover:bg-[#0077ED] active:scale-95 transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer flex items-center gap-1.5 disabled:opacity-50 mt-1 sm:mt-0"
-                >
-                  <span v-if="guardando" class="animate-spin text-[10px]">↻</span>
-                  <span>Guardar Permisos</span>
-                </button>
+              <!-- Barra de Búsqueda y Filtros de Módulos -->
+              <div class="pt-3 border-t border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="relative flex-1 max-w-sm">
+                  <input
+                    v-model="busquedaModulo"
+                    type="text"
+                    placeholder="Buscar módulo o submódulo (ej. NEXO, Cronológico, Ingesta)..."
+                    class="w-full h-8 pl-8 pr-7 text-[11px] rounded-[9px] border border-black/[0.1] bg-[#F5F5F7]/70 focus:bg-white focus:outline-none focus:border-[#0071E3] transition-all"
+                  />
+                  <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2.5 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <button
+                    v-if="busquedaModulo"
+                    type="button"
+                    @click="busquedaModulo = ''"
+                    class="absolute right-2 top-2 text-[#86868B] hover:text-[#1D1D1F] text-[10px] cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                  <!-- Filtro Estado -->
+                  <div class="inline-flex p-0.5 rounded-[9px] bg-black/[0.05] text-[10px] font-semibold">
+                    <button
+                      v-for="opt in filtrosEstadoModulo"
+                      :key="opt.id"
+                      type="button"
+                      @click="filtroEstadoModulo = opt.id"
+                      class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer"
+                      :class="filtroEstadoModulo === opt.id ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                    >
+                      {{ opt.label }}
+                    </button>
+                  </div>
+
+                  <!-- Expandir / Contraer Todos -->
+                  <button
+                    type="button"
+                    @click="toggleExpandirTodos"
+                    class="px-2.5 py-1 text-[10px] font-semibold rounded-[8px] text-[#0071E3] hover:bg-[#0071E3]/10 transition-colors cursor-pointer"
+                  >
+                    {{ todosExpandidos ? 'Contraer todo' : 'Expandir todo' }}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <!-- Acordeón / Cards de Módulos del Catálogo -->
-            <div class="space-y-2.5">
+            <!-- Listado de Tarjetas de Módulos -->
+            <div v-if="catalogoFiltrado.length === 0" class="apple-glass-card rounded-[18px] p-10 text-center text-[#86868B] text-[12px] bg-white/80">
+              No hay módulos que coincidan con el filtro actual.
+            </div>
+
+            <div v-else class="space-y-2.5">
               <div
-                v-for="modulo in catalog"
+                v-for="modulo in catalogoFiltrado"
                 :key="modulo.id"
-                class="apple-glass-card rounded-[16px] p-3.5 shadow-sm border transition-all"
+                class="rounded-[18px] border transition-all overflow-hidden"
                 :class="esModuloHabilitado(modulo.id)
-                  ? 'bg-white/90 border-black/[0.06]'
-                  : 'bg-black/[0.02] border-black/[0.04] opacity-80'"
+                  ? 'bg-white/95 border-black/[0.08] shadow-[0_2px_10px_rgba(15,23,42,0.04)]'
+                  : 'bg-[#F8F8FA]/80 border-black/[0.05]'"
               >
-                <!-- Fila Principal del Módulo -->
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                    <!-- Switch Maestro Módulo -->
-                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <!-- Cabecera del Módulo (clicable para expandir/contraer) -->
+                <div
+                  @click="modulo.submodules?.length ? toggleExpandir(modulo.id) : null"
+                  class="p-3.5 sm:px-4 flex items-center justify-between gap-3 transition-colors"
+                  :class="modulo.submodules?.length ? 'cursor-pointer hover:bg-black/[0.015]' : ''"
+                >
+                  <div class="flex items-center gap-3 flex-1 min-w-0">
+                    <!-- Ícono Temático del Módulo -->
+                    <div
+                      class="w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 border transition-all"
+                      :class="esModuloHabilitado(modulo.id)
+                        ? getEstiloModulo(modulo.id).activo
+                        : 'bg-black/[0.04] text-[#86868B] border-transparent'"
+                    >
+                      <span class="text-[15px] leading-none">{{ getEstiloModulo(modulo.id).icono }}</span>
+                    </div>
+
+                    <!-- Nombre y Descripción -->
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span
+                          class="text-[13px] font-bold tracking-tight"
+                          :class="esModuloHabilitado(modulo.id) ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'"
+                        >
+                          {{ modulo.name }}
+                        </span>
+
+                        <!-- Badge de progreso de submódulos -->
+                        <span
+                          v-if="modulo.submodules && modulo.submodules.length > 0"
+                          class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full"
+                          :class="esModuloHabilitado(modulo.id)
+                            ? (contarSubmodulosActivos(modulo) === modulo.submodules.length
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                              : 'bg-sky-50 text-sky-700 border border-sky-200/80')
+                            : 'bg-black/[0.05] text-[#86868B]'"
+                        >
+                          {{ contarSubmodulosActivos(modulo) }} / {{ modulo.submodules.length }}
+                        </span>
+                        <span
+                          v-else
+                          class="text-[9.5px] font-semibold px-2 py-0.5 rounded-full"
+                          :class="esModuloHabilitado(modulo.id) ? 'bg-emerald-50 text-emerald-700' : 'bg-black/[0.05] text-[#86868B]'"
+                        >
+                          {{ esModuloHabilitado(modulo.id) ? 'Habilitado' : 'Bloqueado' }}
+                        </span>
+                      </div>
+                      <p class="text-[11px] text-[#86868B] truncate mt-0.5">{{ modulo.description }}</p>
+                    </div>
+                  </div>
+
+                  <!-- Controles Derecha: Switch Maestro + Chevron -->
+                  <div class="flex items-center gap-3 shrink-0" @click.stop>
+                    <label
+                      class="relative inline-flex items-center cursor-pointer"
+                      :title="esModuloHabilitado(modulo.id) ? 'Desactivar módulo completo' : 'Activar módulo completo'"
+                    >
                       <input
                         type="checkbox"
                         :checked="esModuloHabilitado(modulo.id)"
                         @change="toggleModuloPrincipal(modulo.id, $event.target.checked)"
                         class="sr-only peer"
                       />
-                      <div class="w-8 h-4.5 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-[#0071E3]"></div>
+                      <div class="w-10 h-5.5 bg-slate-200/90 rounded-full peer peer-checked:bg-[#0071E3] transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4.5 after:w-4.5 after:shadow-sm after:transition-transform peer-checked:after:translate-x-[18px]"></div>
                     </label>
 
-                    <div class="truncate">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <span class="text-[12px] font-bold text-[#1D1D1F]">{{ modulo.name }}</span>
-                        <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-black/[0.04] text-[#86868B] border border-black/[0.06]">
-                          {{ modulo.id }}
-                        </span>
-                        <span
-                          v-if="modulo.submodules && modulo.submodules.length > 0"
-                          class="text-[9px] font-semibold text-[#86868B]"
-                        >
-                          ({{ contarSubmodulosActivos(modulo) }}/{{ modulo.submodules.length }} submódulos)
-                        </span>
-                        <span
-                          v-if="modulo.permission_modules && modulo.permission_modules.length > 1"
-                          class="text-[8.5px] font-mono font-bold px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 border border-blue-200"
-                        >
-                          {{ modulo.permission_modules.join(' + ') }}
-                        </span>
-                      </div>
-                      <p class="text-[10px] text-[#86868B] truncate mt-0.5">{{ modulo.description }}</p>
-                    </div>
-                  </div>
-
-                  <!-- Botón Desplegar Submódulos si tiene -->
-                  <div v-if="modulo.submodules && modulo.submodules.length > 0" class="shrink-0 flex items-center gap-2">
                     <button
+                      v-if="modulo.submodules && modulo.submodules.length > 0"
                       type="button"
                       @click="toggleExpandir(modulo.id)"
-                      class="px-2 py-0.5 text-[10px] font-semibold rounded-[6px] text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-all cursor-pointer flex items-center gap-1"
+                      class="w-7 h-7 rounded-[8px] flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition-all cursor-pointer"
+                      :title="modulosExpandidos[modulo.id] ? 'Ocultar submódulos' : 'Mostrar submódulos'"
                     >
-                      <span>{{ modulosExpandidos[modulo.id] ? 'Ocultar' : 'Detalles' }}</span>
-                      <svg class="w-3 h-3 transition-transform" :class="modulosExpandidos[modulo.id] ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                      <svg
+                        class="w-4 h-4 transition-transform duration-200"
+                        :class="modulosExpandidos[modulo.id] ? 'rotate-180' : ''"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        stroke-width="2.2"
+                      >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                       </svg>
                     </button>
                   </div>
                 </div>
 
-                <!-- Submódulos Desplegables -->
+                <!-- Cuerpo Desplegable de Submódulos -->
                 <div
                   v-if="modulo.submodules && modulo.submodules.length > 0 && modulosExpandidos[modulo.id]"
-                  class="mt-3 pt-3 border-t border-black/[0.05] sm:pl-3 space-y-3"
+                  class="px-4 pb-4 pt-3 border-t border-black/[0.05] bg-[#FBFBFD]/80 space-y-3"
                 >
-                  <div class="flex items-center justify-between pb-1">
+                  <div class="flex items-center justify-between">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#86868B]">
-                      Submódulos específicos
+                      Submódulos de {{ modulo.name }}
                     </span>
-                    <div class="flex items-center gap-2 text-[9px] text-[#0071E3] font-semibold">
+                    <div class="flex items-center gap-2 text-[10.5px] font-semibold">
                       <button
                         type="button"
                         @click="setTodosSubmodulos(modulo, true)"
-                        class="hover:underline cursor-pointer"
-                        :disabled="!esModuloHabilitado(modulo.id)"
+                        class="text-[#0071E3] hover:underline cursor-pointer"
                       >
                         Marcar todos
                       </button>
-                      <span>·</span>
+                      <span class="text-black/20">·</span>
                       <button
                         type="button"
                         @click="setTodosSubmodulos(modulo, false)"
-                        class="hover:underline cursor-pointer"
-                        :disabled="!esModuloHabilitado(modulo.id)"
+                        class="text-[#6E6E73] hover:text-[#1D1D1F] hover:underline cursor-pointer"
                       >
                         Desmarcar todos
                       </button>
                     </div>
                   </div>
 
-                  <!-- CASO A: MÓDULO ORGANIZADO POR GRUPOS (Módulos Unificados) -->
+                  <!-- CASO A: Módulo con Grupos -->
                   <div v-if="moduloTieneGrupos(modulo)" class="space-y-3">
                     <div
                       v-for="grupo in obtenerGruposModulo(modulo)"
                       :key="grupo.nombre"
-                      class="p-2.5 rounded-[12px] bg-black/[0.015] border border-black/[0.05] space-y-2"
+                      class="p-3 rounded-[14px] bg-white border border-black/[0.06] space-y-2.5"
                     >
-                      <!-- Encabezado del Grupo -->
-                      <div class="flex items-center justify-between px-1">
-                        <div class="flex items-center gap-1.5">
-                          <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
-                          <span class="text-[11px] font-bold text-[#1D1D1F]">{{ grupo.nombre }}</span>
-                          <span class="text-[9px] font-mono font-semibold text-[#86868B] bg-white px-1.5 py-0.2 rounded border border-black/[0.06]">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                          <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
+                          <span class="text-[11.5px] font-bold text-[#1D1D1F]">{{ grupo.nombre }}</span>
+                          <span class="text-[9.5px] font-mono font-bold text-[#6E6E73] bg-black/[0.04] px-1.5 py-0.2 rounded-full">
                             {{ contarSubmodulosGrupoActivos(modulo, grupo.submodules) }}/{{ grupo.submodules.length }}
                           </span>
                         </div>
-                        <div class="flex items-center gap-1.5 text-[9px] text-[#0071E3] font-semibold">
+                        <div class="flex items-center gap-2 text-[10px] font-semibold">
                           <button
                             type="button"
                             @click="setGrupoSubmodulos(modulo, grupo.submodules, true)"
-                            class="hover:underline cursor-pointer"
-                            :disabled="!esModuloHabilitado(modulo.id)"
+                            class="text-[#0071E3] hover:underline cursor-pointer"
                           >
                             Activar grupo
                           </button>
-                          <span>·</span>
+                          <span class="text-black/15">·</span>
                           <button
                             type="button"
                             @click="setGrupoSubmodulos(modulo, grupo.submodules, false)"
-                            class="hover:underline cursor-pointer"
-                            :disabled="!esModuloHabilitado(modulo.id)"
+                            class="text-[#86868B] hover:text-[#1D1D1F] hover:underline cursor-pointer"
                           >
-                            Desactivar
+                            Quitar
                           </button>
                         </div>
                       </div>
 
-                      <!-- Submódulos del Grupo -->
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div
+                        <label
                           v-for="sub in grupo.submodules"
                           :key="getSubKey(modulo, sub)"
-                          class="p-2 rounded-[10px] border flex items-center justify-between gap-2 transition-all"
-                          :class="[
-                            esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id)
-                              ? 'bg-white border-black/[0.08] shadow-2xs'
-                              : 'bg-black/[0.02] border-transparent opacity-60',
-                            !esModuloHabilitado(modulo.id) ? 'pointer-events-none' : ''
-                          ]"
+                          class="p-2.5 rounded-[11px] border flex items-center justify-between gap-2.5 transition-all cursor-pointer select-none"
+                          :class="esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id)
+                            ? 'bg-[#0071E3]/[0.04] border-[#0071E3]/25 hover:border-[#0071E3]/45'
+                            : 'bg-[#F5F5F7]/60 border-transparent hover:bg-[#F5F5F7] opacity-75'"
+                          :title="`Clave: ${getSubKey(modulo, sub)}`"
                         >
-                          <div class="truncate">
-                            <span class="text-[11px] font-medium text-[#1D1D1F] truncate block">{{ sub.name }}</span>
-                            <span v-if="sub.module_key" class="text-[8.5px] font-mono text-[#86868B]">
-                              {{ sub.module_key }}.{{ sub.id }}
+                          <div class="min-w-0">
+                            <span
+                              class="text-[11.5px] font-semibold truncate block"
+                              :class="esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id) ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'"
+                            >
+                              {{ sub.name }}
                             </span>
                           </div>
 
-                          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                          <div class="relative inline-flex items-center shrink-0">
                             <input
                               type="checkbox"
-                              :disabled="!esModuloHabilitado(modulo.id)"
                               :checked="esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id)"
                               @change="toggleSubmodulo(modulo, sub, $event.target.checked)"
                               class="sr-only peer"
                             />
-                            <div class="w-7 h-4 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#0071E3]"></div>
-                          </label>
-                        </div>
+                            <div class="w-8 h-4.5 bg-slate-300/80 rounded-full peer peer-checked:bg-[#0071E3] transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:shadow-xs after:transition-transform peer-checked:after:translate-x-[14px]"></div>
+                          </div>
+                        </label>
                       </div>
                     </div>
                   </div>
 
-                  <!-- CASO B: MÓDULO ESTÁNDAR (SIN GRUPOS) -->
+                  <!-- CASO B: Módulo Estándar (sin grupos) -->
                   <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div
+                    <label
                       v-for="sub in modulo.submodules"
                       :key="getSubKey(modulo, sub)"
-                      class="p-2 rounded-[10px] border flex items-center justify-between gap-2 transition-all"
-                      :class="[
-                        esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id)
-                          ? 'bg-white border-black/[0.08]'
-                          : 'bg-black/[0.02] border-transparent opacity-60',
-                        !esModuloHabilitado(modulo.id) ? 'pointer-events-none' : ''
-                      ]"
+                      class="p-2.5 rounded-[11px] border flex items-center justify-between gap-2.5 transition-all cursor-pointer select-none"
+                      :class="esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id)
+                        ? 'bg-white border-[#0071E3]/25 shadow-2xs hover:border-[#0071E3]/45'
+                        : 'bg-[#F5F5F7]/70 border-transparent hover:bg-[#F5F5F7] opacity-75'"
+                      :title="`Clave: ${getSubKey(modulo, sub)}`"
                     >
-                      <div class="truncate">
-                        <span class="text-[11px] font-medium text-[#1D1D1F] truncate block">{{ sub.name }}</span>
-                        <span class="text-[8.5px] font-mono text-[#86868B]">
-                          {{ modulo.id }}.{{ sub.id }}
+                      <div class="min-w-0">
+                        <span
+                          class="text-[11.5px] font-semibold truncate block"
+                          :class="esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id) ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'"
+                        >
+                          {{ sub.name }}
                         </span>
                       </div>
 
-                      <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                      <div class="relative inline-flex items-center shrink-0">
                         <input
                           type="checkbox"
-                          :disabled="!esModuloHabilitado(modulo.id)"
                           :checked="esSubmoduloHabilitado(modulo, sub) && esModuloHabilitado(modulo.id)"
                           @change="toggleSubmodulo(modulo, sub, $event.target.checked)"
                           class="sr-only peer"
                         />
-                        <div class="w-7 h-4 bg-neutral-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#0071E3]"></div>
-                      </label>
-                    </div>
+                        <div class="w-8 h-4.5 bg-slate-300/80 rounded-full peer peer-checked:bg-[#0071E3] transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:shadow-xs after:transition-transform peer-checked:after:translate-x-[14px]"></div>
+                      </div>
+                    </label>
                   </div>
                 </div>
               </div>
             </div>
+          </template>
+        </section>
+      </div>
+
+      <!-- Barra Flotante Inferior de Cambios Sin Guardar -->
+      <transition
+        enter-active-class="transition ease-out duration-200"
+        enter-from-class="opacity-0 translate-y-4"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition ease-in duration-150"
+        leave-from-class="opacity-100 translate-y-0"
+        leave-to-class="opacity-0 translate-y-4"
+      >
+        <div
+          v-if="supervisorSeleccionado && hayCambiosSinGuardar"
+          class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-xl px-4 py-3 rounded-[16px] bg-[#1D1D1F]/95 text-white backdrop-blur-md shadow-2xl border border-white/10 flex items-center justify-between gap-3"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span class="text-[12px] font-medium truncate">
+              Cambios pendientes para <strong class="font-bold">{{ supervisorSeleccionado.username }}</strong>
+            </span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              @click="descartarCambios"
+              :disabled="guardando"
+              class="px-3 py-1.5 text-[11px] font-semibold rounded-[9px] bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+            >
+              Descartar
+            </button>
+            <button
+              type="button"
+              @click="guardarMatrizCompleta"
+              :disabled="guardando"
+              class="px-4 py-1.5 text-[11.5px] font-bold rounded-[9px] bg-[#0071E3] hover:bg-[#0077ED] text-white transition-colors shadow-sm cursor-pointer flex items-center gap-1.5"
+            >
+              <span v-if="guardando" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+              <span>Guardar Cambios</span>
+            </button>
           </div>
         </div>
-      </div>
+      </transition>
 
       <!-- Modal de Clonación de Permisos -->
       <div
         v-if="mostrarModalClonar"
-        class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 font-sans select-none"
+        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs"
+        @click.self="mostrarModalClonar = false"
       >
-        <div class="apple-glass-card rounded-[20px] bg-white p-5 max-w-md w-full shadow-2xl border border-black/[0.08] space-y-4">
-          <div class="flex items-center justify-between border-b border-black/[0.06] pb-3">
+        <div class="w-full max-w-md rounded-[20px] p-5 bg-white shadow-2xl border border-black/[0.08] space-y-4">
+          <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="text-[14px] font-bold text-[#1D1D1F]">Clonar Configuración de Permisos</h3>
-              <p class="text-[10px] text-[#86868B] mt-0.5">
-                Copiará exactamente la matriz de permisos de otro supervisor hacia {{ supervisorSeleccionado?.username }}.
+              <h3 class="text-[15px] font-bold text-[#1D1D1F]">Clonar Permisos</h3>
+              <p class="text-[11px] text-[#6E6E73] mt-0.5">
+                Se copiará la configuración exacta hacia <strong class="text-[#1D1D1F]">{{ supervisorSeleccionado?.username }}</strong>.
               </p>
             </div>
             <button
               type="button"
               @click="mostrarModalClonar = false"
-              class="p-1 rounded-full text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05]"
+              class="w-7 h-7 rounded-full text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05] flex items-center justify-center cursor-pointer"
             >
               ✕
             </button>
           </div>
 
           <div>
-            <label class="text-[11px] font-bold text-[#1D1D1F] block mb-1.5">
-              Supervisor de Origen (Plantilla):
+            <label class="text-[11.5px] font-bold text-[#1D1D1F] block mb-1.5">
+              Supervisor de Origen (Plantilla)
             </label>
             <select
               v-model="supervisorOrigenId"
-              class="w-full px-3 py-2 text-[11px] rounded-[10px] border border-black/[0.12] bg-white font-sans focus:outline-none focus:border-[#0071E3]"
+              class="w-full h-10 px-3 text-[12px] rounded-[11px] border border-black/[0.12] bg-[#F5F5F7]/60 focus:bg-white focus:outline-none focus:border-[#0071E3]"
             >
               <option :value="null" disabled>Selecciona un supervisor...</option>
               <option
@@ -467,7 +667,7 @@
                 :key="sup.id"
                 :value="sup.id"
               >
-                {{ sup.username }} ({{ sup.ruta || 'Sin ruta' }}) - {{ sup.total_custom_rules }} reglas
+                {{ sup.username }} ({{ sup.ruta ? `Ruta ${sup.ruta}` : (sup.role || 'supervisor') }}) — {{ contarModulosSupervisor(sup) }}/{{ catalog.length }} módulos
               </option>
             </select>
           </div>
@@ -476,7 +676,7 @@
             <button
               type="button"
               @click="mostrarModalClonar = false"
-              class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] bg-white text-[#6E6E73] border border-black/[0.12] hover:bg-black/[0.03]"
+              class="px-3.5 py-2 text-[11.5px] font-semibold rounded-[10px] bg-black/[0.04] text-[#48484A] hover:bg-black/[0.08] cursor-pointer"
             >
               Cancelar
             </button>
@@ -484,7 +684,7 @@
               type="button"
               @click="ejecutarClonacion"
               :disabled="!supervisorOrigenId || guardando"
-              class="px-4 py-1.5 text-[11px] font-bold rounded-[10px] bg-purple-600 text-white hover:bg-purple-700 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              class="px-4 py-2 text-[11.5px] font-bold rounded-[10px] bg-purple-600 text-white hover:bg-purple-700 transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
               Confirmar Clonación
             </button>
@@ -496,7 +696,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch } from 'vue'
+import { ref, computed, reactive } from 'vue'
 import { router } from '@inertiajs/vue3'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
@@ -520,11 +720,19 @@ const props = defineProps({
 const supervisoresList = ref([...props.supervisores])
 const supervisorSeleccionado = ref(null)
 const busquedaSupervisor = ref('')
+const busquedaModulo = ref('')
+const filtroEstadoModulo = ref('todos') // 'todos' | 'activos' | 'inactivos'
 const modulosExpandidos = reactive({})
 const hayCambiosSinGuardar = ref(false)
 const guardando = ref(false)
 const mensajeExito = ref(null)
 const mensajeError = ref(null)
+
+const filtrosEstadoModulo = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'activos', label: 'Activos' },
+  { id: 'inactivos', label: 'Bloqueados' },
+]
 
 // Estado local de permisos para el supervisor seleccionado
 const localPermisos = reactive({
@@ -537,6 +745,45 @@ const localPermisos = reactive({
 // Modal clonar
 const mostrarModalClonar = ref(false)
 const supervisorOrigenId = ref(null)
+
+const ESTILOS_MODULO = {
+  inicio: { icono: '🏠', activo: 'bg-sky-50 text-sky-600 border-sky-200/80' },
+  auditoria: { icono: '🛡️', activo: 'bg-amber-50 text-amber-600 border-amber-200/80' },
+  avance: { icono: '📈', activo: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+  nexo: { icono: '💠', activo: 'bg-[#0071E3]/10 text-[#0071E3] border-[#0071E3]/25' },
+  preventas: { icono: '📊', activo: 'bg-emerald-50 text-emerald-600 border-emerald-200/80' },
+  tracking: { icono: '📍', activo: 'bg-teal-50 text-teal-600 border-teal-200/80' },
+  'altas-ediciones': { icono: '👤', activo: 'bg-violet-50 text-violet-600 border-violet-200/80' },
+  jornadas: { icono: '⏱️', activo: 'bg-orange-50 text-orange-600 border-orange-200/80' },
+  ingesta: { icono: '🗄️', activo: 'bg-slate-100 text-slate-700 border-slate-300/80' },
+}
+
+function getEstiloModulo(modId) {
+  return ESTILOS_MODULO[modId] || { icono: '⚙️', activo: 'bg-slate-100 text-slate-700 border-slate-200' }
+}
+
+function obtenerIniciales(nombre) {
+  const limpio = String(nombre || '').trim()
+  if (!limpio) return '?'
+  const partes = limpio.split(/[\s._-]+/).filter(Boolean)
+  if (partes.length >= 2) {
+    return (partes[0][0] + partes[1][0]).toUpperCase()
+  }
+  return limpio.slice(0, 2).toUpperCase()
+}
+
+function contarModulosSupervisor(sup) {
+  const map = sup?.permissions_map || {}
+  if (map.is_all_allowed) return props.catalog.length
+  let activos = 0
+  props.catalog.forEach(mod => {
+    const pKeys = mod.permission_modules || [mod.id]
+    const modOn = pKeys.some(k => map.modules && map.modules[k] === true)
+    const subOn = (mod.submodules || []).some(sub => map.submodules && map.submodules[getSubKey(mod, sub)] === true)
+    if (modOn || subOn) activos++
+  })
+  return activos
+}
 
 const otrosSupervisores = computed(() => {
   if (!supervisorSeleccionado.value) return []
@@ -553,6 +800,76 @@ const supervisoresFiltrados = computed(() => {
   )
 })
 
+const resumenSeleccionado = computed(() => {
+  let modulosActivos = 0
+  let totalSubmodulos = 0
+  let submodulosActivos = 0
+
+  props.catalog.forEach(mod => {
+    const habilitado = esModuloHabilitado(mod.id)
+    if (habilitado) modulosActivos++
+    if (mod.submodules && mod.submodules.length > 0) {
+      totalSubmodulos += mod.submodules.length
+      if (habilitado) {
+        submodulosActivos += contarSubmodulosActivos(mod)
+      }
+    }
+  })
+
+  return {
+    modulosActivos,
+    totalModulos: props.catalog.length,
+    submodulosActivos,
+    totalSubmodulos,
+  }
+})
+
+const catalogoFiltrado = computed(() => {
+  const q = busquedaModulo.value.toLowerCase().trim()
+  return props.catalog.filter(mod => {
+    const activo = esModuloHabilitado(mod.id)
+    if (filtroEstadoModulo.value === 'activos' && !activo) return false
+    if (filtroEstadoModulo.value === 'inactivos' && activo) return false
+    if (!q) return true
+    if (mod.name.toLowerCase().includes(q) || (mod.description || '').toLowerCase().includes(q) || mod.id.toLowerCase().includes(q)) {
+      return true
+    }
+    return (mod.submodules || []).some(s =>
+      s.name.toLowerCase().includes(q)
+      || s.id.toLowerCase().includes(q)
+      || (s.group || '').toLowerCase().includes(q)
+    )
+  })
+})
+
+const todosExpandidos = computed(() => {
+  const conSubs = props.catalog.filter(m => m.submodules && m.submodules.length > 0)
+  return conSubs.length > 0 && conSubs.every(m => modulosExpandidos[m.id])
+})
+
+function toggleExpandirTodos() {
+  const nuevoEstado = !todosExpandidos.value
+  props.catalog.forEach(m => {
+    if (m.submodules && m.submodules.length > 0) {
+      modulosExpandidos[m.id] = nuevoEstado
+    }
+  })
+}
+
+function mostrarNotificacion(tipo, texto) {
+  if (tipo === 'error') {
+    mensajeError.value = texto
+    mensajeExito.value = null
+  } else {
+    mensajeExito.value = texto
+    mensajeError.value = null
+  }
+  setTimeout(() => {
+    if (tipo === 'error' && mensajeError.value === texto) mensajeError.value = null
+    if (tipo === 'exito' && mensajeExito.value === texto) mensajeExito.value = null
+  }, 4500)
+}
+
 function seleccionarSupervisor(sup) {
   if (hayCambiosSinGuardar.value) {
     const conf = confirm('Tienes cambios sin guardar para este supervisor. ¿Deseas descartarlos y cambiar?')
@@ -564,8 +881,13 @@ function seleccionarSupervisor(sup) {
   mensajeExito.value = null
   mensajeError.value = null
 
-  // Inicializar estado local de permisos
   cargarEstadoPermisos(sup)
+}
+
+function descartarCambios() {
+  if (!supervisorSeleccionado.value) return
+  cargarEstadoPermisos(supervisorSeleccionado.value)
+  hayCambiosSinGuardar.value = false
 }
 
 function getSubKey(modulo, sub) {
@@ -596,6 +918,7 @@ function obtenerGruposModulo(modulo) {
 }
 
 function contarSubmodulosGrupoActivos(modulo, submodules) {
+  if (!esModuloHabilitado(modulo.id)) return 0
   return submodules.filter(sub => esSubmoduloHabilitado(modulo, sub)).length
 }
 
@@ -619,7 +942,6 @@ function cargarEstadoPermisos(sup) {
   const map = sup.permissions_map || {}
   const isAll = !!map.is_all_allowed
 
-  // Limpiar
   for (const k in localPermisos.modules) delete localPermisos.modules[k]
   for (const k in localPermisos.submodules) delete localPermisos.submodules[k]
   for (const k in localPermisos.can_write) delete localPermisos.can_write[k]
@@ -693,7 +1015,7 @@ function esSubmoduloHabilitado(moduloOrId, subOrId) {
 }
 
 function contarSubmodulosActivos(modulo) {
-  if (!modulo.submodules) return 0
+  if (!modulo.submodules || !esModuloHabilitado(modulo.id)) return 0
   return modulo.submodules.filter(sub => esSubmoduloHabilitado(modulo, sub)).length
 }
 
@@ -708,16 +1030,9 @@ function toggleModuloPrincipal(modId, checked) {
   const mod = props.catalog.find(m => m.id === modId)
   if (!mod || !mod.submodules) return
 
-  if (!checked) {
-    mod.submodules.forEach(sub => {
-      localPermisos.submodules[getSubKey(mod, sub)] = false
-    })
-  } else {
-    // Si se enciende el módulo principal, activar todos sus submódulos
-    mod.submodules.forEach(sub => {
-      localPermisos.submodules[getSubKey(mod, sub)] = true
-    })
-  }
+  mod.submodules.forEach(sub => {
+    localPermisos.submodules[getSubKey(mod, sub)] = checked
+  })
 }
 
 function toggleSubmodulo(moduloOrId, subOrId, checked) {
@@ -750,8 +1065,6 @@ function setTodosSubmodulos(modulo, estado) {
 async function guardarMatrizCompleta() {
   if (!supervisorSeleccionado.value) return
   guardando.value = true
-  mensajeExito.value = null
-  mensajeError.value = null
 
   try {
     const permissionsPayload = []
@@ -761,7 +1074,6 @@ async function guardarMatrizCompleta() {
       const pKeys = mod.permission_modules || [mod.id]
 
       if (!modAllowed) {
-        // Módulo apagado: apagar raíces de permisos y todos sus submódulos
         pKeys.forEach(k => {
           permissionsPayload.push({
             module_key: k,
@@ -786,8 +1098,6 @@ async function guardarMatrizCompleta() {
           })
         }
       } else {
-        // Módulo encendido:
-        // 1. Guardar estado exacto de cada submódulo
         if (mod.submodules && mod.submodules.length > 0) {
           mod.submodules.forEach(sub => {
             const mKey = sub.module_key || mod.id
@@ -803,7 +1113,6 @@ async function guardarMatrizCompleta() {
           })
         }
 
-        // 2. Guardar raíces de módulos de permisos requeridas por middleware
         pKeys.forEach(k => {
           const submodulesInK = mod.submodules ? mod.submodules.filter(s => (s.module_key || mod.id) === k) : []
           const isKAllowed = submodulesInK.length > 0
@@ -824,15 +1133,13 @@ async function guardarMatrizCompleta() {
     const url = route('supervisor.admin.permisos.batch', { userId: supervisorSeleccionado.value.id })
     const { data } = await axios.post(url, { permissions: permissionsPayload })
 
-    mensajeExito.value = `Se guardaron los permisos para ${supervisorSeleccionado.value.username}.`
     hayCambiosSinGuardar.value = false
-
-    // Actualizar datos del supervisor en la lista y resincronizar estado local
     supervisorSeleccionado.value.permissions_map = data.permissions_map
     supervisorSeleccionado.value.total_custom_rules = permissionsPayload.length
     cargarEstadoPermisos(supervisorSeleccionado.value)
+    mostrarNotificacion('exito', `Permisos guardados correctamente para ${supervisorSeleccionado.value.username}.`)
   } catch (err) {
-    mensajeError.value = err.response?.data?.message || err.message || 'Error al guardar la matriz de permisos.'
+    mostrarNotificacion('error', err.response?.data?.message || err.message || 'Error al guardar la matriz de permisos.')
   } finally {
     guardando.value = false
   }
@@ -843,16 +1150,13 @@ async function aplicarPreset(preset) {
   const nombres = {
     enable_all: 'Habilitar todos los módulos',
     disable_all: 'Deshabilitar todos los módulos',
-    reset_default: 'Restablecer a valores globales por defecto',
+    reset_default: 'Restablecer a valores por defecto',
   }
 
-  const conf = confirm(`¿Estás seguro de aplicar el ajuste "${nombres[preset]}" para ${supervisorSeleccionado.value.username}?`)
+  const conf = confirm(`¿Aplicar "${nombres[preset]}" para ${supervisorSeleccionado.value.username}?`)
   if (!conf) return
 
   guardando.value = true
-  mensajeExito.value = null
-  mensajeError.value = null
-
   try {
     const url = route('supervisor.admin.permisos.preset', { userId: supervisorSeleccionado.value.id })
     const { data } = await axios.post(url, { preset })
@@ -860,9 +1164,9 @@ async function aplicarPreset(preset) {
     supervisorSeleccionado.value.permissions_map = data.permissions_map
     cargarEstadoPermisos(supervisorSeleccionado.value)
     hayCambiosSinGuardar.value = false
-    mensajeExito.value = `Ajuste "${nombres[preset]}" aplicado exitosamente.`
+    mostrarNotificacion('exito', `Ajuste "${nombres[preset]}" aplicado con éxito.`)
   } catch (err) {
-    mensajeError.value = err.response?.data?.message || err.message || 'Error al aplicar acción rápida.'
+    mostrarNotificacion('error', err.response?.data?.message || err.message || 'Error al aplicar acción rápida.')
   } finally {
     guardando.value = false
   }
@@ -888,9 +1192,9 @@ async function ejecutarClonacion() {
     cargarEstadoPermisos(supervisorSeleccionado.value)
     hayCambiosSinGuardar.value = false
     mostrarModalClonar.value = false
-    mensajeExito.value = data.message || 'Permisos clonados exitosamente.'
+    mostrarNotificacion('exito', data.message || 'Permisos clonados exitosamente.')
   } catch (err) {
-    alert(err.response?.data?.message || err.message || 'Error al clonar permisos.')
+    mostrarNotificacion('error', err.response?.data?.message || err.message || 'Error al clonar permisos.')
   } finally {
     guardando.value = false
   }
@@ -905,4 +1209,3 @@ if (supervisoresList.value.length > 0) {
   seleccionarSupervisor(supervisoresList.value[0])
 }
 </script>
-
