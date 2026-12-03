@@ -133,7 +133,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::post('/dias-habiles', [SupervisorAvanceController::class, 'diasHabiles'])->name('dias-habiles');
     });
 
-    // Módulo NEXO (Coberturas Core, Pizarra de Preventas y Mapa de Padrón)
+    // Módulo NEXO (Coberturas Core, Pizarra Unilever y Mapa de Padrón)
     Route::prefix('nexo')->name('nexo.')->middleware('module.access:nexo')->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
             $user = $request->user();

@@ -66,10 +66,10 @@ class ModuleCatalogService
             [
                 'id' => 'nexo',
                 'name' => 'NEXO',
-                'description' => 'Coberturas Core, Pizarra de Preventas y Mapa de Padrón',
+                'description' => 'Coberturas Core, Pizarra Unilever y Mapa de Padrón',
                 'submodules' => [
                     ['id' => 'coberturas-core', 'name' => 'Coberturas Core'],
-                    ['id' => 'pizarra-preventas', 'name' => 'Pizarra de Preventas'],
+                    ['id' => 'pizarra-preventas', 'name' => 'Pizarra Unilever'],
                     ['id' => 'mapa-padron', 'name' => 'Mapa de Padrón'],
                 ],
             ],

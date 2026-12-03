@@ -81,7 +81,7 @@ class SupervisorAvanceController extends Controller
     }
 
     /**
-     * Muestra la vista NEXO > Pizarra de Preventas (Pizarra Unilever MTD).
+     * Muestra la vista NEXO > Pizarra Unilever (Pizarra Unilever MTD).
      */
     public function nexoPizarraPreventas(GetAvanceInitDataAction $action): Response
     {

@@ -8,7 +8,7 @@
     :mes_default="mes_default"
     :dias_calendario="dias_calendario"
     modo-fijo="pizarra_unilever"
-    titulo-pagina="NEXO > Pizarra de Preventas"
+    titulo-pagina="NEXO > Pizarra Unilever"
     api-base="/supervisor/nexo"
   />
 </template>

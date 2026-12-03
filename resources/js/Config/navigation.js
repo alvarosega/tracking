@@ -175,7 +175,7 @@ export const navigationConfig = {
       icon: 'Squares2X2Icon',
       badge: 'CORE',
       badgeColor: 'blue',
-      description: 'Coberturas Core, Pizarra de Preventas y Mapa de Padrón',
+      description: 'Coberturas Core, Pizarra Unilever y Mapa de Padrón',
       submodules: [
         {
           id: 'coberturas-core',
@@ -186,7 +186,7 @@ export const navigationConfig = {
         },
         {
           id: 'pizarra-preventas',
-          name: 'Pizarra de Preventas',
+          name: 'Pizarra Unilever',
           route: 'supervisor.nexo.pizarra-preventas',
           component: 'Supervisor/Nexo/PizarraPreventas',
           icon: 'TableCellsIcon'
