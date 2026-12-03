@@ -85,71 +85,36 @@
         </template>
       </AvanceFiltrosBar>
 
-      <!-- ── Barra Superior: Presets Split, Filtros Contextuales y Conteo ── -->
+      <!-- ── Barra Superior: Pestañas (Matriz / Mapa), Filtros Contextuales y Conteo ── -->
       <section class="relative z-20 apple-glass-card rounded-[14px] p-2 shadow-xs flex flex-wrap items-center justify-between gap-2 border border-black/[0.06]">
-        <!-- Presets de División Pantalla Split -->
+        <!-- Pestañas Principales: Matriz por Ruta y Día | Mapa Analítico -->
         <div class="flex items-center gap-1.5">
-          <span class="text-[10px] font-bold text-[#86868B] uppercase tracking-wider hidden sm:inline">Vista Split:</span>
-          <div class="inline-flex apple-segmented p-0.5 rounded-[8px] text-[11px]">
+          <div class="inline-flex apple-segmented p-0.5 rounded-[9px] text-[11px]">
             <button
               type="button"
-              @click="setPresetLayout(70)"
-              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1"
-              :class="anchoTablaPct === 70
-                ? 'apple-segmented-active text-[#1D1D1F]'
-                : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-              title="70% Tabla / 30% Mapa"
-            >
-              <span class="text-[12px] leading-none">◧</span>
-              <span>70/30</span>
-            </button>
-            <button
-              type="button"
-              @click="setPresetLayout(50)"
-              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1"
-              :class="anchoTablaPct === 50
-                ? 'apple-segmented-active text-[#1D1D1F]'
-                : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-              title="50% Tabla / 50% Mapa (Balanceado)"
-            >
-              <span class="text-[12px] leading-none">◫</span>
-              <span>50/50</span>
-            </button>
-            <button
-              type="button"
-              @click="setPresetLayout(30)"
-              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1"
-              :class="anchoTablaPct === 30
-                ? 'apple-segmented-active text-[#1D1D1F]'
-                : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-              title="30% Tabla / 70% Mapa"
-            >
-              <span class="text-[12px] leading-none">◨</span>
-              <span>30/70</span>
-            </button>
-            <button
-              type="button"
-              @click="setPresetLayout(100)"
-              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1"
-              :class="anchoTablaPct === 100
+              @click="cambiarVista('tabla')"
+              class="px-3 py-1 rounded-[7px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
+              :class="vistaActiva === 'tabla'
                 ? 'apple-segmented-active text-[#0071E3]'
                 : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-              title="Maximizar Tabla (Ocultar Mapa)"
             >
-              <span class="text-[11px] leading-none">▤</span>
-              <span class="hidden md:inline">Solo Tabla</span>
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z" />
+              </svg>
+              <span>Matriz por Ruta y Día</span>
             </button>
             <button
               type="button"
-              @click="setPresetLayout(0)"
-              class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1"
-              :class="anchoTablaPct === 0
+              @click="cambiarVista('mapa')"
+              class="px-3 py-1 rounded-[7px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
+              :class="vistaActiva === 'mapa'
                 ? 'apple-segmented-active text-[#0071E3]'
                 : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-              title="Maximizar Mapa (Ocultar Tabla)"
             >
-              <span class="text-[11px] leading-none">🗺</span>
-              <span class="hidden md:inline">Solo Mapa</span>
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+              <span>Mapa Analítico</span>
             </button>
           </div>
         </div>
@@ -208,17 +173,16 @@
         {{ errorMensaje }}
       </div>
 
-      <!-- CONTENEDOR SPLIT: TABLA MULTICRITERIO + MAPA GEOESPACIAL GIS -->
+      <!-- CONTENEDOR PRINCIPAL DE PESTAÑAS (MATRIZ | MAPA GIS) -->
       <div
         v-show="!cargando"
         id="paretoSplitContainer"
-        class="relative z-10 flex flex-col lg:flex-row items-stretch w-full min-h-[640px] h-[calc(100vh-165px)] max-h-[calc(100vh-155px)] rounded-[14px] border border-black/[0.08] shadow-xs overflow-hidden bg-white/95"
+        class="relative z-10 flex flex-col items-stretch w-full min-h-[580px] h-[calc(100dvh-165px)] rounded-[14px] border border-black/[0.08] shadow-xs overflow-hidden bg-white/95"
       >
-        <!-- PANEL IZQUIERDO: MATRIZ ACORDEÓN POR RUTA -> DÍA DE VISITA (pan_ruteo) -> CLIENTE -->
+        <!-- PESTAÑA 1: MATRIZ ACORDEÓN POR RUTA -> DÍA DE VISITA (pan_ruteo) -> CLIENTE -->
         <section
-          v-show="anchoTablaPct > 0"
-          class="flex flex-col h-full overflow-hidden transition-[width] duration-75 relative bg-white w-full lg:w-auto"
-          :style="esPantallaGrande ? { width: anchoTablaPct + '%' } : {}"
+          v-show="vistaActiva === 'tabla'"
+          class="flex flex-col flex-1 min-h-0 w-full overflow-hidden relative bg-white"
         >
           <!-- Encabezado del Panel Tabla -->
           <div class="px-3 py-2 bg-slate-50/90 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -230,46 +194,39 @@
               </span>
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
-              <!-- Selector de Criterio de Rango cuando el mapa está oculto -->
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span class="text-[9.5px] font-bold text-[#86868B] uppercase tracking-wider hidden sm:inline">Criterio Rango:</span>
               <select
-                v-if="anchoTablaPct === 100"
                 v-model="criterioColorMapa"
                 @change="alCambiarCriterioMapa"
-                class="apple-control-pill rounded-[7px] px-2 py-0.5 text-[10px] font-bold text-[#1D1D1F] cursor-pointer focus:outline-none max-w-[165px]"
-                title="Criterio activo para el rango de cada cliente"
+                class="apple-control-pill rounded-[7px] px-2 py-0.5 text-[10.5px] font-bold text-[#1D1D1F] cursor-pointer focus:outline-none"
+                title="Criterio activo para evaluar el rango de cada cliente"
               >
-                <option value="volumen">Rango: Volumen</option>
-                <option value="frecuencia">Rango: Frecuencia</option>
-                <option value="penetracion">Rango: Portafolio</option>
-                <option value="drop_size">Rango: Drop Size</option>
-                <option value="consistencia">Rango: Consistencia</option>
+                <option value="volumen">1. Volumen Facturado</option>
+                <option value="frecuencia">2. Frecuencia de Compra</option>
+                <option value="penetracion">3. Penetración de Portafolio</option>
+                <option value="drop_size">4. Drop Size Promedio</option>
+                <option value="consistencia">5. Consistencia Histórica</option>
               </select>
-              <span
-                v-else
-                class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-[7px] bg-blue-50/80 border border-blue-200/70 text-[9.5px] font-bold text-[#0071E3]"
-                :title="`Criterio activo de rangos: ${configCriterioActual.titulo}`"
-              >
-                <span>Rango: {{ configCriterioActual.prefijoBoton }}</span>
-              </span>
 
-              <button
-                v-if="anchoTablaPct < 100"
-                type="button"
-                @click="setPresetLayout(100)"
-                class="px-2 py-0.5 rounded border border-black/[0.08] bg-white hover:bg-slate-50 text-[10px] font-bold text-[#1D1D1F] cursor-pointer shadow-2xs"
-                title="Expandir tabla al 100%"
-              >
-                Maximizar ▤
-              </button>
-              <button
-                type="button"
-                @click="setPresetLayout(0)"
-                class="w-6 h-6 rounded border border-black/[0.08] bg-white hover:bg-slate-100 text-[#86868B] hover:text-[#1D1D1F] text-xs font-bold flex items-center justify-center cursor-pointer shadow-2xs"
-                title="Minimizar tabla (ocultar)"
-              >
-                «
-              </button>
+              <!-- Sub-métrica Volumen -->
+              <div v-if="criterioColorMapa === 'volumen'" class="inline-flex apple-segmented p-0.5 rounded-[7px] text-[10px]">
+                <button type="button" @click="subMetricaVolumen = 'bs'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaVolumen === 'bs' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Bs</button>
+                <button type="button" @click="subMetricaVolumen = 'unidades'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaVolumen === 'unidades' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Unid.</button>
+                <button type="button" @click="subMetricaVolumen = 'cajas'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaVolumen === 'cajas' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Cajas</button>
+              </div>
+
+              <!-- Sub-métrica Penetración -->
+              <div v-if="criterioColorMapa === 'penetracion'" class="inline-flex apple-segmented p-0.5 rounded-[7px] text-[10px]">
+                <button type="button" @click="subMetricaPenetracion = 'skus'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaPenetracion === 'skus' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">SKUs</button>
+                <button type="button" @click="subMetricaPenetracion = 'marcas'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaPenetracion === 'marcas' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Marcas</button>
+              </div>
+
+              <!-- Sub-métrica Consistencia -->
+              <div v-if="criterioColorMapa === 'consistencia'" class="inline-flex apple-segmented p-0.5 rounded-[7px] text-[10px]">
+                <button type="button" @click="subMetricaConsistencia = '6m'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaConsistencia === '6m' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">6M</button>
+                <button type="button" @click="subMetricaConsistencia = '12m'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaConsistencia === '12m' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">12M</button>
+              </div>
             </div>
           </div>
 
@@ -548,7 +505,7 @@
                                         <tbody class="divide-y divide-black/[0.04] bg-white">
                                           <template v-for="(c, cIdx) in clientesDelDiaFiltrados(g)" :key="`${g.key}-${c.cliente_id}`">
                                             <tr
-                                              @click="enfocarClienteEnMapa(c)"
+                                              @click="toggleHistorialCliente(c.cliente_id)"
                                               class="hover:bg-blue-50/50 transition-colors cursor-pointer group"
                                               :class="{ 'bg-blue-50/80 ring-1 ring-inset ring-[#0071E3] font-medium': clienteSeleccionadoId === c.cliente_id }"
                                             >
@@ -964,26 +921,10 @@
           </div>
         </section>
 
-        <!-- DIVISOR DRAGGABLE (SPLITTER ENTRE TABLA Y MAPA) -->
-        <div
-          v-if="anchoTablaPct > 0 && anchoTablaPct < 100"
-          @mousedown.prevent="iniciarArrastreSplitter"
-          class="hidden lg:flex w-2.5 hover:w-3 bg-slate-200 hover:bg-[#0071E3] transition-all cursor-col-resize select-none items-center justify-center shrink-0 z-30 group"
-          title="Arrastra para redimensionar tabla y mapa (Doble clic para 50/50)"
-          @dblclick="setPresetLayout(50)"
-        >
-          <div class="w-1 h-8 bg-slate-400 group-hover:bg-white rounded-full transition-colors flex flex-col justify-between py-1">
-            <span class="w-0.5 h-0.5 bg-slate-600 group-hover:bg-slate-800 rounded-full mx-auto"></span>
-            <span class="w-0.5 h-0.5 bg-slate-600 group-hover:bg-slate-800 rounded-full mx-auto"></span>
-            <span class="w-0.5 h-0.5 bg-slate-600 group-hover:bg-slate-800 rounded-full mx-auto"></span>
-          </div>
-        </div>
-
-        <!-- PANEL DERECHO: MAPA GEOESPACIAL GIS (5 MAPAS DE CALOR ANALÍTICOS) -->
+        <!-- PESTAÑA 2: MAPA GEOESPACIAL GIS (5 MAPAS DE CALOR ANALÍTICOS) -->
         <section
-          v-show="anchoTablaPct < 100"
-          class="flex flex-col min-h-[360px] lg:min-h-0 h-full overflow-hidden transition-[width] duration-75 relative bg-slate-100 w-full lg:w-auto"
-          :style="esPantallaGrande ? { width: (100 - anchoTablaPct) + '%' } : {}"
+          v-show="vistaActiva === 'mapa'"
+          class="flex flex-col flex-1 min-h-0 w-full overflow-hidden relative bg-slate-100"
         >
           <!-- Barra de Control Analítica del Mapa -->
           <div class="p-2 bg-white/95 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0 z-20">
@@ -1144,31 +1085,14 @@
                 </div>
               </div>
 
-              <!-- Botones de Centrar / Maximizar Mapa -->
+              <!-- Botón Centrar Mapa -->
               <button
                 type="button"
                 @click="centrarMapa"
-                class="px-2 py-0.5 rounded border border-black/[0.08] bg-white hover:bg-slate-50 text-[10px] font-bold text-[#1D1D1F] cursor-pointer shadow-2xs"
+                class="px-2.5 py-0.5 rounded border border-black/[0.08] bg-white hover:bg-slate-50 text-[10px] font-bold text-[#1D1D1F] cursor-pointer shadow-2xs"
                 title="Reajustar y centrar vista del mapa a los clientes"
               >
-                Centrar ⌖
-              </button>
-              <button
-                v-if="anchoTablaPct > 0"
-                type="button"
-                @click="setPresetLayout(0)"
-                class="px-2 py-0.5 rounded border border-black/[0.08] bg-white hover:bg-slate-50 text-[10px] font-bold text-[#1D1D1F] cursor-pointer shadow-2xs"
-                title="Expandir mapa al 100%"
-              >
-                Maximizar 🗺
-              </button>
-              <button
-                type="button"
-                @click="setPresetLayout(100)"
-                class="w-6 h-6 rounded border border-black/[0.08] bg-white hover:bg-slate-100 text-[#86868B] hover:text-[#1D1D1F] text-xs font-bold flex items-center justify-center cursor-pointer shadow-2xs"
-                title="Minimizar mapa (ocultar)"
-              >
-                »
+                Centrar
               </button>
             </div>
           </div>
@@ -1390,49 +1314,21 @@ const cargando = ref(false);
 const errorMensaje = ref('');
 const datosPareto = ref(null);
 
-// Control de División Split
-const anchoTablaPct = ref(50);
-const isDraggingSplitter = ref(false);
+// Pestaña Activa ('tabla' | 'mapa')
+const vistaActiva = ref('tabla');
 
-function setPresetLayout(pct) {
-  anchoTablaPct.value = pct;
-  nextTick(() => {
-    if (mapaInstancia) {
-      mapaInstancia.invalidateSize();
-    }
-  });
-}
-
-function iniciarArrastreSplitter() {
-  isDraggingSplitter.value = true;
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-
-  const onMouseMove = (ev) => {
-    if (!isDraggingSplitter.value) return;
-    const container = document.getElementById('paretoSplitContainer');
-    if (!container) return;
-    const rect = container.getBoundingClientRect();
-    const pct = ((ev.clientX - rect.left) / rect.width) * 100;
-    anchoTablaPct.value = Math.min(Math.max(Math.round(pct), 15), 85);
-    if (mapaInstancia) {
-      mapaInstancia.invalidateSize();
-    }
-  };
-
-  const onMouseUp = () => {
-    isDraggingSplitter.value = false;
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-    window.removeEventListener('mousemove', onMouseMove);
-    window.removeEventListener('mouseup', onMouseUp);
-    if (mapaInstancia) {
-      setTimeout(() => mapaInstancia.invalidateSize(), 50);
-    }
-  };
-
-  window.addEventListener('mousemove', onMouseMove);
-  window.addEventListener('mouseup', onMouseUp);
+function cambiarVista(tab) {
+  vistaActiva.value = tab;
+  if (tab === 'mapa') {
+    nextTick(() => {
+      if (!mapaInstancia) {
+        inicializarMapa();
+      } else {
+        mapaInstancia.invalidateSize();
+        actualizarCapasMapa(!mapaAjustadoInicial);
+      }
+    });
+  }
 }
 
 // Filtros Locales
@@ -2293,7 +2189,7 @@ function generarPopupHtml(c) {
 }
 
 function actualizarCapasMapa(forzarAjusteBounds = false) {
-  if (!mapaInstancia) return;
+  if (!mapaInstancia || vistaActiva.value !== 'mapa') return;
 
   // Limpiar capas térmicas anteriores
   if (capasTermicas && capasTermicas.length > 0) {
@@ -2428,11 +2324,14 @@ function enfocarClienteEnMapa(cliente) {
     return;
   }
 
-  if (anchoTablaPct.value === 100) {
-    setPresetLayout(50);
+  if (vistaActiva.value !== 'mapa') {
+    vistaActiva.value = 'mapa';
   }
 
   nextTick(() => {
+    if (!mapaInstancia) {
+      inicializarMapa();
+    }
     if (mapaInstancia) {
       mapaInstancia.invalidateSize();
       mapaInstancia.flyTo([cliente.latitud, cliente.longitud], 17, { animate: true, duration: 0.6 });
@@ -2581,14 +2480,17 @@ async function ejecutarConsulta() {
     errorMensaje.value = err?.response?.data?.message || 'Error al consultar los datos de análisis Pareto.';
   } finally {
     cargando.value = false;
-    nextTick(() => {
-      if (!mapaInstancia) {
-        inicializarMapa();
-      } else {
-        mapaInstancia.invalidateSize();
-        actualizarCapasMapa(true);
-      }
-    });
+    mapaAjustadoInicial = false;
+    if (vistaActiva.value === 'mapa') {
+      nextTick(() => {
+        if (!mapaInstancia) {
+          inicializarMapa();
+        } else {
+          mapaInstancia.invalidateSize();
+          actualizarCapasMapa(true);
+        }
+      });
+    }
   }
 }
 
@@ -2627,9 +2529,11 @@ onMounted(() => {
     if (c) abrirModalFotos(c);
   };
 
-  nextTick(() => {
-    inicializarMapa();
-  });
+  if (vistaActiva.value === 'mapa') {
+    nextTick(() => {
+      inicializarMapa();
+    });
+  }
 
   ejecutarConsulta();
 });
