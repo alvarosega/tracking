@@ -1656,7 +1656,7 @@ function limpiarFiltroRutas() {
 // ==========================================
 // ESTADO DE FRONTERAS RUTAS
 // ==========================================
-const verFronterasRutas = ref(false);
+const verFronterasRutas = ref(true);
 const busquedaRutaFronterasRutas = ref('');
 const drawerFiltrosMovil = ref(false);
 
@@ -1673,22 +1673,11 @@ function getCanalDeRuta(ruta) {
 function obtenerRutasTDB() {
   const set = new Set();
   (props.fronteras_rutas || []).forEach(f => {
-    const canal = getCanalDeRuta(f.ruta);
+    const canal = String(f.canal || getCanalDeRuta(f.ruta) || '').trim().toUpperCase();
     if (canal === 'TDB' && f.ruta) {
       set.add(String(f.ruta).trim());
     }
   });
-  if (set.size === 0) {
-    (props.catalogo_rutas || []).forEach(r => {
-      const canal = String(r.canal || '').trim().toUpperCase();
-      if (canal === 'TDB' && r.ruta) {
-        const tieneFrontera = (props.fronteras_rutas || []).some(
-          f => String(f.ruta || '').trim().toUpperCase() === String(r.ruta || '').trim().toUpperCase()
-        );
-        if (tieneFrontera) set.add(String(r.ruta).trim());
-      }
-    });
-  }
   return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
@@ -1702,7 +1691,7 @@ const filtroRutasFronterasRutas = ref((() => {
 const rutasDisponiblesFronterasRutas = computed(() => {
   const set = new Set();
   (props.fronteras_rutas || []).forEach(f => {
-    const canal = getCanalDeRuta(f.ruta);
+    const canal = String(f.canal || getCanalDeRuta(f.ruta) || '').trim().toUpperCase();
     if (!canal) return; // Excluir rutas que no existan en dim_rutas
     if (filtroCanales.value.length === 0 || filtroCanales.value.includes(canal)) {
       if (f.ruta) set.add(String(f.ruta).trim());
@@ -1769,7 +1758,7 @@ const fronterasRutasFiltradas = computed(() => {
     return [];
   }
   return props.fronteras_rutas.filter(f => {
-    const canal = getCanalDeRuta(f.ruta);
+    const canal = String(f.canal || getCanalDeRuta(f.ruta) || '').trim().toUpperCase();
     if (!canal) return false; // Excluir rutas que no existan en dim_rutas
     if (filtroCanales.value.length > 0 && !filtroCanales.value.includes(canal)) {
       return false;
