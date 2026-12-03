@@ -413,10 +413,10 @@
                     Cobertura
                   </th>
                   <th
-                    @click="toggleSortKpi('total_sugerido_al_corte')"
+                    @click="toggleSortKpi('total_sugerido')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
-                    :class="sortKpiCol === 'total_sugerido_al_corte' ? 'bg-black/[0.05]' : ''"
-                    title="Compra sugerida acumulada al día de corte según jornadas transcurridas por día de visita (mensual como referencia debajo)"
+                    :class="sortKpiCol === 'total_sugerido' ? 'bg-black/[0.05]' : ''"
+                    title="Total Compra Sugerida (Hábito + Infaltable PPA), independiente de la fecha de corte"
                   >
                     Compra Sugerida
                   </th>
@@ -559,11 +559,10 @@
                     </td>
                     <td
                       class="py-2 px-3 text-right font-mono whitespace-nowrap"
-                      :title="(r.total_sugerido || 0) > 0 ? `Compra sugerida al corte: Bs ${formatNum(r.total_sugerido_al_corte, 2)} | Mensual: Bs ${formatNum(r.total_sugerido, 2)}` : ''"
+                      :title="(r.total_sugerido || 0) > 0 ? `Total Compra Sugerida: Bs ${formatNum(r.total_sugerido, 2)}` : ''"
                     >
                       <template v-if="(r.total_sugerido || 0) > 0">
-                        <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido_al_corte, 2) }}</div>
-                        <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(r.total_sugerido, 2) }}</div>
+                        <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido, 2) }}</div>
                       </template>
                       <span v-else class="text-[#86868B]">-</span>
                     </td>
@@ -1170,12 +1169,9 @@
                                 </td>
                                 <td
                                   class="py-2 px-3 text-right whitespace-nowrap"
-                                  :title="`Compra sugerida por jornada: Bs ${formatNum(g.sugerido_por_jornada, 2)} (${g.jornadas_corte}/${g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(g.total_sugerido, 2)}`"
+                                  :title="`Total Compra Sugerida del día: Bs ${formatNum(g.total_sugerido, 2)}`"
                                 >
-                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
-                                  <div class="text-[8.5px] text-[#86868B] font-normal">
-                                    <span v-if="g.jornadas_mes > 0">{{ g.jornadas_corte }}/{{ g.jornadas_mes }} · </span>Mes Bs {{ formatNum(g.total_sugerido, 2) }}
-                                  </div>
+                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido, 2) }}</div>
                                 </td>
                                 <td
                                   class="py-2 px-3 text-right whitespace-nowrap"
@@ -1447,11 +1443,10 @@
                                               </td>
                                               <td
                                                 class="py-1.5 px-3 text-right whitespace-nowrap"
-                                                :title="(cli.total_sugerido || 0) > 0 ? `Compra sugerida al corte: Bs ${formatNum(sugeridoAlCorteCliente(cli), 2)} (${cli.jornadas_corte_dia ?? g.jornadas_corte}/${cli.jornadas_mes_dia ?? g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(cli.total_sugerido, 2)}` : ''"
+                                                :title="(cli.total_sugerido || 0) > 0 ? `Total Compra Sugerida del cliente: Bs ${formatNum(cli.total_sugerido, 2)}` : ''"
                                               >
                                                 <template v-if="(cli.total_sugerido || 0) > 0">
-                                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(sugeridoAlCorteCliente(cli), 2) }}</div>
-                                                  <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(cli.total_sugerido, 2) }}</div>
+                                                  <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(cli.total_sugerido, 2) }}</div>
                                                 </template>
                                                 <span v-else class="text-[9px] text-[#86868B] font-sans font-medium italic">
                                                   Pendiente
@@ -1902,8 +1897,7 @@
                                               <div class="text-[8.5px] font-semibold" :class="colorPct(g.pct_cobertura_minima)">{{ formatPct(g.pct_cobertura_minima) }}</div>
                                             </td>
                                             <td class="py-1.5 px-3 text-right whitespace-nowrap">
-                                              <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
-                                              <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(g.total_sugerido, 2) }}</div>
+                                              <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido, 2) }}</div>
                                             </td>
                                             <td class="py-1.5 px-3 text-right whitespace-nowrap">
                                               <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_objetivo_al_corte, 2) }}</div>
@@ -1940,8 +1934,7 @@
                                 <div class="text-[8.5px] font-semibold" :class="colorPct(pctCoberturaMinimaRuta)">{{ formatPct(pctCoberturaMinimaRuta) }}</div>
                               </td>
                               <td class="py-2 px-3 text-right whitespace-nowrap">
-                                <div class="text-[#1D1D1F]">Bs {{ formatNum(totalSugeridoAlCorteRuta, 2) }}</div>
-                                <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}</div>
+                                <div class="text-[#1D1D1F]">Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}</div>
                               </td>
                               <td class="py-2 px-3 text-right whitespace-nowrap">
                                 <div class="text-[#1D1D1F]">Bs {{ formatNum(totalObjetivoAlCorteRuta, 2) }}</div>
@@ -3485,8 +3478,7 @@
                     <div class="text-[9px] font-semibold" :class="colorPct(totalesKpi?.pct_cobertura_minima)">{{ formatPct(totalesKpi?.pct_cobertura_minima) }}</div>
                   </td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
-                    <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.total_sugerido_al_corte, 2) }}</div>
-                    <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
+                    <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
                   </td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
                     <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.objetivo_al_corte, 2) }}</div>
@@ -3564,8 +3556,7 @@
               </div>
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
                 <div class="text-[9px] font-sans text-white/60">Compra Sugerida</div>
-                <div class="font-bold text-white">Bs {{ formatNum(totalesKpi?.total_sugerido_al_corte, 2) }}</div>
-                <div class="text-[8.5px] text-white/50">Mes Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
+                <div class="font-bold text-white">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
               </div>
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
                 <div class="text-[9px] font-sans text-white/60">Objetivo al Día</div>
@@ -3632,8 +3623,7 @@
                 <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
                   <div class="text-[9px] font-sans text-[#86868B]">Compra Sugerida</div>
                   <template v-if="(r.total_sugerido || 0) > 0">
-                    <div class="font-bold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido_al_corte, 2) }}</div>
-                    <div class="text-[8.5px] text-[#86868B]">Mes Bs {{ formatNum(r.total_sugerido, 2) }}</div>
+                    <div class="font-bold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido, 2) }}</div>
                   </template>
                   <div v-else class="text-[#86868B]">-</div>
                 </div>
@@ -3712,8 +3702,7 @@
                       </div>
                       <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
                         <div class="text-[8.5px] font-sans text-[#86868B]">Sugerido</div>
-                        <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
-                        <div class="text-[8px] text-[#86868B]">Mes Bs {{ formatNum(g.total_sugerido, 2) }}</div>
+                        <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido, 2) }}</div>
                       </div>
                       <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
                         <div class="text-[8.5px] font-sans text-[#86868B]">Objetivo al Día</div>
@@ -3858,8 +3847,7 @@
                           <div class="rounded-[6px] bg-[#F8F8FA] px-2 py-1">
                             <div class="text-[8.5px] font-sans text-[#86868B]">Sugerido</div>
                             <template v-if="(cli.total_sugerido || 0) > 0">
-                              <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(sugeridoAlCorteCliente(cli), 2) }}</div>
-                              <div class="text-[8px] text-[#86868B]">Mes Bs {{ formatNum(cli.total_sugerido, 2) }}</div>
+                              <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(cli.total_sugerido, 2) }}</div>
                             </template>
                             <div v-else class="text-[9px] text-[#86868B] font-sans italic">Pendiente</div>
                           </div>
@@ -6063,7 +6051,7 @@ const clientesRutaFiltrados = computed(() => {
       return dir * (Number(a.venta_acumulada ?? a.monto_bs ?? 0) - Number(b.venta_acumulada ?? b.monto_bs ?? 0))
     }
     if (col === 'total_sugerido') {
-      return dir * (sugeridoAlCorteCliente(a) - sugeridoAlCorteCliente(b))
+      return dir * (Number(a.total_sugerido || 0) - Number(b.total_sugerido || 0))
     }
     if (col === 'cuota_objetivo') {
       return dir * (Number(a.cuota_objetivo || 0) - Number(b.cuota_objetivo || 0))
@@ -6341,7 +6329,7 @@ function clientesDelDiaFiltrados(grupo) {
       return dir * (Number(a.venta_acumulada ?? a.monto_bs ?? 0) - Number(b.venta_acumulada ?? b.monto_bs ?? 0))
     }
     if (col === 'total_sugerido') {
-      return dir * (sugeridoAlCorteCliente(a) - sugeridoAlCorteCliente(b))
+      return dir * (Number(a.total_sugerido || 0) - Number(b.total_sugerido || 0))
     }
     if (col === 'cuota_objetivo') {
       return dir * (objetivoAlCorteCliente(a) - objetivoAlCorteCliente(b))
@@ -6998,7 +6986,7 @@ function cambiarModo(modo) {
     if (modo === 'pizarra_unilever') {
       sortKpiCol.value = 'total_pizarra'
     } else if (modo === 'cob_core') {
-      sortKpiCol.value = 'total_sugerido_al_corte'
+      sortKpiCol.value = 'total_sugerido'
     } else {
       sortKpiCol.value = 'pct'
     }
@@ -7305,7 +7293,7 @@ onMounted(async () => {
   store.inicializarDesdeStorage(props)
   if (modoActivo.value === 'cob_core') {
     aplicarCanalTdbParaCobCore()
-    sortKpiCol.value = 'total_sugerido_al_corte'
+    sortKpiCol.value = 'total_sugerido'
     sortKpiDir.value = 'desc'
   } else if (modoActivo.value === 'pizarra_unilever') {
     sortKpiCol.value = 'total_pizarra'
