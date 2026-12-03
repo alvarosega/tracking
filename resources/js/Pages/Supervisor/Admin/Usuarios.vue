@@ -4,155 +4,165 @@
       <!-- Navegación de Submódulos Admin (Permisos & Usuarios) -->
       <AdminSubTabs active-tab="usuarios" />
 
-      <!-- Encabezado de la Vista -->
-      <div class="apple-glass-card rounded-[18px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.04]">
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-[17px] font-bold text-[#1D1D1F] tracking-tight">
-              Administración de Usuarios
-            </h1>
-            <span class="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-              ROL SUPERADMIN
-            </span>
+      <!-- Encabezado Principal -->
+      <div class="apple-glass-card rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.05] bg-white/85">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#0071E3] to-indigo-600 text-white flex items-center justify-center shadow-[0_4px_12px_rgba(0,113,227,0.3)] shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+            </svg>
           </div>
-          <p class="text-[11px] text-[#86868B] mt-0.5">
-            Creación de cuentas, cambio de credenciales, asignación de rutas y control de estado de usuarios del sistema
-          </p>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-[18px] font-bold text-[#1D1D1F] tracking-tight leading-tight">
+                Administración de Usuarios
+              </h1>
+              <span class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200/80">
+                SUPERADMIN
+              </span>
+            </div>
+            <p class="text-[11.5px] text-[#6E6E73] mt-0.5">
+              Creación de cuentas, cambio de credenciales, asignación de rutas y control de estado del sistema.
+            </p>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
           <button
             type="button"
             @click="recargar"
             :disabled="cargando"
-            class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] bg-white text-[#1D1D1F] border border-black/[0.12] hover:bg-black/[0.03] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+            class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] bg-white text-[#1D1D1F] border border-black/[0.1] hover:bg-black/[0.03] active:scale-[0.98] transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
           >
-            <span :class="cargando ? 'animate-spin' : ''">↻</span>
-            <span>Recargar</span>
+            <svg class="w-3.5 h-3.5 text-[#6E6E73]" :class="cargando ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>Actualizar</span>
           </button>
 
           <button
             type="button"
             @click="abrirModalCrear"
-            class="px-4 py-1.5 text-[11px] font-bold rounded-[10px] bg-[#0071E3] text-white hover:bg-[#0077ED] active:scale-95 transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer flex items-center gap-1.5"
+            class="px-4 py-1.5 text-[11.5px] font-bold rounded-[10px] bg-[#0071E3] text-white hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_10px_rgba(0,113,227,0.32)] cursor-pointer flex items-center gap-1.5"
           >
-            <span class="text-[13px] leading-none">+</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
             <span>Nuevo Usuario</span>
           </button>
         </div>
       </div>
 
-      <!-- Alertas de Éxito / Error -->
-      <div
-        v-if="mensajeExito"
-        class="p-3.5 rounded-[14px] bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold shadow-sm flex items-center justify-between animate-fade-in"
+      <!-- Toast Flotante de Éxito / Error -->
+      <transition
+        enter-active-class="transition ease-out duration-200"
+        enter-from-class="opacity-0 translate-y-2"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition ease-in duration-150"
+        leave-from-class="opacity-100 translate-y-0"
+        leave-to-class="opacity-0 translate-y-2"
       >
-        <div class="flex items-center gap-2">
-          <span>✓</span>
-          <span>{{ mensajeExito }}</span>
+        <div
+          v-if="mensajeExito || mensajeError"
+          class="fixed top-4 right-4 z-[90] max-w-md px-4 py-3 rounded-[14px] shadow-xl border backdrop-blur-md flex items-center gap-2.5 text-[12px] font-semibold"
+          :class="mensajeError
+            ? 'bg-red-50/95 text-red-800 border-red-200'
+            : 'bg-emerald-50/95 text-emerald-900 border-emerald-200'"
+        >
+          <span
+            class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-white text-xs font-bold"
+            :class="mensajeError ? 'bg-red-500' : 'bg-emerald-500'"
+          >
+            <svg v-if="mensajeError" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008z" />
+            </svg>
+            <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </span>
+          <span class="flex-1">{{ mensajeError || mensajeExito }}</span>
+          <button
+            type="button"
+            @click="mensajeExito = null; mensajeError = null"
+            class="opacity-60 hover:opacity-100 p-0.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        <button type="button" @click="mensajeExito = null" class="text-emerald-800 hover:opacity-70 p-0.5 cursor-pointer">✕</button>
-      </div>
-
-      <div
-        v-if="mensajeError"
-        class="p-3.5 rounded-[14px] bg-red-50 text-red-700 border border-red-200 text-[11px] font-semibold shadow-sm flex items-center justify-between animate-fade-in"
-      >
-        <div class="flex items-center gap-2">
-          <span>⚠</span>
-          <span>{{ mensajeError }}</span>
-        </div>
-        <button type="button" @click="mensajeError = null" class="text-red-700 hover:opacity-70 p-0.5 cursor-pointer">✕</button>
-      </div>
-
-      <!-- KPIs Resumen de Cuentas -->
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-        <div class="apple-glass-card rounded-[14px] p-3 border border-black/[0.04] shadow-xs">
-          <div class="text-[10px] font-medium text-[#86868B] uppercase tracking-wider">Total Usuarios</div>
-          <div class="text-[20px] font-bold text-[#1D1D1F] tracking-tight mt-0.5 font-mono">
-            {{ usuariosList.length }}
-          </div>
-          <div class="text-[9.5px] text-[#86868B] mt-0.5">Cuentas en base de datos</div>
-        </div>
-
-        <div class="apple-glass-card rounded-[14px] p-3 border border-black/[0.04] shadow-xs">
-          <div class="text-[10px] font-medium text-blue-700 uppercase tracking-wider">Supervisores</div>
-          <div class="text-[20px] font-bold text-blue-700 tracking-tight mt-0.5 font-mono">
-            {{ conteoRoles.supervisores }}
-          </div>
-          <div class="text-[9.5px] text-[#86868B] mt-0.5">Gestión operativa</div>
-        </div>
-
-        <div class="apple-glass-card rounded-[14px] p-3 border border-black/[0.04] shadow-xs">
-          <div class="text-[10px] font-medium text-emerald-700 uppercase tracking-wider">Vendedores</div>
-          <div class="text-[20px] font-bold text-emerald-700 tracking-tight mt-0.5 font-mono">
-            {{ conteoRoles.vendedores }}
-          </div>
-          <div class="text-[9.5px] text-[#86868B] mt-0.5">Fuerza de ventas</div>
-        </div>
-
-        <div class="apple-glass-card rounded-[14px] p-3 border border-black/[0.04] shadow-xs">
-          <div class="text-[10px] font-medium text-purple-700 uppercase tracking-wider">Superadmins</div>
-          <div class="text-[20px] font-bold text-purple-700 tracking-tight mt-0.5 font-mono">
-            {{ conteoRoles.superadmins }}
-          </div>
-          <div class="text-[9.5px] text-[#86868B] mt-0.5">Control maestro</div>
-        </div>
-
-        <div class="apple-glass-card rounded-[14px] p-3 border border-black/[0.04] shadow-xs col-span-2 sm:col-span-1">
-          <div class="text-[10px] font-medium text-red-600 uppercase tracking-wider">Inactivos</div>
-          <div class="text-[20px] font-bold text-red-600 tracking-tight mt-0.5 font-mono">
-            {{ conteoRoles.inactivos }}
-          </div>
-          <div class="text-[9.5px] text-[#86868B] mt-0.5">Acceso bloqueado</div>
-        </div>
-      </div>
+      </transition>
 
       <!-- Barra de Filtros y Búsqueda -->
-      <div class="apple-glass-card rounded-[16px] p-3 shadow-xs border border-black/[0.04] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+      <div class="apple-glass-card rounded-[18px] p-3.5 shadow-sm border border-black/[0.05] bg-white/85 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
         <!-- Buscador -->
-        <div class="relative flex-1">
+        <div class="relative flex-1 max-w-md">
           <input
             v-model="busqueda"
             type="text"
-            placeholder="Buscar por usuario o ruta (ej. R01, supervisor)..."
-            class="w-full px-3 py-1.5 pl-8 text-[11px] rounded-[10px] border border-black/[0.12] bg-white focus:outline-none focus:border-[#0071E3] font-sans"
+            placeholder="Buscar por usuario, rol o ruta..."
+            class="w-full h-9 pl-9 pr-8 text-[11.5px] rounded-[11px] border border-black/[0.1] bg-[#F5F5F7]/70 focus:bg-white focus:outline-none focus:border-[#0071E3] focus:ring-2 focus:ring-[#0071E3]/15 transition-all font-sans"
           />
-          <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          <svg class="w-4 h-4 text-[#86868B] absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
+          <button
+            v-if="busqueda"
+            type="button"
+            @click="busqueda = ''"
+            class="absolute right-2.5 top-2.5 text-[#86868B] hover:text-[#1D1D1F] cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
         </div>
 
         <!-- Filtros Rápidos -->
-        <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 flex-wrap">
           <!-- Filtro por Rol -->
-          <div class="flex items-center gap-1 text-[11px]">
-            <span class="text-[#86868B] text-[10px] font-semibold">Rol:</span>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <span class="text-[#6E6E73] text-[10.5px] font-semibold">Rol:</span>
             <select
               v-model="filtroRol"
-              class="px-2.5 py-1 text-[11px] rounded-[8px] border border-black/[0.12] bg-white font-sans focus:outline-none focus:border-[#0071E3]"
+              class="h-8 px-2.5 text-[11px] rounded-[9px] border border-black/[0.1] bg-white font-sans font-medium text-[#1D1D1F] focus:outline-none focus:border-[#0071E3] cursor-pointer"
             >
               <option value="todos">Todos los roles</option>
               <option v-for="r in roles" :key="r.id" :value="r.id">{{ r.name }}</option>
             </select>
           </div>
 
-          <!-- Filtro por Estado -->
-          <div class="flex items-center gap-1 text-[11px]">
-            <span class="text-[#86868B] text-[10px] font-semibold">Estado:</span>
-            <select
-              v-model="filtroEstado"
-              class="px-2.5 py-1 text-[11px] rounded-[8px] border border-black/[0.12] bg-white font-sans focus:outline-none focus:border-[#0071E3]"
+          <!-- Filtro por Estado (Segmented Control) -->
+          <div class="inline-flex p-0.5 rounded-[9px] bg-black/[0.05] text-[10.5px] font-semibold">
+            <button
+              type="button"
+              @click="filtroEstado = 'todos'"
+              class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer"
+              :class="filtroEstado === 'todos' ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
-              <option value="todos">Todos</option>
-              <option value="activos">Solo Activos</option>
-              <option value="inactivos">Solo Inactivos</option>
-            </select>
+              Todos
+            </button>
+            <button
+              type="button"
+              @click="filtroEstado = 'activos'"
+              class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer"
+              :class="filtroEstado === 'activos' ? 'bg-white text-emerald-700 shadow-2xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            >
+              Activos
+            </button>
+            <button
+              type="button"
+              @click="filtroEstado = 'inactivos'"
+              class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer"
+              :class="filtroEstado === 'inactivos' ? 'bg-white text-rose-700 shadow-2xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            >
+              Inactivos
+            </button>
           </div>
 
           <!-- Contador -->
-          <span class="text-[10px] font-mono font-semibold text-[#86868B] bg-black/[0.04] px-2 py-1 rounded-full">
-            {{ usuariosFiltrados.length }} de {{ usuariosList.length }}
+          <span class="text-[10.5px] font-mono font-bold text-[#0071E3] bg-[#0071E3]/10 px-2.5 py-1 rounded-full">
+            {{ usuariosFiltrados.length }} / {{ usuariosList.length }}
           </span>
         </div>
       </div>
@@ -575,24 +585,6 @@ const form = reactive({
   ruta: '',
   password: '',
   is_active: true,
-})
-
-// Conteo por Roles para KPIs
-const conteoRoles = computed(() => {
-  let supervisores = 0
-  let vendedores = 0
-  let superadmins = 0
-  let inactivos = 0
-
-  usuariosList.value.forEach(u => {
-    if (!u.is_active) inactivos++
-    const rol = (u.role || '').toLowerCase()
-    if (rol === 'supervisor') supervisores++
-    else if (rol === 'vendedor') vendedores++
-    else if (rol === 'superadministrador') superadmins++
-  })
-
-  return { supervisores, vendedores, superadmins, inactivos }
 })
 
 // Lista Filtrada
