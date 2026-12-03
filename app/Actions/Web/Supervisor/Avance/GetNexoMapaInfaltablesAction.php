@@ -196,11 +196,12 @@ class GetNexoMapaInfaltablesAction
             }
         }
 
-        // Simular asignación de Infaltable (PPA): mínimo 15% de cuotaObjetivo, o toda la brecha hasta cuotaObjetivo si es mayor
-        // Ajustando unidades (1 a 4 u) para no exceder ~115% de la cuota mensual.
+        // Simular asignación de Infaltable (PPA): cubrir hasta 115% de cuotaObjetivo (margen comercial +15%, mínimo 15% Infaltable)
+        // Ajustando unidades (1 a 4 u) con techo estricto ~118%.
         $subtotalSimulado = $subtotalHabito;
-        $brechaAntesInfaltables = round(max($cuotaObjetivo - $subtotalHabito, $cuotaObjetivo * 0.15), 2);
-        $techoTotalSugerido = round($cuotaObjetivo * 1.15, 2);
+        $metaSugeridaBs = round($cuotaObjetivo * 1.15, 2);
+        $brechaAntesInfaltables = round(max($metaSugeridaBs - $subtotalHabito, $cuotaObjetivo * 0.15), 2);
+        $techoTotalSugerido = round($cuotaObjetivo * 1.18, 2);
         $totalInfaltablesBs = 0.0;
         $totalInfaltablesSkus = 0;
 

@@ -414,11 +414,12 @@ class GetAvanceClienteDetalleFechasAction
                 $ventaTotalHabitual += (float) ($productosResultado[$idx]['_monto_habitual_3m'] ?? $productosResultado[$idx]['total_bs_3m'] ?? 0.0);
             }
 
-            // PASO 3: Asignación base de Hábito (techo máximo 85% de la cuota para reservar al menos 15% a Infaltable PPA)
-            // y techo global controlado (~115% de cuotaCliente) para evitar excesos desproporcionados.
+            // PASO 3: Asignación base de Hábito (hasta 85% del objetivo) + Infaltable PPA hasta alcanzar ~115% del objetivo
+            // (margen comercial de +15% sobre el objetivo mensual, con techo estricto ~118%).
             $cuotaHabitoMax = round($cuotaCliente * 0.85, 2);
             $minimoInfaltableBs = round($cuotaCliente * 0.15, 2);
-            $techoTotalSugerido = round($cuotaCliente * 1.15, 2);
+            $metaSugeridaBs = round($cuotaCliente * 1.15, 2);
+            $techoTotalSugerido = round($cuotaCliente * 1.18, 2);
             $habitosAsignadosCount = 0;
             foreach ($indicesHabituales as $idx) {
                 if ($subtotalActual >= $cuotaHabitoMax && $habitosAsignadosCount > 0) {
@@ -512,10 +513,10 @@ class GetAvanceClienteDetalleFechasAction
                 }
             }
 
-            // Prioridad 2: Infaltable (PPA) obligatorio (mínimo 15% de cuotaCliente, o toda la brecha hasta cuotaCliente si es mayor)
-            // Ajustando unidades (1 a 4 u) para no exceder ~115% de la cuota mensual.
+            // Prioridad 2: Infaltable (PPA) obligatorio cubriendo hasta 115% del objetivo mensual (margen de error +15%)
+            // Ajustando unidades (1 a 4 u) para mantenerse ceñido al ~115%.
             $paretoGeoMeta = null;
-            $objetivoInfaltableBs = round(max($cuotaCliente - $subtotalActual, $minimoInfaltableBs), 2);
+            $objetivoInfaltableBs = round(max($metaSugeridaBs - $subtotalActual, $minimoInfaltableBs), 2);
             if ($objetivoInfaltableBs > 0.0) {
                 $paretoGeoRes = $this->paretoGeoService->obtenerParetoCliente(
                     clienteId: $clienteId,
