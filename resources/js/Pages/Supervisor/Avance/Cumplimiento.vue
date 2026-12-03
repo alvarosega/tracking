@@ -4108,28 +4108,36 @@
             </thead>
             <tbody class="divide-y divide-black/[0.04] bg-white/70 font-mono tabular-nums">
               <template v-for="(r, idx) in rutasFiltradas" :key="r.ruta">
-                <tr class="hover:bg-blue-50/40 transition-colors group">
-                  <td class="py-2 px-3 text-center font-bold text-[#86868B] text-[10px] sticky left-0 z-20 bg-white group-hover:bg-blue-50/40">
+                <!-- NIVEL 1: RUTA -->
+                <tr
+                  @click="toggleDetalleRuta(r.ruta)"
+                  class="hover:bg-blue-50/40 transition-colors cursor-pointer group"
+                  :class="[
+                    rutaExpandida === r.ruta ? 'bg-[#F8F8FA]' : '',
+                    rutaExpandida !== null && rutaExpandida !== r.ruta ? 'opacity-45' : ''
+                  ]"
+                >
+                  <td
+                    class="py-2 px-3 text-center font-bold text-[#86868B] text-[10px] sticky left-0 z-20 transition-colors"
+                    :class="rutaExpandida === r.ruta ? 'bg-[#F8F8FA]' : 'bg-white group-hover:bg-blue-50/40'"
+                  >
                     {{ idx + 1 }}
                   </td>
-                  <td class="py-2 px-3 font-sans sticky left-10 z-20 bg-white group-hover:bg-blue-50/40 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
+                  <td
+                    class="py-2 px-3 font-sans sticky left-10 z-20 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] transition-colors"
+                    :class="rutaExpandida === r.ruta ? 'bg-[#F8F8FA]' : 'bg-white group-hover:bg-blue-50/40'"
+                  >
                     <div class="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        @click="toggleDetalleRuta(r.ruta)"
-                        class="w-5 h-5 rounded hover:bg-black/[0.05] inline-flex items-center justify-center text-[#86868B] hover:text-[#0071E3] transition-transform cursor-pointer shrink-0"
+                      <span
+                        class="w-5 h-5 rounded hover:bg-black/[0.05] inline-flex items-center justify-center text-[#86868B] group-hover:text-[#0071E3] transition-transform shrink-0"
                         :class="rutaExpandida === r.ruta ? 'rotate-90 text-[#0071E3] font-bold' : ''"
-                        title="Ver histórico cronológico día a día del mes"
                       >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                         </svg>
-                      </button>
+                      </span>
                       <div class="min-w-0">
-                        <div
-                          class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer inline-flex items-center gap-1"
-                          @click="toggleDetalleRuta(r.ruta)"
-                        >
+                        <div class="font-bold text-[#1D1D1F] group-hover:text-[#0071E3] inline-flex items-center gap-1">
                           <span>{{ r.ruta }}</span>
                           <span class="text-[9px] px-1 py-0.2 rounded bg-slate-100 text-slate-600 font-normal">{{ r.canal || 'SC' }}</span>
                         </div>
@@ -4192,127 +4200,252 @@
                   </td>
                 </tr>
 
-                <!-- FILA EXPANDIBLE: Tabla Cronológica Día a Día del Mes en Curso -->
-                <tr v-if="rutaExpandida === r.ruta" class="bg-black/[0.02]">
-                  <td colspan="11" class="p-3.5 border-y border-black/[0.08] shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] font-sans">
-                    <div class="bg-white/95 backdrop-blur-xl rounded-[12px] border border-black/[0.08] p-3 shadow-md space-y-2.5">
-                      <!-- Cabecera del Acordeón -->
-                      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-                        <div class="flex items-center gap-2">
-                          <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3]"></span>
-                          <div>
-                            <div class="text-[12px] font-bold text-[#1D1D1F] flex items-center gap-1.5">
-                              <span>Histórico Cronológico MTD · Ruta {{ r.ruta }}</span>
-                              <span class="text-[10px] text-[#86868B] font-normal">({{ r.vendedor || 'Preventista no asignado' }})</span>
+                <!-- NIVEL 2: DÍAS DEL MES (ALINEADOS DIRECTAMENTE CON LAS COLUMNAS DEL NIVEL 1) -->
+                <template v-if="rutaExpandida === r.ruta">
+                  <template v-for="(dia, didx) in r.dias" :key="`${r.ruta}-${dia.fecha}`">
+                    <tr
+                      @click="toggleDiaPizarra(r.ruta, dia.fecha)"
+                      class="transition-colors cursor-pointer text-[10.5px] group/dia"
+                      :class="[
+                        diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}` ? 'bg-blue-50/50' : 'bg-[#F8FAFC] hover:bg-blue-50/35',
+                        diaPizarraExpandidoKey !== null && diaPizarraExpandidoKey !== `${r.ruta}::${dia.fecha}` ? 'opacity-65' : ''
+                      ]"
+                    >
+                      <td
+                        class="py-2 px-3 text-center text-[9.5px] text-[#86868B] sticky left-0 z-20 border-l-2 border-l-[#0071E3]/60 transition-colors"
+                        :class="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}` ? 'bg-[#EFF6FF]' : 'bg-[#F8FAFC] group-hover/dia:bg-[#F0F7FF]'"
+                      >
+                        {{ didx + 1 }}
+                      </td>
+                      <td
+                        class="py-2 pl-6 pr-3 font-sans sticky left-10 z-20 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] transition-colors"
+                        :class="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}` ? 'bg-[#EFF6FF]' : 'bg-[#F8FAFC] group-hover/dia:bg-[#F0F7FF]'"
+                      >
+                        <div class="flex items-center gap-1.5">
+                          <span
+                            class="w-4 h-4 rounded inline-flex items-center justify-center text-[#86868B] group-hover/dia:text-[#0071E3] transition-transform shrink-0"
+                            :class="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}` ? 'rotate-90 text-[#0071E3]' : ''"
+                          >
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                            </svg>
+                          </span>
+                          <span class="font-mono font-bold text-[#1D1D1F]">{{ dia.fecha }}</span>
+                          <span class="px-1.5 py-0.2 rounded bg-black/[0.05] text-[9px] font-semibold text-[#48484A]">{{ dia.dia_semana }}</span>
+                        </div>
+                      </td>
+                      <!-- 1. Horario -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi1_horario?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi1_horario?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- 2. Visitas -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi2_visitas?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi2_visitas?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- 3. Facturación -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi3_objetivo?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi3_objetivo?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- 4. Efectividad -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi4_efectividad?.pts >= 30 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi4_efectividad?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- 5. Compra Mínima -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi5_compra_minima?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi5_compra_minima?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- 6. Reposición -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi6_reposicion?.pts >= 15 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi6_reposicion?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- 7. Ampliación (Pendiente) -->
+                      <td class="py-2 px-2.5 text-center bg-amber-50/15">
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-sans font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
+                          Pendiente
+                        </span>
+                      </td>
+                      <!-- 8. Covers -->
+                      <td
+                        class="py-2 px-2.5 text-center font-bold"
+                        :class="dia.kpi8_covers?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
+                      >
+                        {{ formatNum(dia.kpi8_covers?.pts ?? 0, 1) }}
+                      </td>
+                      <!-- Total del Día -->
+                      <td class="py-2 px-3 text-center bg-blue-50/25 font-bold text-[11px] text-[#0071E3]">
+                        {{ formatNum(calcularTotalPizarraDia(dia), 1) }}
+                      </td>
+                    </tr>
+
+                    <!-- NIVEL 3: DETALLE OPERATIVO DEL DÍA -->
+                    <tr v-if="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}`" class="bg-[#F1F5F9]/75">
+                      <td colspan="11" class="py-2.5 pl-8 pr-3 border-y border-black/[0.07] font-sans">
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[10.5px]">
+                          <!-- 1. Horario -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">1. Horario</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi1_horario?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi1_horario?.pts ?? 0, 1) }} / 10p
+                              </span>
                             </div>
-                            <div class="text-[10px] text-[#6E6E73]">
-                              Evaluación día a día ·
-                              Total días registrados: <strong class="text-[#0071E3] font-bold">{{ r.dias?.length || 0 }} días</strong> ·
-                              Total Activo: <strong class="text-[#0071E3] font-bold">{{ formatNum(calcularTotalPizarraRuta(r), 1) }}</strong>
+                            <div class="font-mono text-[10px] text-[#1D1D1F] flex items-center justify-between">
+                              <span class="text-[#86868B]">Web / App:</span>
+                              <span>{{ dia.kpi1_horario?.hora_web || '—' }} · <span class="text-[#0071E3]">{{ dia.kpi1_horario?.hora_app || '—' }}</span></span>
+                            </div>
+                            <div class="font-mono text-[9.5px] flex items-center justify-between">
+                              <span class="text-[#86868B]">Estado:</span>
+                              <span :class="dia.kpi1_horario?.cumple ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'">
+                                {{ dia.kpi1_horario?.cumple ? 'A tiempo' : (Number(dia.kpi1_horario?.retraso || 0) > 0 ? `+${dia.kpi1_horario.retraso} min retraso` : 'Sin registro') }}
+                              </span>
+                            </div>
+                          </div>
+
+                          <!-- 2. Visitas -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">2. Visitas</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi2_visitas?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi2_visitas?.pts ?? 0, 1) }} / 5p
+                              </span>
+                            </div>
+                            <div class="font-mono text-[10px] text-[#1D1D1F] flex items-center justify-between">
+                              <span class="text-[#86868B]">Evaluados:</span>
+                              <strong>{{ dia.kpi2_visitas?.visitados ?? 0 }} / {{ dia.kpi2_visitas?.cartera ?? 0 }} ({{ formatPct(dia.kpi2_visitas?.cobertura_pct) }})</strong>
+                            </div>
+                            <div class="font-mono text-[9.5px] text-[#6E6E73] flex items-center justify-between">
+                              <span>Web: <strong>{{ dia.kpi2_visitas?.visitados_web ?? 0 }}</strong></span>
+                              <span class="text-[#0071E3]">App: <strong>{{ dia.kpi2_visitas?.visitados_app ?? 0 }}</strong></span>
+                            </div>
+                          </div>
+
+                          <!-- 3. Facturación -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">3. Facturación</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi3_objetivo?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi3_objetivo?.pts ?? 0, 1) }} / 10p
+                              </span>
+                            </div>
+                            <div class="font-mono text-[10px] text-[#1D1D1F] flex items-center justify-between">
+                              <span class="text-[#86868B]">Venta / Cuota:</span>
+                              <strong>Bs {{ formatNum(dia.kpi3_objetivo?.venta_hoy, 0) }} / {{ formatNum(dia.kpi3_objetivo?.cuota_diaria, 0) }}</strong>
+                            </div>
+                            <div class="font-mono text-[9.5px] flex items-center justify-between">
+                              <span class="text-[#86868B]">Alcance:</span>
+                              <span class="font-bold" :class="colorPct(dia.kpi3_objetivo?.alcance_pct)">{{ formatPct(dia.kpi3_objetivo?.alcance_pct) }}</span>
+                            </div>
+                          </div>
+
+                          <!-- 4. Efectividad -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">4. Efectividad</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi4_efectividad?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi4_efectividad?.pts ?? 0, 1) }} / 30p
+                              </span>
+                            </div>
+                            <div class="font-mono text-[10px] text-[#1D1D1F] flex items-center justify-between">
+                              <span class="text-[#86868B]">Compradores:</span>
+                              <strong>{{ dia.kpi4_efectividad?.compradores ?? 0 }} / {{ dia.kpi4_efectividad?.cartera_plan ?? dia.kpi2_visitas?.cartera ?? 0 }} cli</strong>
+                            </div>
+                            <div class="font-mono text-[9.5px] flex items-center justify-between">
+                              <span class="text-[#86868B]">Tasa:</span>
+                              <span class="font-bold" :class="dia.kpi4_efectividad?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatPct(dia.kpi4_efectividad?.efectividad_pct) }}</span>
+                            </div>
+                          </div>
+
+                          <!-- 5. Compra Mínima -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">5. Compra Mínima</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi5_compra_minima?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi5_compra_minima?.pts ?? 0, 1) }} / 5p
+                              </span>
+                            </div>
+                            <div class="font-mono text-[10px] flex items-center justify-between">
+                              <span class="text-[#86868B]">Estado:</span>
+                              <span class="font-bold" :class="dia.kpi5_compra_minima?.cumple ? 'text-emerald-700' : 'text-rose-600'">
+                                {{ dia.kpi5_compra_minima?.cumple ? 'Cumple' : 'No cumple' }}
+                              </span>
+                            </div>
+                            <div class="font-mono text-[9.5px] text-[#6E6E73] flex items-center justify-between">
+                              <span>Bajo Bs {{ formatNum(dia.kpi5_compra_minima?.monto_minimo_estandar ?? 70, 0) }}:</span>
+                              <strong>{{ dia.kpi5_compra_minima?.compradores_bajo_70 ?? 0 }} / {{ dia.kpi5_compra_minima?.compradores ?? dia.kpi4_efectividad?.compradores ?? 0 }}</strong>
+                            </div>
+                          </div>
+
+                          <!-- 6. Reposición -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">6. Reposición</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi6_reposicion?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi6_reposicion?.pts ?? 0, 1) }} / 15p
+                              </span>
+                            </div>
+                            <div class="font-mono text-[10px] text-[#1D1D1F] flex items-center justify-between">
+                              <span class="text-[#86868B]">Tasa match:</span>
+                              <strong>{{ formatPct(dia.kpi6_reposicion?.tasa_pct) }}</strong>
+                            </div>
+                            <div class="font-mono text-[9.5px] text-[#6E6E73] flex items-center justify-between">
+                              <span>SKUs match:</span>
+                              <strong>{{ dia.kpi6_reposicion?.skus_match ?? 0 }} / {{ dia.kpi6_reposicion?.skus_esperados ?? 0 }}</strong>
+                            </div>
+                          </div>
+
+                          <!-- 7. Ampliación de Portafolio (Pendiente) -->
+                          <div class="rounded-[10px] bg-amber-50/40 border border-amber-200/70 p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-amber-800">7. Ampliación</span>
+                              <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[8.5px] font-semibold bg-amber-100 text-amber-800">
+                                Pendiente
+                              </span>
+                            </div>
+                            <div class="text-[9.5px] text-amber-800/80 leading-snug">
+                              Módulo en modo pendiente. No se incluye en el total activo.
+                            </div>
+                          </div>
+
+                          <!-- 8. Covers -->
+                          <div class="rounded-[10px] bg-white border border-black/[0.07] p-2.5 space-y-1 shadow-2xs">
+                            <div class="flex items-center justify-between gap-1">
+                              <span class="text-[9.5px] font-bold uppercase tracking-tight text-[#6E6E73]">8. Covers</span>
+                              <span class="font-mono font-bold text-[10.5px]" :class="dia.kpi8_covers?.cumple ? 'text-emerald-700' : 'text-[#1D1D1F]'">
+                                {{ formatNum(dia.kpi8_covers?.pts ?? 0, 1) }} / 5p
+                              </span>
+                            </div>
+                            <div class="font-mono text-[10px] text-[#1D1D1F] flex items-center justify-between">
+                              <span class="text-[#86868B]">Cumplen:</span>
+                              <strong>{{ dia.kpi8_covers?.cumplen ?? 0 }} / {{ dia.kpi8_covers?.total_compradores ?? dia.kpi4_efectividad?.compradores ?? 0 }} ({{ formatPct(dia.kpi8_covers?.tasa_pct) }})</strong>
+                            </div>
+                            <div class="font-mono text-[9.5px] text-[#6E6E73] flex items-center justify-between">
+                              <span>C1: <strong>{{ dia.kpi8_covers?.cover1_count ?? 0 }}</strong></span>
+                              <span>C2: <strong>{{ dia.kpi8_covers?.cover2_count ?? 0 }}</strong></span>
                             </div>
                           </div>
                         </div>
-                      </div>
-
-                      <!-- Tabla Cronológica Día a Día -->
-                      <div class="overflow-x-auto custom-scroll border border-black/[0.06] rounded-[10px]">
-                        <table class="w-full text-left border-collapse text-[10px] font-mono whitespace-nowrap">
-                          <thead class="bg-[#F8F8FA] text-[#86868B] uppercase text-[9px] tracking-wider sticky top-0 z-10 border-b border-black/[0.06]">
-                            <tr>
-                              <th class="py-2 px-3 text-center w-10 font-sans">#</th>
-                              <th class="py-2 px-3 text-left font-sans">Fecha</th>
-                              <th class="py-2 px-2 text-center font-sans">Día</th>
-                              <th class="py-2 px-2.5 text-center font-sans">1. Horario (10p)</th>
-                              <th class="py-2 px-2.5 text-center font-sans">2. Visitas (5p)</th>
-                              <th class="py-2 px-2.5 text-center font-sans">3. Facturación (10p)</th>
-                              <th class="py-2 px-2.5 text-center font-sans">4. Efectividad (30p)</th>
-                              <th class="py-2 px-2.5 text-center font-sans">5. Compra Mín (5p)</th>
-                              <th class="py-2 px-2.5 text-center font-sans">6. Reposición (15p)</th>
-                              <th class="py-2 px-2.5 text-center font-sans text-amber-800 bg-amber-50/40">7. Ampliación</th>
-                              <th class="py-2 px-2.5 text-center font-sans">8. Covers (5p)</th>
-                              <th class="py-2 px-3 text-center bg-blue-50/60 text-[#0071E3] font-sans">Total</th>
-                            </tr>
-                          </thead>
-                          <tbody class="divide-y divide-black/[0.03] bg-white">
-                            <tr v-for="(dia, didx) in r.dias" :key="dia.fecha" class="hover:bg-blue-50/30 transition-colors">
-                              <td class="py-2 px-3 text-center text-[#86868B]">{{ didx + 1 }}</td>
-                              <td class="py-2 px-3 font-bold text-[#1D1D1F]">{{ dia.fecha }}</td>
-                              <td class="py-2 px-2 text-center">
-                                <span class="px-1.5 py-0.5 rounded bg-black/[0.04] text-[9px] font-semibold text-[#48484A]">{{ dia.dia_semana }}</span>
-                              </td>
-                              <!-- 1. Horario -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi1_horario?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="`Web: ${dia.kpi1_horario?.hora_web || '—'} · App: ${dia.kpi1_horario?.hora_app || '—'}`"
-                              >
-                                {{ formatNum(dia.kpi1_horario?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- 2. Visitas -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi2_visitas?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="`Web: ${dia.kpi2_visitas?.visitados_web ?? 0} · App: ${dia.kpi2_visitas?.visitados_app ?? 0} · Evaluados: ${dia.kpi2_visitas?.visitados ?? 0}/${dia.kpi2_visitas?.cartera ?? 0}`"
-                              >
-                                {{ formatNum(dia.kpi2_visitas?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- 3. Facturación -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi3_objetivo?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="`Venta: Bs ${formatNum(dia.kpi3_objetivo?.venta_hoy, 0)} (${formatPct(dia.kpi3_objetivo?.alcance_pct)})`"
-                              >
-                                {{ formatNum(dia.kpi3_objetivo?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- 4. Efectividad -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi4_efectividad?.pts >= 30 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="`${dia.kpi4_efectividad?.compradores ?? 0} compradores (${formatPct(dia.kpi4_efectividad?.efectividad_pct)})`"
-                              >
-                                {{ formatNum(dia.kpi4_efectividad?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- 5. Compra Mínima -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi5_compra_minima?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="dia.kpi5_compra_minima?.cumple ? 'Cumple compra mínima' : 'No cumple compra mínima'"
-                              >
-                                {{ formatNum(dia.kpi5_compra_minima?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- 6. Reposición -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi6_reposicion?.pts >= 15 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="`Tasa Reposición: ${formatPct(dia.kpi6_reposicion?.tasa_pct)}`"
-                              >
-                                {{ formatNum(dia.kpi6_reposicion?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- 7. Ampliación (Pendiente) -->
-                              <td class="py-2 px-2.5 text-center bg-amber-50/20">
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-sans font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
-                                  Pendiente
-                                </span>
-                              </td>
-                              <!-- 8. Covers -->
-                              <td
-                                class="py-2 px-2.5 text-center font-bold"
-                                :class="dia.kpi8_covers?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'"
-                                :title="`Tasa Covers: ${formatPct(dia.kpi8_covers?.tasa_pct)}`"
-                              >
-                                {{ formatNum(dia.kpi8_covers?.pts ?? 0, 1) }}
-                              </td>
-                              <!-- Total del Día -->
-                              <td class="py-2 px-3 text-center bg-blue-50/25 font-bold text-[11px] text-[#0071E3]">
-                                {{ formatNum(calcularTotalPizarraDia(dia), 1) }}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
+                      </td>
+                    </tr>
+                  </template>
+                </template>
               </template>
             </tbody>
             <!-- TFOOT CONSOLIDADO -->
@@ -4468,61 +4601,111 @@
               </div>
             </div>
 
-            <!-- Desglose Cronológico Día a Día en Móvil -->
+            <!-- Nivel 2 Móvil: Días del Mes (con Nivel 3 expandible por día) -->
             <div v-if="rutaExpandida === r.ruta" class="border-t border-black/[0.07] bg-[#F5F5F7] p-2 space-y-2">
-              <div class="text-[10px] font-semibold text-[#6E6E73] px-1 flex items-center justify-between">
-                <span>Histórico Cronológico MTD</span>
-                <span class="font-mono font-bold text-[#0071E3]">{{ r.dias?.length || 0 }} días</span>
-              </div>
-
               <div
                 v-for="(dia, didx) in r.dias"
                 :key="`mob-piz-dia-${r.ruta}-${dia.fecha}`"
-                class="rounded-[9px] bg-white border border-black/[0.07] p-2.5 space-y-2"
+                class="rounded-[9px] bg-white border border-black/[0.07] overflow-hidden"
+                :class="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}` ? 'ring-1 ring-[#0071E3]/30 border-[#0071E3]/30' : ''"
               >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[9.5px] font-mono text-[#86868B]">#{{ didx + 1 }}</span>
-                    <span class="text-[11px] font-mono font-bold text-[#1D1D1F]">{{ dia.fecha }}</span>
-                    <span class="px-1.5 py-0.5 rounded bg-black/[0.04] text-[9px] font-semibold text-[#48484A]">{{ dia.dia_semana }}</span>
+                <div
+                  @click="toggleDiaPizarra(r.ruta, dia.fecha)"
+                  class="p-2.5 space-y-2 cursor-pointer active:bg-black/[0.02]"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <span
+                        class="w-4 h-4 rounded inline-flex items-center justify-center text-[#86868B] transition-transform"
+                        :class="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}` ? 'rotate-90 text-[#0071E3]' : ''"
+                      >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </span>
+                      <span class="text-[9.5px] font-mono text-[#86868B]">#{{ didx + 1 }}</span>
+                      <span class="text-[11px] font-mono font-bold text-[#1D1D1F]">{{ dia.fecha }}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-black/[0.04] text-[9px] font-semibold text-[#48484A]">{{ dia.dia_semana }}</span>
+                    </div>
+                    <div class="text-[11px] font-mono font-extrabold text-[#0071E3]">
+                      Total: {{ formatNum(calcularTotalPizarraDia(dia), 1) }}
+                    </div>
                   </div>
-                  <div class="text-[11px] font-mono font-extrabold text-[#0071E3]">
-                    Total: {{ formatNum(calcularTotalPizarraDia(dia), 1) }}
+
+                  <div class="grid grid-cols-4 gap-1 font-mono tabular-nums text-center text-[9.5px]">
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">Horario</div>
+                      <div class="font-bold" :class="dia.kpi1_horario?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi1_horario?.pts ?? 0, 1) }}</div>
+                    </div>
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">Visitas</div>
+                      <div class="font-bold" :class="dia.kpi2_visitas?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi2_visitas?.pts ?? 0, 1) }}</div>
+                    </div>
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">Fact.</div>
+                      <div class="font-bold" :class="dia.kpi3_objetivo?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi3_objetivo?.pts ?? 0, 1) }}</div>
+                    </div>
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">Efect.</div>
+                      <div class="font-bold" :class="dia.kpi4_efectividad?.pts >= 30 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi4_efectividad?.pts ?? 0, 1) }}</div>
+                    </div>
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">C. Mín</div>
+                      <div class="font-bold" :class="dia.kpi5_compra_minima?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi5_compra_minima?.pts ?? 0, 1) }}</div>
+                    </div>
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">Repos.</div>
+                      <div class="font-bold" :class="dia.kpi6_reposicion?.pts >= 15 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi6_reposicion?.pts ?? 0, 1) }}</div>
+                    </div>
+                    <div class="rounded bg-amber-50/60 p-1">
+                      <div class="text-[7.5px] font-sans text-amber-800">Ampl.</div>
+                      <div class="font-sans font-semibold text-[8px] text-amber-700">Pendiente</div>
+                    </div>
+                    <div class="rounded bg-[#F8F8FA] p-1">
+                      <div class="text-[7.5px] font-sans text-[#86868B]">Covers</div>
+                      <div class="font-bold" :class="dia.kpi8_covers?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi8_covers?.pts ?? 0, 1) }}</div>
+                    </div>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-4 gap-1 font-mono tabular-nums text-center text-[9.5px]">
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">Horario</div>
-                    <div class="font-bold" :class="dia.kpi1_horario?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi1_horario?.pts ?? 0, 1) }}</div>
+                <!-- Nivel 3 Móvil: Detalle del Día -->
+                <div
+                  v-if="diaPizarraExpandidoKey === `${r.ruta}::${dia.fecha}`"
+                  class="border-t border-black/[0.06] bg-[#F8FAFC] p-2 grid grid-cols-2 gap-1.5 text-[9.5px] font-mono"
+                >
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">1. Horario</div>
+                    <div class="text-[#1D1D1F]">W: {{ dia.kpi1_horario?.hora_web || '—' }} · A: {{ dia.kpi1_horario?.hora_app || '—' }}</div>
                   </div>
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">Visitas</div>
-                    <div class="font-bold" :class="dia.kpi2_visitas?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi2_visitas?.pts ?? 0, 1) }}</div>
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">2. Visitas</div>
+                    <div class="text-[#1D1D1F]">{{ dia.kpi2_visitas?.visitados ?? 0 }}/{{ dia.kpi2_visitas?.cartera ?? 0 }} ({{ formatPct(dia.kpi2_visitas?.cobertura_pct) }})</div>
                   </div>
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">Fact.</div>
-                    <div class="font-bold" :class="dia.kpi3_objetivo?.pts >= 10 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi3_objetivo?.pts ?? 0, 1) }}</div>
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">3. Facturación</div>
+                    <div class="text-[#1D1D1F]">Bs {{ formatNum(dia.kpi3_objetivo?.venta_hoy, 0) }} ({{ formatPct(dia.kpi3_objetivo?.alcance_pct) }})</div>
                   </div>
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">Efect.</div>
-                    <div class="font-bold" :class="dia.kpi4_efectividad?.pts >= 30 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi4_efectividad?.pts ?? 0, 1) }}</div>
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">4. Efectividad</div>
+                    <div class="text-[#1D1D1F]">{{ dia.kpi4_efectividad?.compradores ?? 0 }} cli ({{ formatPct(dia.kpi4_efectividad?.efectividad_pct) }})</div>
                   </div>
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">C. Mín</div>
-                    <div class="font-bold" :class="dia.kpi5_compra_minima?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi5_compra_minima?.pts ?? 0, 1) }}</div>
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">5. Compra Mín.</div>
+                    <div :class="dia.kpi5_compra_minima?.cumple ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'">
+                      {{ dia.kpi5_compra_minima?.cumple ? 'Cumple' : `Bajo Bs 70: ${dia.kpi5_compra_minima?.compradores_bajo_70 ?? 0}` }}
+                    </div>
                   </div>
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">Repos.</div>
-                    <div class="font-bold" :class="dia.kpi6_reposicion?.pts >= 15 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi6_reposicion?.pts ?? 0, 1) }}</div>
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">6. Reposición</div>
+                    <div class="text-[#1D1D1F]">{{ formatPct(dia.kpi6_reposicion?.tasa_pct) }} ({{ dia.kpi6_reposicion?.skus_match ?? 0 }}/{{ dia.kpi6_reposicion?.skus_esperados ?? 0 }})</div>
                   </div>
-                  <div class="rounded bg-amber-50/60 p-1">
-                    <div class="text-[7.5px] font-sans text-amber-800">Ampl.</div>
-                    <div class="font-sans font-semibold text-[8px] text-amber-700">Pendiente</div>
+                  <div class="rounded bg-amber-50/60 border border-amber-200/60 p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-amber-800">7. Ampliación</div>
+                    <div class="font-sans font-semibold text-amber-700">Pendiente</div>
                   </div>
-                  <div class="rounded bg-[#F8F8FA] p-1">
-                    <div class="text-[7.5px] font-sans text-[#86868B]">Covers</div>
-                    <div class="font-bold" :class="dia.kpi8_covers?.pts >= 5 ? 'text-emerald-700' : 'text-[#1D1D1F]'">{{ formatNum(dia.kpi8_covers?.pts ?? 0, 1) }}</div>
+                  <div class="rounded bg-white border border-black/[0.05] p-1.5">
+                    <div class="text-[8px] font-sans font-bold text-[#6E6E73]">8. Covers</div>
+                    <div class="text-[#1D1D1F]">{{ dia.kpi8_covers?.cumplen ?? 0 }}/{{ dia.kpi8_covers?.total_compradores ?? dia.kpi4_efectividad?.compradores ?? 0 }} ({{ formatPct(dia.kpi8_covers?.tasa_pct) }})</div>
                   </div>
                 </div>
               </div>
@@ -6617,6 +6800,7 @@ async function toggleDetalleVendedor(vendedor) {
 }
 
 async function toggleDetalleRuta(ruta) {
+  diaPizarraExpandidoKey.value = null
   if (rutaExpandida.value === ruta) {
     rutaExpandida.value = null
     diaSeleccionadoInline.value = null
@@ -6728,6 +6912,17 @@ function badgeScore(score) {
   if (s >= 80) return 'bg-emerald-50 text-emerald-700 border border-emerald-200'
   if (s >= 60) return 'bg-amber-50 text-amber-700 border border-amber-200'
   return 'bg-rose-50 text-rose-700 border border-rose-200'
+}
+
+const diaPizarraExpandidoKey = ref(null)
+
+watch(rutaExpandida, () => {
+  diaPizarraExpandidoKey.value = null
+})
+
+function toggleDiaPizarra(ruta, fecha) {
+  const key = `${ruta}::${fecha}`
+  diaPizarraExpandidoKey.value = diaPizarraExpandidoKey.value === key ? null : key
 }
 
 function calcularTotalPizarraRuta(r) {
