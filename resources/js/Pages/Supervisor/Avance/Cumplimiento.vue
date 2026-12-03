@@ -366,17 +366,17 @@
         >
           <table
             class="w-full text-left border-separate border-spacing-0 text-[11px]"
-            :class="modoActivo === 'cob_core' ? 'table-fixed min-w-[1160px]' : ''"
+            :class="modoActivo === 'cob_core' ? 'table-fixed min-w-[820px]' : ''"
           >
             <colgroup v-if="modoActivo === 'cob_core'">
               <col class="w-[44px]" />
               <col />
-              <col class="w-[108px]" />
-              <col class="w-[118px]" />
-              <col class="w-[132px]" />
-              <col class="w-[126px]" />
-              <col class="w-[128px]" />
-              <col class="w-[90px]" />
+              <col class="w-[100px]" />
+              <col class="w-[96px]" />
+              <col class="w-[116px]" />
+              <col class="w-[112px]" />
+              <col class="w-[116px]" />
+              <col class="w-[76px]" />
             </colgroup>
             <thead class="text-[#1D1D1F] font-bold text-[10px] uppercase tracking-tight">
               <tr>
@@ -1114,12 +1114,12 @@
                           <colgroup>
                             <col class="w-[44px]" />
                             <col />
-                            <col class="w-[108px]" />
-                            <col class="w-[118px]" />
-                            <col class="w-[132px]" />
-                            <col class="w-[126px]" />
-                            <col class="w-[128px]" />
-                            <col class="w-[90px]" />
+                            <col class="w-[100px]" />
+                            <col class="w-[96px]" />
+                            <col class="w-[116px]" />
+                            <col class="w-[112px]" />
+                            <col class="w-[116px]" />
+                            <col class="w-[76px]" />
                           </colgroup>
                           <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                             <tr>
@@ -1209,16 +1209,16 @@
                                     <div>
                                       <table class="w-full table-fixed text-left border-collapse text-[10px]">
                                         <colgroup>
-                                          <col class="w-[42px]" />
-                                          <col class="w-[64px]" />
+                                          <col class="w-[38px]" />
+                                          <col class="w-[56px]" />
                                           <col />
-                                          <col class="w-[124px]" />
-                                          <col class="w-[46px]" />
-                                          <col class="w-[104px]" />
-                                          <col class="w-[132px]" />
-                                          <col class="w-[126px]" />
-                                          <col class="w-[128px]" />
-                                          <col class="w-[90px]" />
+                                          <col class="w-[112px]" />
+                                          <col class="w-[42px]" />
+                                          <col class="w-[88px]" />
+                                          <col class="w-[116px]" />
+                                          <col class="w-[112px]" />
+                                          <col class="w-[116px]" />
+                                          <col class="w-[76px]" />
                                         </colgroup>
                                         <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                           <tr>
@@ -1527,10 +1527,10 @@
                                                       <table class="w-full table-fixed text-left border-collapse text-[10px] font-mono whitespace-nowrap">
                                                         <colgroup>
                                                           <col />
-                                                          <col class="w-[136px]" />
-                                                          <col class="w-[240px]" />
-                                                          <col class="w-[128px]" />
-                                                          <col class="w-[88px]" />
+                                                          <col class="w-[124px]" />
+                                                          <col class="w-[180px]" />
+                                                          <col class="w-[116px]" />
+                                                          <col class="w-[76px]" />
                                                         </colgroup>
                                                         <thead class="bg-[#F8F8FA] text-[#48484A] uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                                           <tr>
