@@ -156,6 +156,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
 
         Route::middleware('module.access:nexo,mapa-infaltables')->group(function () {
             Route::get('/mapa-infaltables', [SupervisorAvanceController::class, 'nexoMapaInfaltables'])->name('mapa-infaltables');
+            Route::post('/mapa-infaltables/padron', [SupervisorAvanceController::class, 'nexoMapaPadronData'])->name('mapa-infaltables.padron');
             Route::post('/mapa-infaltables/clientes', [SupervisorAvanceController::class, 'nexoMapaInfaltablesClientes'])->name('mapa-infaltables.clientes');
             Route::post('/mapa-infaltables/data', [SupervisorAvanceController::class, 'nexoMapaInfaltablesData'])->name('mapa-infaltables.data');
         });
