@@ -715,27 +715,50 @@ class GetAvanceClientesRutaAction
                 uasort($habitualesCli, fn ($a, $b) => ($b['total_bs_3m'] ?? 0.0) <=> ($a['total_bs_3m'] ?? 0.0));
 
                 // PASO 2 y 3: Asignación base de Hábito (techo máximo 85% de la cuota para reservar al menos 15% a Infaltable PPA)
+                // y techo global controlado (~115% de cuotaObj) para que el sugerido nunca se dispare al doble del objetivo.
                 $cuotaHabitoMax = round($cuotaObj * 0.85, 2);
                 $minimoInfaltableBs = round($cuotaObj * 0.15, 2);
+                $techoTotalSugerido = round($cuotaObj * 1.15, 2);
                 $subtotalBase = 0.0;
-                foreach ($habitualesCli as $pk => &$hInfo) {
+                $habitualesSeleccionados = [];
+                foreach ($habitualesCli as $pk => $hInfo) {
+                    if ($subtotalBase >= $cuotaHabitoMax && !empty($habitualesSeleccionados)) {
+                        break;
+                    }
                     $mix_j = $ventaTotalHabitual > 0 ? ($hInfo['total_bs_3m'] / $ventaTotalHabitual) : (1.0 / count($habitualesCli));
                     $presupuestoTeorico_j = $cuotaHabitoMax * $mix_j;
                     $pj = $hInfo['precio'];
+                    if ($pj <= 0.0) {
+                        continue;
+                    }
 
                     $c3m = (int) ($hInfo['cantidad_3m'] ?? 0);
                     $cantCalculada = max(1, (int) floor($presupuestoTeorico_j / $pj));
                     $cantBase = ($c3m > 0) ? min($cantCalculada, $c3m) : $cantCalculada;
-                    $montoBase = round($cantBase * $pj, 2);
 
+                    // Ajustar cantidad si excede el techo de hábito (85%)
+                    $disponibleHab = max(0.0, $cuotaHabitoMax - $subtotalBase);
+                    if (($cantBase * $pj) > $disponibleHab) {
+                        $cantQueCabe = (int) floor($disponibleHab / $pj);
+                        if ($cantQueCabe >= 1) {
+                            $cantBase = min($cantBase, $cantQueCabe);
+                        } elseif (!empty($habitualesSeleccionados) && ($subtotalBase + $pj) > ($cuotaHabitoMax * 1.05)) {
+                            continue;
+                        } else {
+                            $cantBase = 1;
+                        }
+                    }
+
+                    $montoBase = round($cantBase * $pj, 2);
                     $hInfo['cant_sugerida'] = $cantBase;
                     $hInfo['monto_sugerido'] = $montoBase;
+                    $habitualesSeleccionados[$pk] = $hInfo;
                     $subtotalBase = round($subtotalBase + $montoBase, 2);
                 }
-                unset($hInfo);
+                $habitualesCli = $habitualesSeleccionados;
 
                 // PASO 4: Si subtotalBase < cuotaHabitoMax (queda brecha dentro del 85% de hábito):
-                // Prioridad 1: Productos que el cliente ya conoce (historial no habitual del cliente, a 4 unidades)
+                // Prioridad 1: Productos que el cliente ya conoce (historial no habitual del cliente, 1 a 4 u según brecha)
                 if ($subtotalBase < $cuotaHabitoMax) {
                     $candidatosHist = [];
                     foreach ($pList as $pKey => $pData) {
@@ -764,12 +787,20 @@ class GetAvanceClientesRutaAction
                     });
 
                     foreach ($candidatosHist as $cHist) {
-                        if ($subtotalBase >= $cuotaHabitoMax) {
+                        $brechaHab = round($cuotaHabitoMax - $subtotalBase, 2);
+                        if ($brechaHab <= 0.0) {
                             break;
                         }
                         $pk = $cHist['pKey'];
                         $pUlt = $cHist['precio'];
-                        $cantNueva = 4; // Opción A: 4 unidades estándar Cobertura Core
+                        $cantNueva = min(4, (int) floor($brechaHab / $pUlt));
+                        if ($cantNueva < 1) {
+                            if (($subtotalBase + $pUlt) <= ($cuotaHabitoMax * 1.05)) {
+                                $cantNueva = 1;
+                            } else {
+                                continue;
+                            }
+                        }
                         $montoNuevo = round($cantNueva * $pUlt, 2);
 
                         $habitualesCli[$pk] = [
@@ -791,7 +822,7 @@ class GetAvanceClientesRutaAction
                 }
 
                 // Prioridad 2: Infaltable (PPA) obligatorio (mínimo 15% de cuotaObj, o toda la brecha hasta cuotaObj si es mayor)
-                // Pareto geográfico (radio 1 km, todos los canales, mes anterior) con respaldo de ruta si no tiene GPS o vecinos.
+                // Ajustando unidades (1 a 4 u) para no exceder ~115% de la cuota mensual.
                 $objetivoInfaltableBs = round(max($cuotaObj - $subtotalBase, $minimoInfaltableBs), 2);
                 if ($objetivoInfaltableBs > 0.0) {
                     $paretoGeoRes = $this->paretoGeoService->obtenerParetoCliente(
@@ -804,6 +835,7 @@ class GetAvanceClientesRutaAction
                     $paretoCandidatos = $paretoGeoRes['pareto'] ?? [];
                     $origenPareto = (string) ($paretoGeoRes['origen'] ?? 'PARETO_RADIO');
                     $acumInfaltableBs = 0.0;
+                    $infaltablesAgregados = 0;
 
                     foreach ($paretoCandidatos as $pKey => $pItem) {
                         if ($acumInfaltableBs >= $objetivoInfaltableBs) {
@@ -816,7 +848,23 @@ class GetAvanceClientesRutaAction
                         if ($pUlt <= 0.0) {
                             continue;
                         }
-                        $cantNueva = 4; // Opción A: 4 unidades estándar Cobertura Core
+
+                        $restanteInf = max(0.0, $objetivoInfaltableBs - $acumInfaltableBs);
+                        $margenTecho = max(0.0, $techoTotalSugerido - $subtotalBase);
+                        $cantIdeal = min(4, max(1, (int) ceil($restanteInf / $pUlt)));
+
+                        if (($cantIdeal * $pUlt) > $margenTecho) {
+                            $cantEnTecho = (int) floor($margenTecho / $pUlt);
+                            if ($cantEnTecho >= 1) {
+                                $cantIdeal = min($cantIdeal, $cantEnTecho);
+                            } elseif ($infaltablesAgregados > 0) {
+                                continue;
+                            } else {
+                                $cantIdeal = 1;
+                            }
+                        }
+
+                        $cantNueva = $cantIdeal;
                         $montoNuevo = round($cantNueva * $pUlt, 2);
 
                         $habitualesCli[$pKey] = [
@@ -837,6 +885,7 @@ class GetAvanceClientesRutaAction
                             'es_core_pareto' => true,
                             'tipo_origen' => $origenPareto,
                         ];
+                        $infaltablesAgregados++;
                         $acumInfaltableBs = round($acumInfaltableBs + $montoNuevo, 2);
                         $subtotalBase = round($subtotalBase + $montoNuevo, 2);
                     }

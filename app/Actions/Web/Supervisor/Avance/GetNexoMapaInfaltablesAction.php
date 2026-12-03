@@ -196,9 +196,11 @@ class GetNexoMapaInfaltablesAction
             }
         }
 
-        // Simular asignación de Infaltable (PPA): mínimo 15% de cuotaObjetivo, o toda la brecha hasta cuotaObjetivo si es mayor (4 u por SKU)
+        // Simular asignación de Infaltable (PPA): mínimo 15% de cuotaObjetivo, o toda la brecha hasta cuotaObjetivo si es mayor
+        // Ajustando unidades (1 a 4 u) para no exceder ~115% de la cuota mensual.
         $subtotalSimulado = $subtotalHabito;
         $brechaAntesInfaltables = round(max($cuotaObjetivo - $subtotalHabito, $cuotaObjetivo * 0.15), 2);
+        $techoTotalSugerido = round($cuotaObjetivo * 1.15, 2);
         $totalInfaltablesBs = 0.0;
         $totalInfaltablesSkus = 0;
 
@@ -217,12 +219,30 @@ class GetNexoMapaInfaltablesAction
                 $cantSugerida = (int) $habitosKeys[$pKey]['cant_sugerida'];
                 $montoSugerido = (float) $habitosKeys[$pKey]['monto_sugerido'];
             } elseif ($totalInfaltablesBs < $brechaAntesInfaltables && $precio > 0.0) {
-                $estadoEnPedido = 'INFALTABLE';
-                $cantSugerida = 4;
-                $montoSugerido = round(4 * $precio, 2);
-                $subtotalSimulado = round($subtotalSimulado + $montoSugerido, 2);
-                $totalInfaltablesBs = round($totalInfaltablesBs + $montoSugerido, 2);
-                $totalInfaltablesSkus++;
+                $restanteInf = max(0.0, $brechaAntesInfaltables - $totalInfaltablesBs);
+                $margenTecho = max(0.0, $techoTotalSugerido - $subtotalSimulado);
+                $cantIdeal = min(4, max(1, (int) ceil($restanteInf / $precio)));
+                $puedeAgregar = true;
+
+                if (($cantIdeal * $precio) > $margenTecho) {
+                    $cantEnTecho = (int) floor($margenTecho / $precio);
+                    if ($cantEnTecho >= 1) {
+                        $cantIdeal = min($cantIdeal, $cantEnTecho);
+                    } elseif ($totalInfaltablesSkus > 0) {
+                        $puedeAgregar = false;
+                    } else {
+                        $cantIdeal = 1;
+                    }
+                }
+
+                if ($puedeAgregar) {
+                    $estadoEnPedido = 'INFALTABLE';
+                    $cantSugerida = $cantIdeal;
+                    $montoSugerido = round($cantIdeal * $precio, 2);
+                    $subtotalSimulado = round($subtotalSimulado + $montoSugerido, 2);
+                    $totalInfaltablesBs = round($totalInfaltablesBs + $montoSugerido, 2);
+                    $totalInfaltablesSkus++;
+                }
             }
 
             $canalesProd = [];

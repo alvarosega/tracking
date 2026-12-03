@@ -415,15 +415,21 @@ class GetAvanceClienteDetalleFechasAction
             }
 
             // PASO 3: Asignación base de Hábito (techo máximo 85% de la cuota para reservar al menos 15% a Infaltable PPA)
+            // y techo global controlado (~115% de cuotaCliente) para evitar excesos desproporcionados.
             $cuotaHabitoMax = round($cuotaCliente * 0.85, 2);
             $minimoInfaltableBs = round($cuotaCliente * 0.15, 2);
+            $techoTotalSugerido = round($cuotaCliente * 1.15, 2);
+            $habitosAsignadosCount = 0;
             foreach ($indicesHabituales as $idx) {
+                if ($subtotalActual >= $cuotaHabitoMax && $habitosAsignadosCount > 0) {
+                    break;
+                }
                 $vj = (float) ($productosResultado[$idx]['_monto_habitual_3m'] ?? $productosResultado[$idx]['total_bs_3m'] ?? 0.0);
                 $mix_j = $ventaTotalHabitual > 0 ? ($vj / $ventaTotalHabitual) : (1.0 / count($indicesHabituales));
                 $presupuestoTeorico_j = $cuotaHabitoMax * $mix_j;
                 $pj = (float) $productosResultado[$idx]['precio_ultima_compra'];
                 if ($pj <= 0.0) {
-                    $pj = 1.0;
+                    continue;
                 }
 
                 $c3m = (int) ($productosResultado[$idx]['total_cantidad_3m'] ?? 0);
@@ -431,18 +437,33 @@ class GetAvanceClienteDetalleFechasAction
 
                 // Techo histórico estricto: nunca exigir más unidades que su histórico
                 $cantBase = ($c3m > 0) ? min($cantCalculada, $c3m) : $cantCalculada;
+
+                // Ajustar cantidad si excede el techo de hábito (85%)
+                $disponibleHab = max(0.0, $cuotaHabitoMax - $subtotalActual);
+                if (($cantBase * $pj) > $disponibleHab) {
+                    $cantQueCabe = (int) floor($disponibleHab / $pj);
+                    if ($cantQueCabe >= 1) {
+                        $cantBase = min($cantBase, $cantQueCabe);
+                    } elseif ($habitosAsignadosCount > 0 && ($subtotalActual + $pj) > ($cuotaHabitoMax * 1.05)) {
+                        continue;
+                    } else {
+                        $cantBase = 1;
+                    }
+                }
+
                 $montoBase = round($cantBase * $pj, 2);
 
                 $productosResultado[$idx]['mix_propio'] = round($mix_j * 100, 1);
                 $productosResultado[$idx]['cant_sugerida'] = $cantBase;
                 $productosResultado[$idx]['monto_sugerido'] = $montoBase;
 
+                $habitosAsignadosCount++;
                 $subtotalActual = round($subtotalActual + $montoBase, 2);
                 $totalUnidadesBase += $cantBase;
             }
 
             // PASO 4: Si subtotalActual < cuotaHabitoMax (queda brecha dentro del 85% de hábito):
-            // Prioridad 1: Productos que el cliente ya conoce en los 3 meses cerrados (a 4 unidades)
+            // Prioridad 1: Productos que el cliente ya conoce en los 3 meses cerrados (1 a 4 u según brecha)
             if ($subtotalActual < $cuotaHabitoMax) {
                 $candidatosHistorial = [];
                 foreach ($productosResultado as $idx => $pItem) {
@@ -468,12 +489,20 @@ class GetAvanceClienteDetalleFechasAction
                 });
 
                 foreach ($candidatosHistorial as $cand) {
-                    if ($subtotalActual >= $cuotaHabitoMax) {
+                    $brechaHab = round($cuotaHabitoMax - $subtotalActual, 2);
+                    if ($brechaHab <= 0.0) {
                         break;
                     }
                     $idx = $cand['idx'];
                     $pUnit = $cand['precio'];
-                    $cantNueva = 4; // Opción A: 4 unidades estándar Cobertura Core
+                    $cantNueva = min(4, (int) floor($brechaHab / $pUnit));
+                    if ($cantNueva < 1) {
+                        if (($subtotalActual + $pUnit) <= ($cuotaHabitoMax * 1.05)) {
+                            $cantNueva = 1;
+                        } else {
+                            continue;
+                        }
+                    }
                     $montoNuevo = round($cantNueva * $pUnit, 2);
 
                     $productosResultado[$idx]['cant_sugerida'] = $cantNueva;
@@ -484,7 +513,7 @@ class GetAvanceClienteDetalleFechasAction
             }
 
             // Prioridad 2: Infaltable (PPA) obligatorio (mínimo 15% de cuotaCliente, o toda la brecha hasta cuotaCliente si es mayor)
-            // Pareto geográfico (radio 1 km, todos los canales, mes anterior) con respaldo de ruta si no tiene GPS o vecinos.
+            // Ajustando unidades (1 a 4 u) para no exceder ~115% de la cuota mensual.
             $paretoGeoMeta = null;
             $objetivoInfaltableBs = round(max($cuotaCliente - $subtotalActual, $minimoInfaltableBs), 2);
             if ($objetivoInfaltableBs > 0.0) {
@@ -513,6 +542,7 @@ class GetAvanceClienteDetalleFechasAction
                 }
 
                 $acumInfaltableBs = 0.0;
+                $infaltablesAgregados = 0;
                 foreach ($paretoAgrupado as $pk => $pInfo) {
                     if ($acumInfaltableBs >= $objetivoInfaltableBs) {
                         break;
@@ -533,7 +563,22 @@ class GetAvanceClienteDetalleFechasAction
                         continue;
                     }
 
-                    $cantNueva = 4; // Opción A: 4 unidades estándar Cobertura Core
+                    $restanteInf = max(0.0, $objetivoInfaltableBs - $acumInfaltableBs);
+                    $margenTecho = max(0.0, $techoTotalSugerido - $subtotalActual);
+                    $cantIdeal = min(4, max(1, (int) ceil($restanteInf / $pUnit)));
+
+                    if (($cantIdeal * $pUnit) > $margenTecho) {
+                        $cantEnTecho = (int) floor($margenTecho / $pUnit);
+                        if ($cantEnTecho >= 1) {
+                            $cantIdeal = min($cantIdeal, $cantEnTecho);
+                        } elseif ($infaltablesAgregados > 0) {
+                            continue;
+                        } else {
+                            $cantIdeal = 1;
+                        }
+                    }
+
+                    $cantNueva = $cantIdeal;
                     $montoNuevo = round($cantNueva * $pUnit, 2);
 
                     $paretoInfoPayload = [
@@ -589,6 +634,7 @@ class GetAvanceClienteDetalleFechasAction
                         $prodKeyToIndex[$pk] = count($productosResultado) - 1;
                     }
 
+                    $infaltablesAgregados++;
                     $acumInfaltableBs = round($acumInfaltableBs + $montoNuevo, 2);
                     $subtotalActual = round($subtotalActual + $montoNuevo, 2);
                     $totalUnidadesBase += $cantNueva;
