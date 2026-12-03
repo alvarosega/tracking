@@ -6242,7 +6242,7 @@ const ESTADOS_VISITA_COBCORE = {
   SIN_DINERO: {
     letra: 'D',
     etiqueta: 'Sin Dinero',
-    clases: 'bg-amber-400 text-amber-950 border-amber-500 shadow-2xs',
+    clases: 'bg-rose-500 text-white border-rose-600 shadow-2xs',
   },
   TIENDA_CERRADA: {
     letra: 'C',
@@ -6252,12 +6252,12 @@ const ESTADOS_VISITA_COBCORE = {
   AUSENTE: {
     letra: 'A',
     etiqueta: 'Ausente',
-    clases: 'bg-purple-500 text-white border-purple-600 shadow-2xs',
+    clases: 'bg-rose-500 text-white border-rose-600 shadow-2xs',
   },
   CON_STOCK: {
     letra: 'S',
     etiqueta: 'Con Stock',
-    clases: 'bg-sky-500 text-white border-sky-600 shadow-2xs',
+    clases: 'bg-rose-500 text-white border-rose-600 shadow-2xs',
   },
 }
 
@@ -6296,7 +6296,7 @@ function estadoCasillaVisitaCobCore(cli, cas) {
   // Día ya pasó y no hubo registro ni en fact_visitas ni en visitas
   return {
     letra: '×',
-    clases: 'bg-slate-200 text-slate-500 border-slate-300',
+    clases: 'bg-rose-500 text-white border-rose-600 shadow-2xs',
     tooltip: `${cas.fechaFmt} · No visitado`,
   }
 }

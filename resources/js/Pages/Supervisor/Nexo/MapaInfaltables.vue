@@ -657,32 +657,6 @@
               </button>
             </div>
 
-            <!-- 4 KPIs del Cliente -->
-            <div v-if="datosAnalisis" class="grid grid-cols-4 gap-1.5 font-mono tabular-nums">
-              <div class="rounded-[8px] bg-[#F8F8FA] border border-black/[0.05] px-2 py-1">
-                <div class="text-[8px] font-sans text-[#86868B] uppercase">Vecinos</div>
-                <div class="text-[11px] font-extrabold text-[#1D1D1F]">
-                  {{ datosAnalisis.resumen.vecinos_con_compra }}<span class="text-[9px] font-normal text-[#86868B]">/{{ datosAnalisis.resumen.vecinos_total }}</span>
-                </div>
-                <div class="text-[7.5px] font-sans text-[#6E6E73] truncate">{{ datosAnalisis.mes_anterior?.etiqueta }}</div>
-              </div>
-              <div class="rounded-[8px] bg-[#F8F8FA] border border-black/[0.05] px-2 py-1">
-                <div class="text-[8px] font-sans text-[#86868B] uppercase">Cuota</div>
-                <div class="text-[11px] font-extrabold text-[#1D1D1F]">Bs {{ formatNum(datosAnalisis.resumen.cuota_objetivo, 0) }}</div>
-                <div class="text-[7.5px] font-sans text-[#6E6E73]">Brecha {{ formatNum(datosAnalisis.resumen.brecha_antes_infaltables, 0) }}</div>
-              </div>
-              <div class="rounded-[8px] bg-emerald-50/75 border border-emerald-200/70 px-2 py-1">
-                <div class="text-[8px] font-sans text-emerald-700 uppercase">Hábito</div>
-                <div class="text-[11px] font-extrabold text-emerald-800">{{ datosAnalisis.resumen.habito_skus }} SKU</div>
-                <div class="text-[7.5px] font-sans text-emerald-700">Bs {{ formatNum(datosAnalisis.resumen.habito_bs, 0) }}</div>
-              </div>
-              <div class="rounded-[8px] bg-orange-50/85 border border-orange-200/80 px-2 py-1">
-                <div class="text-[8px] font-sans text-orange-700 uppercase">Inf. (PPA)</div>
-                <div class="text-[11px] font-extrabold text-orange-700">{{ datosAnalisis.resumen.infaltables_skus }} SKU</div>
-                <div class="text-[7.5px] font-sans text-orange-700">Bs {{ formatNum(datosAnalisis.resumen.infaltables_bs, 0) }}</div>
-              </div>
-            </div>
-
             <!-- Tabs + Toggle Solo Compradores -->
             <div v-if="datosAnalisis" class="flex items-center justify-between gap-2 flex-wrap">
               <div class="inline-flex rounded-[8px] bg-black/[0.05] p-0.5 text-[9.5px] font-bold">
