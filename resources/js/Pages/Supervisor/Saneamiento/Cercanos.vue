@@ -1512,12 +1512,8 @@ const canalesDisponibles = computed(() => {
   return Array.from(set).sort();
 });
 
-// Por defecto se marca el canal TDB si existe, o el primer canal
-const filtroCanales = ref(
-  props.canales && props.canales.includes('TDB')
-    ? ['TDB']
-    : (props.canales && props.canales.length > 0 ? [props.canales[0]] : [])
-);
+// Por defecto sin filtro de canal ([] = Todos los canales)
+const filtroCanales = ref([]);
 
 const labelCanales = computed(() => {
   const sel = filtroCanales.value.length;
