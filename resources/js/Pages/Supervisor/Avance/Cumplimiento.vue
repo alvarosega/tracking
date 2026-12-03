@@ -7019,7 +7019,7 @@ function cambiarModo(modo) {
   return store.cargarCumplimiento(apiDataUrl.value)
 }
 
-function ejecutarConsulta() {
+async function ejecutarConsulta() {
   store.aplicarFiltros()
   if (modoActivo.value === 'resumen') {
     store.vistaCumplimiento = 'resumen'
@@ -7027,7 +7027,14 @@ function ejecutarConsulta() {
     store.vistaCumplimiento = 'kpi'
     store.kpiActivo = modoActivo.value
   }
-  return store.cargarCumplimiento(apiDataUrl.value)
+  await store.cargarCumplimiento(apiDataUrl.value)
+
+  // Si hay una ruta o vendedor expandido, recargar su desglose con las nuevas fechas/filtros aplicados
+  if (rutaExpandida.value) {
+    await cargarDesgloseClientes({ ruta: rutaExpandida.value, modo_agrupacion: 'ruta' })
+  } else if (vendedorExpandido.value) {
+    await cargarDesgloseClientes({ vendedor: vendedorExpandido.value, modo_agrupacion: 'vendedor' })
+  }
 }
 
 function labelMesHistorico(idx, total) {
