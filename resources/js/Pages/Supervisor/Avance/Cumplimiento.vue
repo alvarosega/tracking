@@ -373,7 +373,7 @@
               <col />
               <col class="w-[100px]" />
               <col class="w-[96px]" />
-              <col class="w-[116px]" />
+              <col class="w-[132px]" />
               <col class="w-[112px]" />
               <col class="w-[116px]" />
               <col class="w-[76px]" />
@@ -416,9 +416,9 @@
                     @click="toggleSortKpi('total_sugerido')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'total_sugerido' ? 'bg-black/[0.05]' : ''"
-                    title="Total Compra Sugerida (Hábito + Infaltable PPA), independiente de la fecha de corte"
+                    title="Total Compra Sugerida Mes (Hábito + Infaltable PPA), independiente de la fecha de corte"
                   >
-                    Compra Sugerida
+                    Compra Sugerida Mes
                   </th>
                   <th
                     @click="toggleSortKpi('objetivo_al_corte')"
@@ -1115,7 +1115,7 @@
                             <col />
                             <col class="w-[100px]" />
                             <col class="w-[96px]" />
-                            <col class="w-[116px]" />
+                            <col class="w-[132px]" />
                             <col class="w-[112px]" />
                             <col class="w-[116px]" />
                             <col class="w-[76px]" />
@@ -1126,7 +1126,7 @@
                               <th class="py-2 px-3 font-sans text-[#1D1D1F] whitespace-nowrap">Día de Visita</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">Cartera Oficial</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Clientes cubiertos con monto mínimo del canal">Cobertura</th>
-                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Compra Sugerida del Día">Compra Sugerida</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Compra Sugerida Mes">Compra Sugerida Mes</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Objetivo al Día">Objetivo al Día</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Venta total real facturada del mes para los clientes del día">Venta Acumulada</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Venta Acumulada / Objetivo al Día">% Avance</th>
@@ -1211,7 +1211,7 @@
                                           <col class="w-[112px]" />
                                           <col class="w-[42px]" />
                                           <col class="w-[88px]" />
-                                          <col class="w-[116px]" />
+                                          <col class="w-[132px]" />
                                           <col class="w-[112px]" />
                                           <col class="w-[116px]" />
                                           <col class="w-[76px]" />
@@ -1300,10 +1300,10 @@
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'total_sugerido' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('total_sugerido')"
-                                              title="Ordenar por Compra Sugerida (Bs)"
+                                              title="Ordenar por Compra Sugerida Mes (Bs)"
                                             >
                                               <div class="flex items-center justify-end gap-1">
-                                                <span>Compra Sugerida</span>
+                                                <span>Compra Sugerida Mes</span>
                                                 <span v-if="sortClientesCol === 'total_sugerido'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                               </div>
                                             </th>
@@ -3555,7 +3555,7 @@
                 </div>
               </div>
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
-                <div class="text-[9px] font-sans text-white/60">Compra Sugerida</div>
+                <div class="text-[9px] font-sans text-white/60">Compra Sugerida Mes</div>
                 <div class="font-bold text-white">Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
               </div>
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
@@ -3621,7 +3621,7 @@
                   <div class="text-[8.5px] font-semibold" :class="colorPct(r.pct_cobertura_minima)">{{ formatPct(r.pct_cobertura_minima) }}</div>
                 </div>
                 <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
-                  <div class="text-[9px] font-sans text-[#86868B]">Compra Sugerida</div>
+                  <div class="text-[9px] font-sans text-[#86868B]">Compra Sugerida Mes</div>
                   <template v-if="(r.total_sugerido || 0) > 0">
                     <div class="font-bold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido, 2) }}</div>
                   </template>
