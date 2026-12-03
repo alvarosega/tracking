@@ -166,19 +166,19 @@
         <nav class="p-2 md:p-2.5 space-y-1 overflow-y-auto flex-1 scroll-touch custom-scroll">
           <template v-for="item in visibleMainMenu" :key="item.id">
             <div>
-              <div
-                class="group flex items-center justify-between text-xs font-medium rounded-lg transition-all px-3 py-2"
+              <!-- Ítem con submódulos: el título completo actúa como acordeón desplegable (no navega) -->
+              <button
+                v-if="getVisibleSubmodules(item).length > 0"
+                type="button"
+                @click="toggleSubmenu(item.id)"
+                class="w-full group flex items-center justify-between text-xs font-medium rounded-lg transition-all px-3 py-2 cursor-pointer text-left select-none"
                 :class="isItemActive(item)
                   ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] font-semibold'
                   : 'text-ink-secondary hover:text-ink hover:bg-white/60'"
+                :title="item.name"
+                :aria-expanded="isSubmenuExpanded(item.id)"
               >
-                <!-- Enlace Principal -->
-                <Link
-                  :href="getRouteHref(item)"
-                  class="flex items-center space-x-2.5 flex-1 min-w-0"
-                  @click="onNavLinkClick"
-                  :title="item.name"
-                >
+                <div class="flex items-center space-x-2.5 flex-1 min-w-0">
                   <!-- Iconos SVG minimalistas -->
                   <svg
                     class="w-4 h-4 shrink-0 transition-colors"
@@ -188,43 +188,27 @@
                     stroke="currentColor"
                     stroke-width="1.8"
                   >
-                    <!-- Inicio -->
                     <path v-if="item.id === 'inicio'" stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-                    <!-- Ruteo -->
                     <path v-else-if="item.id === 'ruteo'" stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934a1.12 1.12 0 01-1.006 0L9.503 3.31a1.12 1.12 0 00-1.006 0L3.623 5.748A1.125 1.125 0 003 6.754v12.37c0 .836.88 1.38 1.628 1.006l3.869-1.934a1.12 1.12 0 011.006 0l4.994 2.497a1.12 1.12 0 001.006 0z" />
-                    <!-- Avance -->
                     <path v-else-if="item.id === 'avance'" stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
-                    <!-- NEXO -->
                     <path v-else-if="item.id === 'nexo'" stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-                    <!-- Preventas -->
                     <path v-else-if="item.id === 'preventas'" stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" />
-                    <!-- Tracking -->
                     <path v-else-if="item.id === 'tracking'" stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0zM19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                    <!-- Visitas -->
                     <path v-else-if="item.id === 'visitas'" stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316zM16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-                    <!-- Altas/Ediciones -->
                     <path v-else-if="item.id === 'altas-ediciones'" stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.765z" />
-                    <!-- Auditoría / Saneamiento / Ruteo -->
                     <path v-else-if="item.id === 'saneamiento' || item.id === 'auditoria'" stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                    <!-- Jornadas -->
                     <path v-else-if="item.id === 'jornadas'" stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    <!-- Horarios -->
                     <path v-else-if="item.id === 'horarios'" stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                    <!-- Módulos & Ajustes -->
                     <path v-else-if="item.id === 'modulos'" stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
-                    <!-- Centro de Ingesta -->
                     <path v-else-if="item.id === 'ingesta'" stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                    <!-- Permisos Supervisores (Admin) -->
                     <path v-else-if="item.id === 'admin-permisos'" stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
-                    <!-- Fallback -->
                     <path v-else stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
                   </svg>
 
-                  <!-- Texto del Item -->
                   <span class="truncate inline">
                     {{ item.name }}
                   </span>
-                </Link>
+                </div>
 
                 <!-- Badge y Chevron de Submódulos -->
                 <div class="flex items-center space-x-1 shrink-0 ml-1">
@@ -236,21 +220,50 @@
                     {{ item.badge }}
                   </span>
 
-                  <!-- Botón Desplegable para Submódulos -->
-                  <button
-                    v-if="getVisibleSubmodules(item).length > 0"
-                    type="button"
-                    @click.stop="toggleSubmenu(item.id)"
-                    class="p-0.5 rounded hover:bg-black/10 transition-transform duration-200 cursor-pointer"
+                  <span
+                    class="p-0.5 rounded transition-transform duration-200"
                     :class="isSubmenuExpanded(item.id) ? 'rotate-180' : ''"
-                    aria-label="Alternar submódulos"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
-                  </button>
+                  </span>
                 </div>
-              </div>
+              </button>
+
+              <!-- Ítem directo sin submódulos (ej. Panel General) -->
+              <Link
+                v-else
+                :href="getRouteHref(item)"
+                @click="onNavLinkClick"
+                class="group flex items-center justify-between text-xs font-medium rounded-lg transition-all px-3 py-2"
+                :class="isItemActive(item)
+                  ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] font-semibold'
+                  : 'text-ink-secondary hover:text-ink hover:bg-white/60'"
+                :title="item.name"
+              >
+                <div class="flex items-center space-x-2.5 flex-1 min-w-0">
+                  <svg
+                    class="w-4 h-4 shrink-0 transition-colors"
+                    :class="isItemActive(item) ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                  >
+                    <path v-if="item.id === 'inicio'" stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                    <path v-else stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                  </svg>
+                  <span class="truncate inline">{{ item.name }}</span>
+                </div>
+                <span
+                  v-if="item.badge"
+                  class="text-[9px] font-mono font-bold px-1.5 py-0.2 rounded shrink-0 ml-1"
+                  :class="isItemActive(item) ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200'"
+                >
+                  {{ item.badge }}
+                </span>
+              </Link>
 
               <!-- Lista de Submódulos Desplegables (lateral/drawer) -->
               <div
