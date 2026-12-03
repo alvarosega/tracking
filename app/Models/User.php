@@ -166,6 +166,9 @@ class User extends Authenticatable
                     if ($moduleKey === 'altas-ediciones' && in_array($subKey, ['altas', 'modificaciones'], true) && $itemSub === 'listado') {
                         return true;
                     }
+                    if ($moduleKey === 'nexo' && $subKey === 'mapa-infaltables' && $itemSub === 'coberturas-core') {
+                        return true;
+                    }
                     return false;
                 });
             }
@@ -284,11 +287,18 @@ class User extends Authenticatable
             $modulesMap['nexo'] = true;
             $submodulesMap['nexo.coberturas-core'] = true;
             $submodulesMap['nexo.pizarra-preventas'] = true;
+            $submodulesMap['nexo.mapa-infaltables'] = true;
             $submodulesMap['nexo.mapa-padron'] = true;
             $canWriteMap['nexo'] = $canWriteMap['avance.cumplimiento'] ?? false;
             $canWriteMap['nexo.coberturas-core'] = $canWriteMap['avance.cumplimiento'] ?? false;
             $canWriteMap['nexo.pizarra-preventas'] = $canWriteMap['avance.cumplimiento'] ?? false;
+            $canWriteMap['nexo.mapa-infaltables'] = $canWriteMap['avance.cumplimiento'] ?? false;
             $canWriteMap['nexo.mapa-padron'] = $canWriteMap['avance.cumplimiento'] ?? false;
+        }
+
+        if (isset($submodulesMap['nexo.coberturas-core']) && !isset($submodulesMap['nexo.mapa-infaltables'])) {
+            $submodulesMap['nexo.mapa-infaltables'] = $submodulesMap['nexo.coberturas-core'];
+            $canWriteMap['nexo.mapa-infaltables'] = $canWriteMap['nexo.coberturas-core'] ?? false;
         }
 
         return [

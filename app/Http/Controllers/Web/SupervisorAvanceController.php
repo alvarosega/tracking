@@ -30,6 +30,7 @@ use App\Actions\Web\Supervisor\Avance\GetAvanceParetoAmplitudAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceParetoClienteHistorialAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceParetoDataAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceParetoFrecuenciaAction;
+use App\Actions\Web\Supervisor\Avance\GetNexoMapaInfaltablesAction;
 use App\Actions\Web\Supervisor\Ruteo\GetCatalogoRutasAction;
 use App\Actions\Web\Supervisor\Ruteo\GetRuteoDataAction;
 use App\Http\Requests\Web\Ruteo\GetRuteoDataRequest;
@@ -109,6 +110,70 @@ class SupervisorAvanceController extends Controller
             'catalogo_rutas' => $catalogoData['catalogo'],
             'canales' => $catalogoData['canales'],
         ]);
+    }
+
+    /**
+     * Muestra la vista NEXO > Mapa de Infaltables (Pareto Geográfico por Radio).
+     */
+    public function nexoMapaInfaltables(Request $request, GetAvanceInitDataAction $initAction, GetCatalogoRutasAction $catalogoAction): Response
+    {
+        $initData = $initAction->execute();
+        $catalogoData = $catalogoAction->execute();
+
+        $clienteId = $request->query('cliente_id');
+        $ruta = $request->query('ruta');
+        $fechaCorte = $request->query('fecha_corte');
+        $radio = $request->query('radio');
+
+        return Inertia::render('Supervisor/Nexo/MapaInfaltables', [
+            'catalogo_rutas' => $catalogoData['catalogo'],
+            'canales' => $catalogoData['canales'],
+            'fecha_corte_default' => is_string($fechaCorte) && trim($fechaCorte) !== '' ? trim($fechaCorte) : $initData['fecha_corte'],
+            'cliente_id_inicial' => is_numeric($clienteId) && (int) $clienteId > 0 ? (int) $clienteId : null,
+            'ruta_inicial' => is_string($ruta) && trim($ruta) !== '' ? strtoupper(trim($ruta)) : null,
+            'radio_inicial' => is_numeric($radio) && (int) $radio >= 200 ? (int) $radio : 1000,
+        ]);
+    }
+
+    /**
+     * Lista clientes geocodificados del padrón para el selector del Mapa de Infaltables.
+     */
+    public function nexoMapaInfaltablesClientes(Request $request, GetNexoMapaInfaltablesAction $action): JsonResponse
+    {
+        $canales = is_array($request->input('canales')) ? $request->input('canales') : [];
+        $rutas = is_array($request->input('rutas')) ? $request->input('rutas') : [];
+        $dias = is_array($request->input('dias')) ? $request->input('dias') : [];
+        $busqueda = (string) $request->input('busqueda', '');
+        $clienteIdPrioritario = is_numeric($request->input('cliente_id')) ? (int) $request->input('cliente_id') : null;
+
+        return response()->json($action->listarClientes(
+            canales: $canales,
+            rutas: $rutas,
+            dias: $dias,
+            busqueda: $busqueda,
+            clienteIdPrioritario: $clienteIdPrioritario,
+            limite: 400
+        ));
+    }
+
+    /**
+     * Devuelve el mapa justificativo de Infaltables por radio para un cliente específico.
+     */
+    public function nexoMapaInfaltablesData(Request $request, GetNexoMapaInfaltablesAction $action): JsonResponse
+    {
+        $validated = $request->validate([
+            'cliente_id' => ['required', 'integer', 'min:1'],
+            'fecha_corte' => ['nullable', 'date'],
+            'radio_metros' => ['nullable', 'integer', 'min:200', 'max:5000'],
+            'ruta' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        return response()->json($action->analizarCliente(
+            clienteId: (int) $validated['cliente_id'],
+            fechaCorte: $validated['fecha_corte'] ?? null,
+            radioMetros: (int) ($validated['radio_metros'] ?? 1000),
+            rutaOverride: $validated['ruta'] ?? null
+        ));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Avance;
 
+use App\Services\Avance\ParetoGeograficoService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -19,9 +20,14 @@ class GetAvanceClienteDetalleFechasAction
         'cob_core' => '7. Cobertura Core',
     ];
 
+    private readonly ParetoGeograficoService $paretoGeoService;
+
     public function __construct(
-        private readonly GetAvanceCumplimientoDataAction $cumplimientoAction
-    ) {}
+        private readonly GetAvanceCumplimientoDataAction $cumplimientoAction,
+        ?ParetoGeograficoService $paretoGeoService = null
+    ) {
+        $this->paretoGeoService = $paretoGeoService ?? app(ParetoGeograficoService::class);
+    }
 
     /**
      * Obtiene el desglose cronológico y por producto de facturas para un cliente específico.
@@ -385,6 +391,7 @@ class GetAvanceClienteDetalleFechasAction
 
         // MOTOR DE OPTIMIZACIÓN: COMPRA SUGERIDA NIVELADA PARA COBERTURA CORE
         // Alineado 100% con GetAvanceClientesRutaAction para garantizar coincidencia exacta al centavo
+        $paretoGeoMeta = null;
         if ($kpiClave === 'cob_core') {
             $cuotaCliente = ($cuotaObjetivo !== null && $cuotaObjetivo > 0)
                 ? (float) $cuotaObjetivo
@@ -474,114 +481,26 @@ class GetAvanceClienteDetalleFechasAction
                 }
             }
 
-            // Prioridad 2: Si aún queda brecha, completar con catálogo Pareto de la ruta (a 4 unidades)
+            // Prioridad 2: Si aún queda brecha, completar con Infaltables del Pareto geográfico (radio 1 km, todos los canales, mes anterior)
+            // Con respaldo automático del Pareto del mes anterior de toda la ruta si no tiene GPS o vecinos con compra.
+            $paretoGeoMeta = null;
             if ($subtotalActual < $cuotaCliente) {
-                $paretoAgrupado = [];
-                $allCidsRuta = DB::connection('supervisor')->table('pan_ruteo')
-                    ->where(DB::raw("TRIM(UPPER(ruta))"), $rutaClean)
-                    ->where('cliente_id', '>', 0)
-                    ->where(function ($q): void {
-                        $q->whereNull('estado')
-                          ->orWhereIn(DB::raw("UPPER(TRIM(estado))"), ['ACTIVO', 'ACTIVA', 'VIGENTE']);
-                    })
-                    ->distinct()
-                    ->pluck('cliente_id')
-                    ->map(fn ($id) => (int) $id)
-                    ->all();
-
-                if (!empty($allCidsRuta)) {
-                    $paretoRows = DB::connection('supervisor')->table('fact_ventas')
-                        ->whereIn('cliente_id', $allCidsRuta)
-                        ->where('fecha_norm', '>=', $histInicio)
-                        ->where('fecha_norm', '<=', $histFin3m)
-                        ->where('monto_final', '!=', 0)
-                        ->where(function ($q): void {
-                            $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
-                        })
-                        ->select([
-                            'cliente_id',
-                            DB::raw("CAST(fecha_norm AS CHAR) as fecha"),
-                            DB::raw("COALESCE(nro_factura, '') as nro_factura"),
-                            DB::raw("TRIM(codigo) as codigo"),
-                            DB::raw("COALESCE(producto, 'Sin descripción') as producto"),
-                            DB::raw("COALESCE(categoria, '') as categoria"),
-                            DB::raw("COALESCE(jerarquia1, '') as jerarquia1"),
-                            DB::raw("COALESCE(jerarquia3, '') as jerarquia3"),
-                            DB::raw("COALESCE(monto_final, 0.0) as monto_final"),
-                            DB::raw("COALESCE(cantidad, 0) as cantidad"),
-                        ])
-                        ->orderBy('fecha_norm', 'desc')
-                        ->orderBy('nro_factura', 'asc')
-                        ->orderBy('monto_final', 'desc')
-                        ->get();
-
-                    foreach ($paretoRows as $pRow) {
-                        $pNom = trim((string) $pRow->producto);
-                        $cod = trim((string) $pRow->codigo);
-                        $j1 = trim((string) ($pRow->jerarquia1 ?? ''));
-                        $j3 = trim((string) $pRow->jerarquia3);
-                        $cat = trim((string) $pRow->categoria);
-
-                        if (!$this->cumplimientoAction->aplicaTransaccion($kpiClave, $pNom, $j3, $cod, $cat)) {
-                            continue;
-                        }
-
-                        $pk = $pNom !== '' ? mb_strtoupper($pNom) : $cod;
-                        if (!isset($paretoAgrupado[$pk])) {
-                            $paretoAgrupado[$pk] = [
-                                'codigo' => $cod,
-                                'producto' => $pNom ?: $cod,
-                                'categoria' => $cat,
-                                'jerarquia1' => $j1,
-                                'total_monto' => 0.0,
-                                'total_cantidad' => 0,
-                                'precio_ref' => 0.0,
-                                'fechas' => [],
-                                'facturas' => [],
-                                'clientes' => [],
-                            ];
-                        }
-                        $c = (int) $pRow->cantidad;
-                        $m = (float) $pRow->monto_final;
-                        $f = (string) ($pRow->fecha ?? '');
-                        $fact = (string) ($pRow->nro_factura ?? '');
-                        $cidP = (int) ($pRow->cliente_id ?? 0);
-
-                        $paretoAgrupado[$pk]['total_monto'] += $m;
-                        $paretoAgrupado[$pk]['total_cantidad'] += $c;
-                        if ($f !== '') {
-                            $paretoAgrupado[$pk]['fechas'][$f] = true;
-                        }
-                        if ($fact !== '' && $fact !== 'S/F') {
-                            $paretoAgrupado[$pk]['facturas'][$fact] = true;
-                        }
-                        if ($cidP > 0) {
-                            $paretoAgrupado[$pk]['clientes'][$cidP] = true;
-                        }
-                        if ($c > 0 && $m > 0 && $paretoAgrupado[$pk]['precio_ref'] === 0.0) {
-                            $paretoAgrupado[$pk]['precio_ref'] = round($m / $c, 2);
-                        }
-                    }
-
-                    foreach ($paretoAgrupado as $pk => &$pItem) {
-                        if ($pItem['precio_ref'] <= 0 && $pItem['total_cantidad'] > 0 && $pItem['total_monto'] > 0) {
-                            $pItem['precio_ref'] = round($pItem['total_monto'] / $pItem['total_cantidad'], 2);
-                        }
-                        $pItem['frecuencia'] = max(count($pItem['fechas'] ?? []), count($pItem['facturas'] ?? []));
-                        $pItem['clientes_count'] = count($pItem['clientes'] ?? []);
-                    }
-                    unset($pItem);
-
-                    uasort($paretoAgrupado, function ($a, $b) {
-                        if ($a['total_cantidad'] !== $b['total_cantidad']) {
-                            return $b['total_cantidad'] <=> $a['total_cantidad'];
-                        }
-                        if ($a['frecuencia'] !== $b['frecuencia']) {
-                            return $b['frecuencia'] <=> $a['frecuencia'];
-                        }
-                        return ($b['clientes_count'] ?? 0) <=> ($a['clientes_count'] ?? 0);
-                    });
-                }
+                $paretoGeoRes = $this->paretoGeoService->obtenerParetoCliente(
+                    clienteId: $clienteId,
+                    fechaCorte: $fechaCorte,
+                    rutaFallback: $rutaClean,
+                    radioMetros: ParetoGeograficoService::RADIO_DEFAULT_METROS,
+                    incluirDetalleVecinos: false
+                );
+                $paretoAgrupado = $paretoGeoRes['pareto'] ?? [];
+                $paretoGeoMeta = [
+                    'origen' => $paretoGeoRes['origen'] ?? 'PARETO_RADIO',
+                    'radio_metros' => (int) ($paretoGeoRes['radio_metros'] ?? ParetoGeograficoService::RADIO_DEFAULT_METROS),
+                    'mes_anterior' => $paretoGeoRes['mes_anterior'] ?? null,
+                    'vecinos_total' => (int) ($paretoGeoRes['vecinos_total'] ?? 0),
+                    'vecinos_con_compra' => (int) ($paretoGeoRes['vecinos_con_compra'] ?? 0),
+                    'canales_resumen' => $paretoGeoRes['canales_resumen'] ?? [],
+                ];
 
                 $prodKeyToIndex = [];
                 foreach ($productosResultado as $idx => $item) {
@@ -601,7 +520,7 @@ class GetAvanceClienteDetalleFechasAction
                         continue;
                     }
 
-                    $pUnit = (float) ($pInfo['precio_ref'] ?? 0.0);
+                    $pUnit = (float) ($pInfo['precio'] ?? 0.0);
                     if ($pUnit <= 0.0 && $idx !== null && ($productosResultado[$idx]['precio_ultima_compra'] ?? 0.0) > 0) {
                         $pUnit = (float) $productosResultado[$idx]['precio_ultima_compra'];
                     }
@@ -613,15 +532,24 @@ class GetAvanceClienteDetalleFechasAction
                     $cantNueva = 4; // Opción A: 4 unidades estándar Cobertura Core
                     $montoNuevo = round($cantNueva * $pUnit, 2);
 
+                    $paretoInfoPayload = [
+                        'origen' => (string) ($paretoGeoMeta['origen'] ?? 'PARETO_RADIO'),
+                        'radio_metros' => (int) ($paretoGeoMeta['radio_metros'] ?? 1000),
+                        'mes_anterior' => (string) ($paretoGeoMeta['mes_anterior']['etiqueta'] ?? ''),
+                        'vecinos_total' => (int) ($paretoGeoMeta['vecinos_total'] ?? 0),
+                        'vecinos_con_compra' => (int) ($paretoGeoMeta['vecinos_con_compra'] ?? 0),
+                        'total_cantidad' => (int) ($pInfo['total_cantidad'] ?? 0),
+                        'clientes_count' => (int) ($pInfo['clientes_count'] ?? 0),
+                        'pct_penetracion' => (float) ($pInfo['pct_penetracion'] ?? 0.0),
+                        'total_monto' => round((float) ($pInfo['total_monto'] ?? 0.0), 2),
+                        'rank' => (int) ($pInfo['rank'] ?? 0),
+                    ];
+
                     if ($idx !== null) {
                         $productosResultado[$idx]['cant_sugerida'] = $cantNueva;
                         $productosResultado[$idx]['monto_sugerido'] = $montoNuevo;
                         $productosResultado[$idx]['es_core_pareto'] = true;
-                        $productosResultado[$idx]['pareto_ruta_info'] = [
-                            'total_cantidad' => (int) ($pInfo['total_cantidad'] ?? 0),
-                            'clientes_count' => (int) ($pInfo['clientes_count'] ?? 0),
-                            'total_monto' => round((float) ($pInfo['total_monto'] ?? 0.0), 2),
-                        ];
+                        $productosResultado[$idx]['pareto_ruta_info'] = $paretoInfoPayload;
                     } else {
                         $productosResultado[] = [
                             'producto' => $pInfo['producto'],
@@ -651,11 +579,7 @@ class GetAvanceClienteDetalleFechasAction
                             'cumple_sugerido' => false,
                             'compro_mes_actual' => false,
                             'es_core_pareto' => true,
-                            'pareto_ruta_info' => [
-                                'total_cantidad' => (int) ($pInfo['total_cantidad'] ?? 0),
-                                'clientes_count' => (int) ($pInfo['clientes_count'] ?? 0),
-                                'total_monto' => round((float) ($pInfo['total_monto'] ?? 0.0), 2),
-                            ],
+                            'pareto_ruta_info' => $paretoInfoPayload,
                             'mix_propio' => 0.0,
                         ];
                         $prodKeyToIndex[$pk] = count($productosResultado) - 1;
@@ -811,6 +735,7 @@ class GetAvanceClienteDetalleFechasAction
                 'total_monto_mes_actual' => ($kpiClave === 'cob_core') ? round($totalMontoMesActualMatch, 2) : round($totalMontoMesActual, 2),
                 'total_monto_mes_actual_match' => round($totalMontoMesActualMatch, 2),
             ],
+            'pareto_geo_meta' => $paretoGeoMeta,
             'fechas' => $fechasResultado,
             'productos' => $productosResultado,
         ];

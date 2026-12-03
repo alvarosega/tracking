@@ -175,7 +175,7 @@ export const navigationConfig = {
       icon: 'Squares2X2Icon',
       badge: 'CORE',
       badgeColor: 'blue',
-      description: 'Coberturas Core, Pizarra Unilever y Mapa de Padrón',
+      description: 'Coberturas Core, Pizarra Unilever, Mapa Infaltables y Mapa de Padrón',
       submodules: [
         {
           id: 'coberturas-core',
@@ -190,6 +190,13 @@ export const navigationConfig = {
           route: 'supervisor.nexo.pizarra-preventas',
           component: 'Supervisor/Nexo/PizarraPreventas',
           icon: 'TableCellsIcon'
+        },
+        {
+          id: 'mapa-infaltables',
+          name: 'Mapa Infaltables',
+          route: 'supervisor.nexo.mapa-infaltables',
+          component: 'Supervisor/Nexo/MapaInfaltables',
+          icon: 'RadarIcon'
         },
         {
           id: 'mapa-padron',

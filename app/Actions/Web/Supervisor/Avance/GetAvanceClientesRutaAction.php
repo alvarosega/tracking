@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Avance;
 
+use App\Services\Avance\ParetoGeograficoService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -12,7 +13,12 @@ class GetAvanceClientesRutaAction
 {
     use AvanceMetricHelpersTrait;
 
-    public function __construct() {}
+    private readonly ParetoGeograficoService $paretoGeoService;
+
+    public function __construct(?ParetoGeograficoService $paretoGeoService = null)
+    {
+        $this->paretoGeoService = $paretoGeoService ?? app(ParetoGeograficoService::class);
+    }
 
     /**
      * Obtiene el desglose auditado de una ruta: por clientes individuales y ventas por día acumuladas.
@@ -782,9 +788,20 @@ class GetAvanceClientesRutaAction
                     }
                 }
 
-                // Prioridad 2: Si aún queda brecha, completar con catálogo Pareto de la ruta (a 4 unidades)
-                if ($subtotalBase < $cuotaObj && !empty($paretoRuta)) {
-                    foreach ($paretoRuta as $pKey => $pItem) {
+                // Prioridad 2: Si aún queda brecha, completar con Infaltables del Pareto geográfico (radio 1 km, todos los canales, mes anterior)
+                // Con respaldo automático del Pareto del mes anterior de la ruta si no tiene GPS o vecinos con compra.
+                if ($subtotalBase < $cuotaObj) {
+                    $paretoGeoRes = $this->paretoGeoService->obtenerParetoCliente(
+                        clienteId: $cId,
+                        fechaCorte: $fechaCorte,
+                        rutaFallback: $rutaClean,
+                        radioMetros: ParetoGeograficoService::RADIO_DEFAULT_METROS,
+                        incluirDetalleVecinos: false
+                    );
+                    $paretoCandidatos = $paretoGeoRes['pareto'] ?? [];
+                    $origenPareto = (string) ($paretoGeoRes['origen'] ?? 'PARETO_RADIO');
+
+                    foreach ($paretoCandidatos as $pKey => $pItem) {
                         if ($subtotalBase >= $cuotaObj) {
                             break;
                         }
@@ -814,7 +831,7 @@ class GetAvanceClientesRutaAction
                             'cant_sugerida' => $cantNueva,
                             'monto_sugerido' => $montoNuevo,
                             'es_core_pareto' => true,
-                            'tipo_origen' => 'PARETO_RUTA',
+                            'tipo_origen' => $origenPareto,
                         ];
                         $subtotalBase = round($subtotalBase + $montoNuevo, 2);
                     }

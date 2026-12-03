@@ -1568,6 +1568,18 @@
                                                                     <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
                                                                     <span class="border-b-[1.5px] border-[#0071E3]/70 pb-0.2">Ampliación de Portafolio</span>
                                                                   </span>
+                                                                  <a
+                                                                    :href="urlMapaInfaltables(cli, r.ruta || cli.ruta || '')"
+                                                                    @click.stop
+                                                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-[9px] transition-colors"
+                                                                    title="Abrir Mapa Infaltables (radio 1 km, todos los canales, mes anterior)"
+                                                                  >
+                                                                    <svg class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                                                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                                                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                                                    </svg>
+                                                                    <span>Mapa 1 km</span>
+                                                                  </a>
                                                                 </div>
                                                               </div>
                                                             </th>
@@ -1704,26 +1716,45 @@
                                                             >
                                                               <td colspan="5" class="py-2.5 pl-4 pr-3 border-y border-black/[0.06] whitespace-normal">
                                                                 <div class="space-y-2.5">
-                                                                  <!-- Solo para Infaltables: mostrar por qué es infaltable -->
+                                                                  <!-- Solo para Infaltables: mostrar por qué es infaltable (Pareto geográfico 1 km) -->
                                                                   <div
                                                                     v-if="tipoProductoCobCore(prod) === 'infaltable'"
                                                                     class="px-3 py-2 rounded-[8px] border border-black/[0.07] border-l-[3px] border-l-orange-500 bg-white text-[#1D1D1F] text-[10px] font-sans flex flex-wrap items-center justify-between gap-2 shadow-2xs"
                                                                   >
                                                                     <div class="font-medium text-[#48484A]">
-                                                                      <span class="font-bold text-orange-600">Infaltable (Mix de ruta):</span>
+                                                                      <span class="font-bold text-orange-600">
+                                                                        {{ prod.pareto_ruta_info?.origen === 'PARETO_RADIO'
+                                                                          ? `Infaltable (Radio ${Math.round((prod.pareto_ruta_info.radio_metros || 1000) / 1000)} km · Todos los canales):`
+                                                                          : 'Infaltable (Respaldo Pareto de Ruta):' }}
+                                                                      </span>
                                                                       <template v-if="prod.pareto_ruta_info">
-                                                                        producto principal en la ruta, comprado por
+                                                                        <span v-if="prod.pareto_ruta_info.rank" class="font-mono font-bold text-[#1D1D1F] ml-1">Top #{{ prod.pareto_ruta_info.rank }}</span>
+                                                                        en {{ prod.pareto_ruta_info.mes_anterior || 'mes anterior' }}, comprado por
                                                                         <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</span>
-                                                                        clientes con
-                                                                        <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span>
-                                                                        en los últimos {{ mesesCerradosRuta.length || 3 }} meses cerrados.
+                                                                        <template v-if="prod.pareto_ruta_info.origen === 'PARETO_RADIO' && prod.pareto_ruta_info.vecinos_con_compra > 0">
+                                                                          de <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.vecinos_con_compra }}</span> vecinos ({{ formatPct(prod.pareto_ruta_info.pct_penetracion) }})
+                                                                        </template>
+                                                                        <template v-else>
+                                                                          clientes
+                                                                        </template>
+                                                                        con <span class="font-mono font-bold text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</span>
+                                                                        (Bs {{ formatNum(prod.pareto_ruta_info.total_monto, 0) }}).
                                                                       </template>
                                                                       <template v-else>
-                                                                        producto del mix principal de la ruta sin compras propias en los últimos {{ mesesCerradosRuta.length || 3 }} meses cerrados.
+                                                                        producto del Pareto de la zona sin compras propias en el periodo evaluado.
                                                                       </template>
                                                                     </div>
-                                                                    <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-[#1D1D1F] whitespace-nowrap">
-                                                                      Sugerido: {{ prod.cant_sugerida }} u × Bs {{ formatNum(prod.precio_ultima_compra, 2) }} = Bs {{ formatNum(prod.monto_sugerido, 2) }}
+                                                                    <div class="flex items-center gap-2 shrink-0">
+                                                                      <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-[#1D1D1F] whitespace-nowrap">
+                                                                        Sugerido: {{ prod.cant_sugerida }} u × Bs {{ formatNum(prod.precio_ultima_compra, 2) }} = Bs {{ formatNum(prod.monto_sugerido, 2) }}
+                                                                      </div>
+                                                                      <a
+                                                                        :href="urlMapaInfaltables(cli, r.ruta || cli.ruta || '')"
+                                                                        @click.stop
+                                                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-[9px] whitespace-nowrap transition-colors"
+                                                                      >
+                                                                        Ver en Mapa
+                                                                      </a>
                                                                     </div>
                                                                   </div>
 
@@ -4029,18 +4060,36 @@
                                 class="p-2 rounded-[7px] bg-white border border-black/[0.06] border-l-[3px] border-l-orange-500 text-[#48484A] space-y-1"
                               >
                                 <div>
-                                  <span class="font-bold text-orange-600">Infaltable (Mix de ruta): </span>
+                                  <span class="font-bold text-orange-600">
+                                    {{ prod.pareto_ruta_info?.origen === 'PARETO_RADIO'
+                                      ? `Infaltable (Radio ${Math.round((prod.pareto_ruta_info.radio_metros || 1000) / 1000)} km · Todos canales): `
+                                      : 'Infaltable (Respaldo Ruta): ' }}
+                                  </span>
                                   <template v-if="prod.pareto_ruta_info">
-                                    comprado por <strong class="font-mono text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</strong> clientes
-                                    con <strong class="font-mono text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</strong>
-                                    en los últimos {{ mesesCerradosRuta.length || 3 }} meses cerrados.
+                                    <strong v-if="prod.pareto_ruta_info.rank" class="font-mono text-[#1D1D1F]">Top #{{ prod.pareto_ruta_info.rank }}</strong>
+                                    ({{ prod.pareto_ruta_info.mes_anterior || 'mes anterior' }}), comprado por
+                                    <strong class="font-mono text-[#1D1D1F]">{{ prod.pareto_ruta_info.clientes_count }}</strong>
+                                    <template v-if="prod.pareto_ruta_info.origen === 'PARETO_RADIO' && prod.pareto_ruta_info.vecinos_con_compra > 0">
+                                      /{{ prod.pareto_ruta_info.vecinos_con_compra }} vecinos ({{ formatPct(prod.pareto_ruta_info.pct_penetracion) }})
+                                    </template>
+                                    <template v-else>clientes</template>
+                                    · <strong class="font-mono text-[#1D1D1F]">{{ prod.pareto_ruta_info.total_cantidad }} u</strong>.
                                   </template>
                                   <template v-else>
-                                    producto del mix principal de la ruta sin compras propias en los últimos {{ mesesCerradosRuta.length || 3 }} meses cerrados.
+                                    producto del Pareto de la zona sin compras propias en el periodo evaluado.
                                   </template>
                                 </div>
-                                <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-[#1D1D1F]">
-                                  Sugerido: {{ prod.cant_sugerida }} u × Bs {{ formatNum(prod.precio_ultima_compra, 2) }} = Bs {{ formatNum(prod.monto_sugerido, 2) }}
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                  <div v-if="(prod.cant_sugerida || 0) > 0" class="font-mono text-[9.5px] font-bold text-[#1D1D1F]">
+                                    Sugerido: {{ prod.cant_sugerida }} u × Bs {{ formatNum(prod.precio_ultima_compra, 2) }} = Bs {{ formatNum(prod.monto_sugerido, 2) }}
+                                  </div>
+                                  <a
+                                    :href="urlMapaInfaltables(cli, r.ruta || cli.ruta || '')"
+                                    @click.stop
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-orange-50 text-orange-700 border border-orange-200 font-bold text-[9px]"
+                                  >
+                                    Ver Mapa 1 km
+                                  </a>
                                 </div>
                               </div>
 
@@ -6541,6 +6590,17 @@ const clienteParaFotos = ref(null)
 function abrirModalFotos(cli) {
   clienteParaFotos.value = cli
   modalFotosVisible.value = true
+}
+
+function urlMapaInfaltables(cli, ruta) {
+  const params = new URLSearchParams()
+  if (cli?.cliente_id) params.set('cliente_id', String(cli.cliente_id))
+  const r = ruta || cli?.ruta || ''
+  if (r) params.set('ruta', String(r))
+  const fc = store.filtrosAplicados?.fechaCorte || store.fechaCorte || ''
+  if (fc) params.set('fecha_corte', String(fc))
+  params.set('radio', '1000')
+  return `/supervisor/nexo/mapa-infaltables?${params.toString()}`
 }
 
 function cerrarModalFotos() {
