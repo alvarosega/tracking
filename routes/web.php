@@ -308,13 +308,22 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
 
     // Módulo Altas & Ediciones (Dividido en 2 submódulos: Nuevas Altas y Modificaciones)
     Route::prefix('altas-ediciones')->name('altas-ediciones.')->middleware('module.access:altas-ediciones')->group(function () {
-        Route::get('/', [SupervisorAltasEdicionesController::class, 'index'])->name('index');
+        Route::get('/', function (\Illuminate\Http\Request $request) {
+            $user = $request->user();
+            if ($user->hasModuleAccess('altas-ediciones', 'altas')) {
+                return redirect()->route('supervisor.altas-ediciones.altas');
+            }
+            if ($user->hasModuleAccess('altas-ediciones', 'modificaciones')) {
+                return redirect()->route('supervisor.altas-ediciones.modificaciones');
+            }
+            return redirect()->route('supervisor.index')->with('warning', 'No tienes submódulos habilitados en Altas & Ediciones.');
+        })->name('index');
 
         // Submódulo 1: Nuevas Altas
-        Route::get('/altas', [SupervisorAltasEdicionesController::class, 'altas'])->name('altas');
+        Route::get('/altas', [SupervisorAltasEdicionesController::class, 'altas'])->middleware('module.access:altas-ediciones,altas')->name('altas');
 
         // Submódulo 2: Modificaciones
-        Route::get('/modificaciones', [SupervisorAltasEdicionesController::class, 'modificaciones'])->name('modificaciones');
+        Route::get('/modificaciones', [SupervisorAltasEdicionesController::class, 'modificaciones'])->middleware('module.access:altas-ediciones,modificaciones')->name('modificaciones');
 
         Route::get('/fotos-cliente/{clienteId}', [SupervisorAltasEdicionesController::class, 'fotosCliente'])->name('fotos-cliente');
         Route::post('/data', [SupervisorAltasEdicionesController::class, 'data'])->name('data');
@@ -323,7 +332,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::post('/resolver-duplicados', [SupervisorAltasEdicionesController::class, 'resolverDuplicados'])->name('resolver-duplicados');
         Route::get('/cliente/{clienteId}/versiones', [SupervisorAltasEdicionesController::class, 'versionesCliente'])->name('cliente-versiones');
         Route::post('/{id}/estado', [SupervisorAltasEdicionesController::class, 'cambiarEstado'])->name('cambiar-estado');
-        Route::post('/cercanos', [SupervisorAltasEdicionesController::class, 'cercanos'])->name('cercanos');
+        Route::post('/cercanos', [SupervisorAltasEdicionesController::class, 'cercanos'])->middleware('module.access:altas-ediciones,cercanos')->name('cercanos');
     });
 
     // Módulo Auditoría de Visitas & Cobertura Fotográfica
@@ -393,7 +402,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     });
 
     // Módulo Días de Visita Ruteo (Asignación de días de pan_ruteo por ruta comercial)
-    Route::prefix('dias-ruteo')->name('dias-ruteo.')->middleware('module.access:horarios')->group(function () {
+    Route::prefix('dias-ruteo')->name('dias-ruteo.')->middleware('module.access:horarios,dias-ruteo')->group(function () {
         Route::get('/', [SupervisorDiasRuteoController::class, 'index'])->name('index');
         Route::post('/data', [SupervisorDiasRuteoController::class, 'data'])->name('data');
         Route::post('/update', [SupervisorDiasRuteoController::class, 'update'])->name('update');
@@ -401,7 +410,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     });
 
     // Módulo Fecha Pizarra Móvil (Selección de fecha de preventa para la Pizarra Unilever)
-    Route::prefix('pizarra-fecha')->name('pizarra-fecha.')->middleware('module.access:horarios')->group(function () {
+    Route::prefix('pizarra-fecha')->name('pizarra-fecha.')->middleware('module.access:horarios,pizarra-fecha')->group(function () {
         Route::get('/', [SupervisorPizarraFechaController::class, 'index'])->name('index');
         Route::post('/data', [SupervisorPizarraFechaController::class, 'data'])->name('data');
         Route::post('/update', [SupervisorPizarraFechaController::class, 'update'])->name('update');
@@ -409,7 +418,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     });
 
     // Módulo Ventana Histórica para Toma de Stock de Cliente (Android)
-    Route::prefix('stock-ventana')->name('stock-ventana.')->middleware('module.access:modulos')->group(function () {
+    Route::prefix('stock-ventana')->name('stock-ventana.')->middleware('module.access:modulos,stock-ventana')->group(function () {
         Route::get('/', [SupervisorStockVentanaController::class, 'index'])->name('index');
         Route::post('/data', [SupervisorStockVentanaController::class, 'data'])->name('data');
         Route::post('/global', [SupervisorStockVentanaController::class, 'updateGlobal'])->name('global');
@@ -422,7 +431,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     });
 
     // Módulo Ventana y Días para Pedidos Rechazados (Android)
-    Route::prefix('rechazos-ventana')->name('rechazos-ventana.')->middleware('module.access:modulos')->group(function () {
+    Route::prefix('rechazos-ventana')->name('rechazos-ventana.')->middleware('module.access:modulos,rechazos-ventana')->group(function () {
         Route::get('/', [SupervisorRechazosVentanaController::class, 'index'])->name('index');
         Route::post('/data', [SupervisorRechazosVentanaController::class, 'data'])->name('data');
         Route::post('/global', [SupervisorRechazosVentanaController::class, 'updateGlobal'])->name('global');

@@ -827,9 +827,10 @@ async function guardarMatrizCompleta() {
     mensajeExito.value = `Se guardaron los permisos para ${supervisorSeleccionado.value.username}.`
     hayCambiosSinGuardar.value = false
 
-    // Actualizar datos del supervisor en la lista
+    // Actualizar datos del supervisor en la lista y resincronizar estado local
     supervisorSeleccionado.value.permissions_map = data.permissions_map
     supervisorSeleccionado.value.total_custom_rules = permissionsPayload.length
+    cargarEstadoPermisos(supervisorSeleccionado.value)
   } catch (err) {
     mensajeError.value = err.response?.data?.message || err.message || 'Error al guardar la matriz de permisos.'
   } finally {

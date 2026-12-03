@@ -145,22 +145,30 @@ class User extends Authenticatable
 
         // 2. Verificar submódulo si fue provisto
         if ($subKey !== '') {
+            // Buscar primero regla explícita exacta para (moduleKey, subKey)
             $subPerm = $permissions->first(function ($p) use ($moduleKey, $subKey) {
-                if ($p->module_key !== $moduleKey) {
-                    return false;
-                }
-                $itemSub = (string)($p->submodule_key ?? '');
-                if ($itemSub === $subKey) {
-                    return true;
-                }
-                if ($moduleKey === 'preventas' && in_array($subKey, ['pizarra-visual', 'entrega-preventas'], true) && in_array($itemSub, ['mapa', 'cumplimiento', 'pizarra-visual'], true)) {
-                    return true;
-                }
-                if ($moduleKey === 'saneamiento' && $subKey === 'cronologico' && $itemSub === 'visor') {
-                    return true;
-                }
-                return false;
+                return $p->module_key === $moduleKey && (string)($p->submodule_key ?? '') === $subKey;
             });
+
+            // Compatibilidad retroactiva SOLO si no existe regla explícita para el submódulo solicitado
+            if (!$subPerm) {
+                $subPerm = $permissions->first(function ($p) use ($moduleKey, $subKey) {
+                    if ($p->module_key !== $moduleKey) {
+                        return false;
+                    }
+                    $itemSub = (string)($p->submodule_key ?? '');
+                    if ($moduleKey === 'preventas' && in_array($subKey, ['pizarra-visual', 'entrega-preventas'], true) && in_array($itemSub, ['mapa', 'cumplimiento'], true)) {
+                        return true;
+                    }
+                    if ($moduleKey === 'saneamiento' && $subKey === 'cronologico' && $itemSub === 'visor') {
+                        return true;
+                    }
+                    if ($moduleKey === 'altas-ediciones' && in_array($subKey, ['altas', 'modificaciones'], true) && $itemSub === 'listado') {
+                        return true;
+                    }
+                    return false;
+                });
+            }
 
             // Si el submódulo no está explícitamente concedido o está deshabilitado, denegar acceso
             if (!$subPerm || !$subPerm->is_allowed) {
@@ -254,6 +262,22 @@ class User extends Authenticatable
         if (isset($submodulesMap['preventas.cumplimiento']) && !isset($submodulesMap['preventas.entrega-preventas'])) {
             $submodulesMap['preventas.entrega-preventas'] = $submodulesMap['preventas.cumplimiento'];
             $canWriteMap['preventas.entrega-preventas'] = $canWriteMap['preventas.cumplimiento'] ?? false;
+        }
+
+        if (isset($submodulesMap['saneamiento.visor']) && !isset($submodulesMap['saneamiento.cronologico'])) {
+            $submodulesMap['saneamiento.cronologico'] = $submodulesMap['saneamiento.visor'];
+            $canWriteMap['saneamiento.cronologico'] = $canWriteMap['saneamiento.visor'] ?? false;
+        }
+
+        if (isset($submodulesMap['altas-ediciones.listado'])) {
+            if (!isset($submodulesMap['altas-ediciones.altas'])) {
+                $submodulesMap['altas-ediciones.altas'] = $submodulesMap['altas-ediciones.listado'];
+                $canWriteMap['altas-ediciones.altas'] = $canWriteMap['altas-ediciones.listado'] ?? false;
+            }
+            if (!isset($submodulesMap['altas-ediciones.modificaciones'])) {
+                $submodulesMap['altas-ediciones.modificaciones'] = $submodulesMap['altas-ediciones.listado'];
+                $canWriteMap['altas-ediciones.modificaciones'] = $canWriteMap['altas-ediciones.listado'] ?? false;
+            }
         }
 
         if (!isset($modulesMap['nexo']) && ($modulesMap['avance'] ?? false) && ($submodulesMap['avance.cumplimiento'] ?? false)) {
