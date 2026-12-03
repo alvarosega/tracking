@@ -10,7 +10,6 @@ use App\Models\AppModule;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class PizarraController extends Controller
@@ -42,22 +41,9 @@ class PizarraController extends Controller
             if ($modo === 'fecha_fija' && !empty($fechaConfig)) {
                 $fecha = (string) $fechaConfig;
             } else {
-                $fechaHoy = $nowBolivia->toDateString();
-                $tienePreventasHoy = DB::connection('supervisor')
-                    ->table('fact_preventas')
-                    ->where('fecha_norm', $fechaHoy)
-                    ->where('monto_final', '>', 0)
-                    ->exists();
-
-                if ($tienePreventasHoy) {
-                    $fecha = $fechaHoy;
-                } else {
-                    $maxFecha = DB::connection('supervisor')
-                        ->table('fact_preventas')
-                        ->where('monto_final', '>', 0)
-                        ->max('fecha_norm');
-                    $fecha = $maxFecha ?: $fechaHoy;
-                }
+                // En modo 'hoy' (Día en curso) siempre se evalúa estrictamente el día actual (America/La_Paz),
+                // sin retroceder a la última fecha con preventas históricas.
+                $fecha = $nowBolivia->toDateString();
             }
         }
 

@@ -134,25 +134,13 @@ class SupervisorPizarraFechaController extends Controller
         $modo = $modulo->getConfigValue('modo', 'hoy');
         $fechaConfigurada = $modulo->getConfigValue('fecha_especifica');
 
-        // Determinar fecha activa efectiva que los vendedores ven en sus celulares
+        // Determinar fecha activa efectiva que los vendedores ven en sus celulares:
+        // En modo 'hoy' (Día en curso) siempre debe ser estrictamente el día actual (America/La_Paz),
+        // sin retroceder a fechas anteriores aunque aún no existan preventas sincronizadas hoy.
         if ($modo === 'fecha_fija' && !empty($fechaConfigurada)) {
             $fechaActivaEfectiva = (string) $fechaConfigurada;
         } else {
-            $tienePreventasHoy = DB::connection('supervisor')
-                ->table('fact_preventas')
-                ->where('fecha_norm', $fechaHoy)
-                ->where('monto_final', '>', 0)
-                ->exists();
-
-            if ($tienePreventasHoy) {
-                $fechaActivaEfectiva = $fechaHoy;
-            } else {
-                $maxFecha = DB::connection('supervisor')
-                    ->table('fact_preventas')
-                    ->where('monto_final', '>', 0)
-                    ->max('fecha_norm');
-                $fechaActivaEfectiva = $maxFecha ?: $fechaHoy;
-            }
+            $fechaActivaEfectiva = $fechaHoy;
         }
 
         // Obtener historial de las últimas 15 fechas con preventas registradas
@@ -200,7 +188,8 @@ class SupervisorPizarraFechaController extends Controller
                 canales: [],
                 rutas: [],
                 estrictoHorario: false,
-                semanasHistoria: 13
+                semanasHistoria: 13,
+                validarApp: true
             );
 
             $kpisGlobales = $pizarraData['kpis_globales'] ?? [];
