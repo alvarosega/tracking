@@ -714,11 +714,13 @@ class GetAvanceClientesRutaAction
                 // Ordenar habituales por rotación en Bs descendente
                 uasort($habitualesCli, fn ($a, $b) => ($b['total_bs_3m'] ?? 0.0) <=> ($a['total_bs_3m'] ?? 0.0));
 
-                // PASO 2 y 3: Asignación base respetando TECHO HISTÓRICO estricto
+                // PASO 2 y 3: Asignación base de Hábito (techo máximo 85% de la cuota para reservar al menos 15% a Infaltable PPA)
+                $cuotaHabitoMax = round($cuotaObj * 0.85, 2);
+                $minimoInfaltableBs = round($cuotaObj * 0.15, 2);
                 $subtotalBase = 0.0;
                 foreach ($habitualesCli as $pk => &$hInfo) {
                     $mix_j = $ventaTotalHabitual > 0 ? ($hInfo['total_bs_3m'] / $ventaTotalHabitual) : (1.0 / count($habitualesCli));
-                    $presupuestoTeorico_j = $cuotaObj * $mix_j;
+                    $presupuestoTeorico_j = $cuotaHabitoMax * $mix_j;
                     $pj = $hInfo['precio'];
 
                     $c3m = (int) ($hInfo['cantidad_3m'] ?? 0);
@@ -732,9 +734,9 @@ class GetAvanceClientesRutaAction
                 }
                 unset($hInfo);
 
-                // PASO 4: Si subtotalBase < cuotaObj (queda brecha):
+                // PASO 4: Si subtotalBase < cuotaHabitoMax (queda brecha dentro del 85% de hábito):
                 // Prioridad 1: Productos que el cliente ya conoce (historial no habitual del cliente, a 4 unidades)
-                if ($subtotalBase < $cuotaObj) {
+                if ($subtotalBase < $cuotaHabitoMax) {
                     $candidatosHist = [];
                     foreach ($pList as $pKey => $pData) {
                         if (!isset($habitualesCli[$pKey])) {
@@ -762,7 +764,7 @@ class GetAvanceClientesRutaAction
                     });
 
                     foreach ($candidatosHist as $cHist) {
-                        if ($subtotalBase >= $cuotaObj) {
+                        if ($subtotalBase >= $cuotaHabitoMax) {
                             break;
                         }
                         $pk = $cHist['pKey'];
@@ -788,9 +790,10 @@ class GetAvanceClientesRutaAction
                     }
                 }
 
-                // Prioridad 2: Si aún queda brecha, completar con Infaltables del Pareto geográfico (radio 1 km, todos los canales, mes anterior)
-                // Con respaldo automático del Pareto del mes anterior de la ruta si no tiene GPS o vecinos con compra.
-                if ($subtotalBase < $cuotaObj) {
+                // Prioridad 2: Infaltable (PPA) obligatorio (mínimo 15% de cuotaObj, o toda la brecha hasta cuotaObj si es mayor)
+                // Pareto geográfico (radio 1 km, todos los canales, mes anterior) con respaldo de ruta si no tiene GPS o vecinos.
+                $objetivoInfaltableBs = round(max($cuotaObj - $subtotalBase, $minimoInfaltableBs), 2);
+                if ($objetivoInfaltableBs > 0.0) {
                     $paretoGeoRes = $this->paretoGeoService->obtenerParetoCliente(
                         clienteId: $cId,
                         fechaCorte: $fechaCorte,
@@ -800,9 +803,10 @@ class GetAvanceClientesRutaAction
                     );
                     $paretoCandidatos = $paretoGeoRes['pareto'] ?? [];
                     $origenPareto = (string) ($paretoGeoRes['origen'] ?? 'PARETO_RADIO');
+                    $acumInfaltableBs = 0.0;
 
                     foreach ($paretoCandidatos as $pKey => $pItem) {
-                        if ($subtotalBase >= $cuotaObj) {
+                        if ($acumInfaltableBs >= $objetivoInfaltableBs) {
                             break;
                         }
                         if (isset($habitualesCli[$pKey])) {
@@ -833,6 +837,7 @@ class GetAvanceClientesRutaAction
                             'es_core_pareto' => true,
                             'tipo_origen' => $origenPareto,
                         ];
+                        $acumInfaltableBs = round($acumInfaltableBs + $montoNuevo, 2);
                         $subtotalBase = round($subtotalBase + $montoNuevo, 2);
                     }
                 }

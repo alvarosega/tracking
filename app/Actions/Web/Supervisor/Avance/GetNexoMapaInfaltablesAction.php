@@ -196,9 +196,9 @@ class GetNexoMapaInfaltablesAction
             }
         }
 
-        // Simular asignación de Infaltables (Prioridad 2: 4 u por SKU hasta cubrir cuotaObjetivo)
+        // Simular asignación de Infaltable (PPA): mínimo 15% de cuotaObjetivo, o toda la brecha hasta cuotaObjetivo si es mayor (4 u por SKU)
         $subtotalSimulado = $subtotalHabito;
-        $brechaAntesInfaltables = round(max(0.0, $cuotaObjetivo - $subtotalHabito), 2);
+        $brechaAntesInfaltables = round(max($cuotaObjetivo - $subtotalHabito, $cuotaObjetivo * 0.15), 2);
         $totalInfaltablesBs = 0.0;
         $totalInfaltablesSkus = 0;
 
@@ -216,7 +216,7 @@ class GetNexoMapaInfaltablesAction
                 $estadoEnPedido = 'HABITO';
                 $cantSugerida = (int) $habitosKeys[$pKey]['cant_sugerida'];
                 $montoSugerido = (float) $habitosKeys[$pKey]['monto_sugerido'];
-            } elseif ($subtotalSimulado < $cuotaObjetivo && $precio > 0.0) {
+            } elseif ($totalInfaltablesBs < $brechaAntesInfaltables && $precio > 0.0) {
                 $estadoEnPedido = 'INFALTABLE';
                 $cantSugerida = 4;
                 $montoSugerido = round(4 * $precio, 2);

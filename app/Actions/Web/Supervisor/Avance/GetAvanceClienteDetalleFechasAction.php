@@ -414,11 +414,13 @@ class GetAvanceClienteDetalleFechasAction
                 $ventaTotalHabitual += (float) ($productosResultado[$idx]['_monto_habitual_3m'] ?? $productosResultado[$idx]['total_bs_3m'] ?? 0.0);
             }
 
-            // PASO 3: Asignación base respetando TECHO HISTÓRICO estricto
+            // PASO 3: Asignación base de Hábito (techo máximo 85% de la cuota para reservar al menos 15% a Infaltable PPA)
+            $cuotaHabitoMax = round($cuotaCliente * 0.85, 2);
+            $minimoInfaltableBs = round($cuotaCliente * 0.15, 2);
             foreach ($indicesHabituales as $idx) {
                 $vj = (float) ($productosResultado[$idx]['_monto_habitual_3m'] ?? $productosResultado[$idx]['total_bs_3m'] ?? 0.0);
                 $mix_j = $ventaTotalHabitual > 0 ? ($vj / $ventaTotalHabitual) : (1.0 / count($indicesHabituales));
-                $presupuestoTeorico_j = $cuotaCliente * $mix_j;
+                $presupuestoTeorico_j = $cuotaHabitoMax * $mix_j;
                 $pj = (float) $productosResultado[$idx]['precio_ultima_compra'];
                 if ($pj <= 0.0) {
                     $pj = 1.0;
@@ -439,9 +441,9 @@ class GetAvanceClienteDetalleFechasAction
                 $totalUnidadesBase += $cantBase;
             }
 
-            // PASO 4: Si subtotalActual < cuotaCliente (queda brecha residual):
+            // PASO 4: Si subtotalActual < cuotaHabitoMax (queda brecha dentro del 85% de hábito):
             // Prioridad 1: Productos que el cliente ya conoce en los 3 meses cerrados (a 4 unidades)
-            if ($subtotalActual < $cuotaCliente) {
+            if ($subtotalActual < $cuotaHabitoMax) {
                 $candidatosHistorial = [];
                 foreach ($productosResultado as $idx => $pItem) {
                     if (($pItem['cant_sugerida'] ?? 0) === 0) {
@@ -466,7 +468,7 @@ class GetAvanceClienteDetalleFechasAction
                 });
 
                 foreach ($candidatosHistorial as $cand) {
-                    if ($subtotalActual >= $cuotaCliente) {
+                    if ($subtotalActual >= $cuotaHabitoMax) {
                         break;
                     }
                     $idx = $cand['idx'];
@@ -481,10 +483,11 @@ class GetAvanceClienteDetalleFechasAction
                 }
             }
 
-            // Prioridad 2: Si aún queda brecha, completar con Infaltables del Pareto geográfico (radio 1 km, todos los canales, mes anterior)
-            // Con respaldo automático del Pareto del mes anterior de toda la ruta si no tiene GPS o vecinos con compra.
+            // Prioridad 2: Infaltable (PPA) obligatorio (mínimo 15% de cuotaCliente, o toda la brecha hasta cuotaCliente si es mayor)
+            // Pareto geográfico (radio 1 km, todos los canales, mes anterior) con respaldo de ruta si no tiene GPS o vecinos.
             $paretoGeoMeta = null;
-            if ($subtotalActual < $cuotaCliente) {
+            $objetivoInfaltableBs = round(max($cuotaCliente - $subtotalActual, $minimoInfaltableBs), 2);
+            if ($objetivoInfaltableBs > 0.0) {
                 $paretoGeoRes = $this->paretoGeoService->obtenerParetoCliente(
                     clienteId: $clienteId,
                     fechaCorte: $fechaCorte,
@@ -509,8 +512,9 @@ class GetAvanceClienteDetalleFechasAction
                     $prodKeyToIndex[$pk] = $idx;
                 }
 
+                $acumInfaltableBs = 0.0;
                 foreach ($paretoAgrupado as $pk => $pInfo) {
-                    if ($subtotalActual >= $cuotaCliente) {
+                    if ($acumInfaltableBs >= $objetivoInfaltableBs) {
                         break;
                     }
 
@@ -585,6 +589,7 @@ class GetAvanceClienteDetalleFechasAction
                         $prodKeyToIndex[$pk] = count($productosResultado) - 1;
                     }
 
+                    $acumInfaltableBs = round($acumInfaltableBs + $montoNuevo, 2);
                     $subtotalActual = round($subtotalActual + $montoNuevo, 2);
                     $totalUnidadesBase += $cantNueva;
                 }
