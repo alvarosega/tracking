@@ -371,12 +371,12 @@
             <colgroup v-if="modoActivo === 'cob_core'">
               <col class="w-[44px]" />
               <col />
-              <col class="w-[116px]" />
-              <col class="w-[136px]" />
-              <col class="w-[124px]" />
-              <col class="w-[116px]" />
+              <col class="w-[108px]" />
+              <col class="w-[118px]" />
+              <col class="w-[132px]" />
+              <col class="w-[126px]" />
               <col class="w-[128px]" />
-              <col class="w-[88px]" />
+              <col class="w-[90px]" />
             </colgroup>
             <thead class="text-[#1D1D1F] font-bold text-[10px] uppercase tracking-tight">
               <tr>
@@ -405,6 +405,14 @@
                     Cartera Oficial
                   </th>
                   <th
+                    @click="toggleSortKpi('pct_cobertura_minima')"
+                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    :class="sortKpiCol === 'pct_cobertura_minima' ? 'bg-black/[0.05]' : ''"
+                    title="Cobertura con monto mínimo del canal (igual que Cobertura 100% de Avance KPIs)"
+                  >
+                    Cobertura
+                  </th>
+                  <th
                     @click="toggleSortKpi('total_sugerido_al_corte')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'total_sugerido_al_corte' ? 'bg-black/[0.05]' : ''"
@@ -418,15 +426,7 @@
                     :class="sortKpiCol === 'objetivo_al_corte' ? 'bg-black/[0.05]' : ''"
                     title="Objetivo acumulado al día de corte según jornadas transcurridas por día de visita (objetivo mensual como referencia debajo)"
                   >
-                    Objetivo
-                  </th>
-                  <th
-                    @click="toggleSortKpi('venta_mtd')"
-                    class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
-                    :class="sortKpiCol === 'venta_mtd' ? 'bg-black/[0.05]' : ''"
-                    title="Venta MTD estricta contra el pedido sugerido (Hábito de compra e Infaltables)"
-                  >
-                    Venta MTD
+                    Objetivo al Día
                   </th>
                   <th
                     @click="toggleSortKpi('venta_acumulada')"
@@ -440,7 +440,7 @@
                     @click="toggleSortKpi('pct_avance_cob_core')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono whitespace-nowrap shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct_avance_cob_core' ? 'bg-black/[0.05]' : ''"
-                    title="Porcentaje de avance contra el Objetivo al corte (Venta MTD / Objetivo al corte)"
+                    title="Porcentaje de avance contra el Objetivo al Día (Venta Acumulada / Objetivo al Día)"
                   >
                     % Avance
                   </th>
@@ -552,6 +552,13 @@
                     <td class="py-2 px-3 text-right font-medium text-[#48484A] whitespace-nowrap">{{ r.cartera ?? 0 }} Cli</td>
                     <td
                       class="py-2 px-3 text-right font-mono whitespace-nowrap"
+                      :title="`Cobertura con monto mínimo del canal: ${r.cobertura_minima ?? 0} de ${r.cartera ?? 0} clientes (${formatPct(r.pct_cobertura_minima)})`"
+                    >
+                      <div class="font-bold text-[#1D1D1F]">{{ r.cobertura_minima ?? 0 }} Cli</div>
+                      <div class="text-[9px] font-semibold" :class="colorPct(r.pct_cobertura_minima)">{{ formatPct(r.pct_cobertura_minima) }}</div>
+                    </td>
+                    <td
+                      class="py-2 px-3 text-right font-mono whitespace-nowrap"
                       :title="(r.total_sugerido || 0) > 0 ? `Compra sugerida al corte: Bs ${formatNum(r.total_sugerido_al_corte, 2)} | Mensual: Bs ${formatNum(r.total_sugerido, 2)}` : ''"
                     >
                       <template v-if="(r.total_sugerido || 0) > 0">
@@ -562,16 +569,13 @@
                     </td>
                     <td
                       class="py-2 px-3 text-right font-mono whitespace-nowrap"
-                      :title="(r.objetivo_mes || 0) > 0 ? `Objetivo al corte: Bs ${formatNum(r.objetivo_al_corte, 2)} | Objetivo mensual: Bs ${formatNum(r.objetivo_mes, 2)}` : ''"
+                      :title="(r.objetivo_mes || 0) > 0 ? `Objetivo al Día: Bs ${formatNum(r.objetivo_al_corte, 2)} | Objetivo mensual: Bs ${formatNum(r.objetivo_mes, 2)}` : ''"
                     >
                       <template v-if="(r.objetivo_mes || 0) > 0">
                         <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(r.objetivo_al_corte, 2) }}</div>
                         <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(r.objetivo_mes, 2) }}</div>
                       </template>
                       <span v-else class="text-[#86868B]">-</span>
-                    </td>
-                    <td class="py-2 px-3 text-right font-mono font-semibold text-[#1D1D1F] whitespace-nowrap">
-                      Bs {{ formatNum(r.venta_mtd ?? r.logrado, 2) }}
                     </td>
                     <td
                       class="py-2 px-3 text-right font-mono font-semibold whitespace-nowrap"
@@ -583,6 +587,7 @@
                     <td
                       class="py-2 px-3 text-right font-mono font-bold text-[12px] whitespace-nowrap"
                       :class="(r.objetivo_al_corte || 0) > 0 ? colorPct(r.pct_avance_cob_core) : 'text-[#86868B] font-normal'"
+                      :title="(r.objetivo_al_corte || 0) > 0 ? `Venta Acumulada (Bs ${formatNum(r.venta_acumulada, 2)}) / Objetivo al Día (Bs ${formatNum(r.objetivo_al_corte, 2)})` : ''"
                     >
                       {{ (r.objetivo_al_corte || 0) > 0 ? `${formatNum(r.pct_avance_cob_core, 2)}%` : '-' }}
                     </td>
@@ -1109,23 +1114,23 @@
                           <colgroup>
                             <col class="w-[44px]" />
                             <col />
-                            <col class="w-[116px]" />
-                            <col class="w-[136px]" />
-                            <col class="w-[124px]" />
-                            <col class="w-[116px]" />
+                            <col class="w-[108px]" />
+                            <col class="w-[118px]" />
+                            <col class="w-[132px]" />
+                            <col class="w-[126px]" />
                             <col class="w-[128px]" />
-                            <col class="w-[88px]" />
+                            <col class="w-[90px]" />
                           </colgroup>
                           <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                             <tr>
                               <th class="py-2 px-3 text-center">#</th>
                               <th class="py-2 px-3 font-sans text-[#1D1D1F] whitespace-nowrap">Día de Visita</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">Cartera Oficial</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Clientes cubiertos con monto mínimo del canal">Cobertura</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Compra Sugerida del Día">Compra Sugerida</th>
-                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Objetivo por Día">Objetivo</th>
-                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">Venta MTD</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Objetivo al Día">Objetivo al Día</th>
                               <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Venta total real facturada del mes para los clientes del día">Venta Acumulada</th>
-                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap">% Avance</th>
+                              <th class="py-2 px-3 text-right font-mono text-[#1D1D1F] whitespace-nowrap" title="Venta Acumulada / Objetivo al Día">% Avance</th>
                             </tr>
                           </thead>
                           <tbody class="divide-y divide-black/[0.04] bg-white font-mono tabular-nums">
@@ -1158,6 +1163,13 @@
                                 </td>
                                 <td
                                   class="py-2 px-3 text-right whitespace-nowrap"
+                                  :title="`Cobertura con monto mínimo en ${g.dia}: ${g.cobertura_minima} de ${g.total_clientes} clientes (${formatPct(g.pct_cobertura_minima)})`"
+                                >
+                                  <div class="font-bold text-[#1D1D1F]">{{ g.cobertura_minima }} Cli</div>
+                                  <div class="text-[8.5px] font-semibold" :class="colorPct(g.pct_cobertura_minima)">{{ formatPct(g.pct_cobertura_minima) }}</div>
+                                </td>
+                                <td
+                                  class="py-2 px-3 text-right whitespace-nowrap"
                                   :title="`Compra sugerida por jornada: Bs ${formatNum(g.sugerido_por_jornada, 2)} (${g.jornadas_corte}/${g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(g.total_sugerido, 2)}`"
                                 >
                                   <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
@@ -1174,9 +1186,6 @@
                                     <span v-if="g.jornadas_mes > 0">{{ g.jornadas_corte }}/{{ g.jornadas_mes }} · </span>Mes Bs {{ formatNum(g.total_objetivo, 2) }}
                                   </div>
                                 </td>
-                                <td class="py-2 px-3 text-right font-semibold whitespace-nowrap" :class="g.total_mtd > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
-                                  {{ g.total_mtd > 0 ? `Bs ${formatNum(g.total_mtd, 2)}` : '-' }}
-                                </td>
                                 <td
                                   class="py-2 px-3 text-right font-semibold whitespace-nowrap"
                                   :class="g.total_venta_acumulada > 0 ? 'text-[#0071E3]' : 'text-[#86868B] font-normal'"
@@ -1187,6 +1196,7 @@
                                 <td
                                   class="py-2 px-3 text-right font-bold text-[11px] whitespace-nowrap"
                                   :class="g.total_objetivo_al_corte > 0 ? colorPct(g.pct_avance) : 'text-[#86868B] font-normal'"
+                                  :title="g.total_objetivo_al_corte > 0 ? `Venta Acumulada (Bs ${formatNum(g.total_venta_acumulada, 2)}) / Objetivo al Día (Bs ${formatNum(g.total_objetivo_al_corte, 2)})` : ''"
                                 >
                                   {{ g.total_objetivo_al_corte > 0 ? `${formatNum(g.pct_avance, 2)}%` : '-' }}
                                 </td>
@@ -1202,13 +1212,13 @@
                                           <col class="w-[42px]" />
                                           <col class="w-[64px]" />
                                           <col />
-                                          <col class="w-[128px]" />
-                                          <col class="w-[46px]" />
-                                          <col class="w-[136px]" />
                                           <col class="w-[124px]" />
-                                          <col class="w-[116px]" />
+                                          <col class="w-[46px]" />
+                                          <col class="w-[104px]" />
+                                          <col class="w-[132px]" />
+                                          <col class="w-[126px]" />
                                           <col class="w-[128px]" />
-                                          <col class="w-[88px]" />
+                                          <col class="w-[90px]" />
                                         </colgroup>
                                         <thead class="bg-[#F8F8FA] text-[#48484A] font-bold uppercase text-[9.5px] tracking-tight border-b border-black/[0.06]">
                                           <tr>
@@ -1280,6 +1290,17 @@
                                             </th>
                                             <th class="py-2 px-1.5 text-center font-mono whitespace-nowrap">Foto</th>
                                             <th
+                                              class="py-2 px-2 text-center font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
+                                              :class="sortClientesCol === 'cumple_cobertura_minima' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
+                                              @click="ordenarClientes('cumple_cobertura_minima')"
+                                              title="Cobertura con monto mínimo del canal (igual que Cobertura 100%)"
+                                            >
+                                              <div class="flex items-center justify-center gap-1">
+                                                <span>Cobertura</span>
+                                                <span v-if="sortClientesCol === 'cumple_cobertura_minima'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                              </div>
+                                            </th>
+                                            <th
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'total_sugerido' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('total_sugerido')"
@@ -1294,22 +1315,11 @@
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'cuota_objetivo' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('cuota_objetivo')"
-                                              title="Ordenar por Objetivo al corte del Cliente (Bs)"
+                                              title="Ordenar por Objetivo al Día del Cliente (Bs)"
                                             >
                                               <div class="flex items-center justify-end gap-1">
-                                                <span>Objetivo</span>
+                                                <span>Objetivo al Día</span>
                                                 <span v-if="sortClientesCol === 'cuota_objetivo'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                              </div>
-                                            </th>
-                                            <th
-                                              class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
-                                              :class="sortClientesCol === 'monto_bs' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
-                                              @click="ordenarClientes('monto_bs')"
-                                              title="Ordenar por Monto MTD estricto contra sugerido (Bs)"
-                                            >
-                                              <div class="flex items-center justify-end gap-1">
-                                                <span>Venta MTD</span>
-                                                <span v-if="sortClientesCol === 'monto_bs'" class="text-[9px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                               </div>
                                             </th>
                                             <th
@@ -1327,7 +1337,7 @@
                                               class="py-2 px-3 text-right font-mono cursor-pointer hover:bg-black/[0.04] transition-colors whitespace-nowrap"
                                               :class="sortClientesCol === 'pct_avance_sugerido' ? 'text-[#1D1D1F] bg-black/[0.04]' : ''"
                                               @click="ordenarClientes('pct_avance_sugerido')"
-                                              title="Ordenar por % Avance contra Objetivo al corte"
+                                              title="Ordenar por % Avance (Venta Acumulada / Objetivo al Día)"
                                             >
                                               <div class="flex items-center justify-end gap-1">
                                                 <span>% Avance</span>
@@ -1416,6 +1426,26 @@
                                                 </button>
                                               </td>
                                               <td
+                                                class="py-1.5 px-2 text-center font-sans whitespace-nowrap align-middle"
+                                                :title="cli.cumple_cobertura_minima
+                                                  ? `Cubierto (${cli.umbral_operador || '>='} Bs ${cli.umbral_minimo || 0})`
+                                                  : ((cli.venta_acumulada || 0) > 0 ? `Bajo umbral mínimo (${cli.umbral_operador || '>='} Bs ${cli.umbral_minimo || 0})` : 'Sin compra')"
+                                              >
+                                                <span
+                                                  v-if="cli.cumple_cobertura_minima"
+                                                  class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                                >
+                                                  Cubierto
+                                                </span>
+                                                <span
+                                                  v-else-if="(cli.venta_acumulada || 0) > 0"
+                                                  class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                                                >
+                                                  Bajo Umbral
+                                                </span>
+                                                <span v-else class="text-[#C7C7CC] font-mono">-</span>
+                                              </td>
+                                              <td
                                                 class="py-1.5 px-3 text-right whitespace-nowrap"
                                                 :title="(cli.total_sugerido || 0) > 0 ? `Compra sugerida al corte: Bs ${formatNum(sugeridoAlCorteCliente(cli), 2)} (${cli.jornadas_corte_dia ?? g.jornadas_corte}/${cli.jornadas_mes_dia ?? g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(cli.total_sugerido, 2)}` : ''"
                                               >
@@ -1429,16 +1459,13 @@
                                               </td>
                                               <td
                                                 class="py-1.5 px-3 text-right whitespace-nowrap"
-                                                :title="(cli.cuota_objetivo || 0) > 0 ? `Objetivo al corte: Bs ${formatNum(objetivoAlCorteCliente(cli), 2)} (${cli.jornadas_corte_dia ?? g.jornadas_corte}/${cli.jornadas_mes_dia ?? g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(cli.cuota_objetivo, 2)}` : ''"
+                                                :title="(cli.cuota_objetivo || 0) > 0 ? `Objetivo al Día: Bs ${formatNum(objetivoAlCorteCliente(cli), 2)} (${cli.jornadas_corte_dia ?? g.jornadas_corte}/${cli.jornadas_mes_dia ?? g.jornadas_mes} jornadas) | Mensual: Bs ${formatNum(cli.cuota_objetivo, 2)}` : ''"
                                               >
                                                 <template v-if="(cli.cuota_objetivo || 0) > 0">
                                                   <div class="font-medium text-[#1D1D1F]">Bs {{ formatNum(objetivoAlCorteCliente(cli), 2) }}</div>
                                                   <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(cli.cuota_objetivo, 2) }}</div>
                                                 </template>
                                                 <span v-else class="text-[#86868B]">-</span>
-                                              </td>
-                                              <td class="py-1.5 px-3 text-right whitespace-nowrap" :class="(cli.monto_bs || 0) > 0 ? 'font-bold text-[#1D1D1F]' : 'text-[#86868B]'">
-                                                {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
                                               </td>
                                               <td
                                                 class="py-1.5 px-3 text-right whitespace-nowrap"
@@ -1449,9 +1476,10 @@
                                               </td>
                                               <td
                                                 class="py-1.5 px-3 text-right font-bold whitespace-nowrap"
-                                                :class="objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? colorPct(pctAvanceClienteObjetivo(cli)) : 'text-[#86868B] font-normal'"
+                                                :class="objetivoAlCorteCliente(cli) > 0 && (cli.venta_acumulada || 0) > 0 ? colorPct(pctAvanceClienteObjetivo(cli)) : 'text-[#86868B] font-normal'"
+                                                :title="objetivoAlCorteCliente(cli) > 0 ? `Venta Acumulada (Bs ${formatNum(cli.venta_acumulada, 2)}) / Objetivo al Día (Bs ${formatNum(objetivoAlCorteCliente(cli), 2)})` : ''"
                                               >
-                                                {{ objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? `${formatNum(pctAvanceClienteObjetivo(cli), 1)}%` : '-' }}
+                                                {{ objetivoAlCorteCliente(cli) > 0 && (cli.venta_acumulada || 0) > 0 ? `${formatNum(pctAvanceClienteObjetivo(cli), 1)}%` : '-' }}
                                               </td>
                                             </tr>
 
@@ -1838,6 +1866,10 @@
                                             <td colspan="5" class="py-1.5 px-3 text-left text-[10px] text-[#6E6E73] font-sans">
                                               TOTAL {{ g.dia.toUpperCase() }} ({{ clientesDelDiaFiltrados(g).length }} clientes)
                                             </td>
+                                            <td class="py-1.5 px-2 text-center whitespace-nowrap">
+                                              <div class="text-[#1D1D1F]">{{ g.cobertura_minima }} Cli</div>
+                                              <div class="text-[8.5px] font-semibold" :class="colorPct(g.pct_cobertura_minima)">{{ formatPct(g.pct_cobertura_minima) }}</div>
+                                            </td>
                                             <td class="py-1.5 px-3 text-right whitespace-nowrap">
                                               <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
                                               <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(g.total_sugerido, 2) }}</div>
@@ -1845,9 +1877,6 @@
                                             <td class="py-1.5 px-3 text-right whitespace-nowrap">
                                               <div class="text-[#1D1D1F]">Bs {{ formatNum(g.total_objetivo_al_corte, 2) }}</div>
                                               <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(g.total_objetivo, 2) }}</div>
-                                            </td>
-                                            <td class="py-1.5 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
-                                              Bs {{ formatNum(g.total_mtd, 2) }}
                                             </td>
                                             <td class="py-1.5 px-3 text-right text-[#0071E3] whitespace-nowrap">
                                               Bs {{ formatNum(g.total_venta_acumulada, 2) }}
@@ -1876,15 +1905,16 @@
                                 {{ carteraClientes.length }} Cli
                               </td>
                               <td class="py-2 px-3 text-right whitespace-nowrap">
+                                <div class="text-[#1D1D1F]">{{ totalCoberturaMinimaRuta }} Cli</div>
+                                <div class="text-[8.5px] font-semibold" :class="colorPct(pctCoberturaMinimaRuta)">{{ formatPct(pctCoberturaMinimaRuta) }}</div>
+                              </td>
+                              <td class="py-2 px-3 text-right whitespace-nowrap">
                                 <div class="text-[#1D1D1F]">Bs {{ formatNum(totalSugeridoAlCorteRuta, 2) }}</div>
                                 <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totales3mRuta.total_sugerido || totalSugeridoCartera, 2) }}</div>
                               </td>
                               <td class="py-2 px-3 text-right whitespace-nowrap">
                                 <div class="text-[#1D1D1F]">Bs {{ formatNum(totalObjetivoAlCorteRuta, 2) }}</div>
                                 <div class="text-[8.5px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totales3mRuta.objetivo_mes || totalObjetivoClientes, 2) }}</div>
-                              </td>
-                              <td class="py-2 px-3 text-right text-[#1D1D1F] whitespace-nowrap">
-                                Bs {{ formatNum(totalVentaCartera, 2) }}
                               </td>
                               <td class="py-2 px-3 text-right text-[#0071E3] whitespace-nowrap">
                                 Bs {{ formatNum(totalVentaAcumuladaCartera, 2) }}
@@ -2040,27 +2070,28 @@
                                 </th>
                               </template>
                               <template v-else-if="esCobertura">
-                                <th
-                                  class="py-1.5 px-2.5 text-right w-28 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'monto_bs' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('monto_bs')"
-                                  title="Ordenar por Total Comprado (Bs)"
-                                >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>Comprado (Bs)</span>
-                                    <span v-if="sortClientesCol === 'monto_bs'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
-                                  </div>
+                                <th class="py-1.5 px-2.5 text-center w-20 font-mono">
+                                  <span>Padrón</span>
                                 </th>
                                 <th
-                                  class="py-1.5 px-2.5 text-right w-20 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
-                                  :class="sortClientesCol === 'cantidad' ? 'text-[#0071E3]' : ''"
-                                  @click="ordenarClientes('cantidad')"
-                                  title="Ordenar por Unidades Compradas"
+                                  class="py-1.5 px-2.5 text-center w-24 font-mono cursor-pointer hover:bg-black/[0.04] transition-colors"
+                                  :class="sortClientesCol === 'tiene_logro' ? 'text-[#0071E3]' : ''"
+                                  @click="ordenarClientes('tiene_logro')"
+                                  title="Ordenar por estado de cobertura"
                                 >
-                                  <div class="flex items-center justify-end gap-1">
-                                    <span>Cant (u)</span>
-                                    <span v-if="sortClientesCol === 'cantidad'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
+                                  <div class="flex items-center justify-center gap-1">
+                                    <span>Cubiertos</span>
+                                    <span v-if="sortClientesCol === 'tiene_logro'" class="text-[10px]">{{ sortClientesDir === 'asc' ? '▲' : '▼' }}</span>
                                   </div>
+                                </th>
+                                <th class="py-1.5 px-2.5 text-center w-24 font-mono">
+                                  <span>Bajo Umbral</span>
+                                </th>
+                                <th class="py-1.5 px-2.5 text-center w-24 font-mono">
+                                  <span>Sin Compra</span>
+                                </th>
+                                <th class="py-1.5 px-2.5 text-right w-24 font-mono">
+                                  <span>Avance</span>
                                 </th>
                               </template>
                               <template v-else>
@@ -2114,40 +2145,38 @@
                                     <span class="font-bold text-[11px] text-[#1D1D1F] uppercase tracking-wide">
                                       {{ fila.grupo.dia }}
                                     </span>
-                                    <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white border border-black/[0.08] text-[#48484A]">
+                                    <span
+                                      v-if="!esCobertura"
+                                      class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white border border-black/[0.08] text-[#48484A]"
+                                    >
                                       {{ fila.grupo.total_clientes }} {{ fila.grupo.total_clientes === 1 ? 'cliente' : 'clientes' }}
                                     </span>
-                                    <template v-if="esCobertura">
-                                      <span
-                                        class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full border"
-                                        :class="fila.grupo.pct_cobertura >= 80
-                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                          : (fila.grupo.pct_cobertura >= 50 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
-                                        :title="`Cubiertos en ${fila.grupo.dia}: ${fila.grupo.cubiertos} de ${fila.grupo.total_clientes}`"
-                                      >
-                                        Cubiertos: {{ fila.grupo.cubiertos }} ({{ formatPct(fila.grupo.pct_cobertura) }})
-                                      </span>
-                                      <span
-                                        v-if="fila.grupo.bajo_umbral > 0"
-                                        class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80"
-                                      >
-                                        Bajo Umbral: {{ fila.grupo.bajo_umbral }}
-                                      </span>
-                                      <span
-                                        v-if="fila.grupo.sin_compra > 0"
-                                        class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200/80"
-                                      >
-                                        Sin Compra: {{ fila.grupo.sin_compra }}
-                                      </span>
-                                    </template>
                                   </div>
                                 </td>
                                 <template v-if="esCobertura">
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F] whitespace-nowrap">
-                                    {{ fila.grupo.total_monto_bs > 0 ? `Bs ${formatNum(fila.grupo.total_monto_bs, 2)}` : '-' }}
+                                  <td class="py-2 px-2.5 text-center font-mono font-bold text-[#1D1D1F] whitespace-nowrap">
+                                    {{ fila.grupo.padron }}
                                   </td>
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#48484A] whitespace-nowrap">
-                                    {{ fila.grupo.total_cantidad > 0 ? `${fila.grupo.total_cantidad} u` : '-' }}
+                                  <td class="py-2 px-2.5 text-center font-mono font-bold text-emerald-700 whitespace-nowrap">
+                                    {{ fila.grupo.cubiertos }}
+                                  </td>
+                                  <td
+                                    class="py-2 px-2.5 text-center font-mono font-bold whitespace-nowrap"
+                                    :class="fila.grupo.bajo_umbral > 0 ? 'text-amber-700' : 'text-[#86868B] font-normal'"
+                                  >
+                                    {{ fila.grupo.bajo_umbral }}
+                                  </td>
+                                  <td
+                                    class="py-2 px-2.5 text-center font-mono font-bold whitespace-nowrap"
+                                    :class="fila.grupo.sin_compra > 0 ? 'text-rose-700' : 'text-[#86868B] font-normal'"
+                                  >
+                                    {{ fila.grupo.sin_compra }}
+                                  </td>
+                                  <td
+                                    class="py-2 px-2.5 text-right font-mono font-bold whitespace-nowrap"
+                                    :class="colorPct(fila.grupo.pct_cobertura)"
+                                  >
+                                    {{ formatPct(fila.grupo.pct_cobertura) }}
                                   </td>
                                 </template>
                                 <template v-else>
@@ -2266,11 +2295,39 @@
                                   </td>
                                 </template>
                                 <template v-else-if="esCobertura">
-                                  <td class="py-1.5 px-2.5 text-right font-bold" :class="cli.monto_bs > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
-                                    {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
+                                  <td class="py-1.5 px-2.5 text-center font-mono text-[#86868B]">
+                                    1
                                   </td>
-                                  <td class="py-1.5 px-2.5 text-right font-mono" :class="cli.cantidad > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
-                                    {{ (cli.cantidad || 0) > 0 ? `${cli.cantidad} u` : '-' }}
+                                  <td class="py-1.5 px-2.5 text-center font-sans">
+                                    <span
+                                      v-if="cli.tiene_logro"
+                                      class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                    >
+                                      Sí
+                                    </span>
+                                    <span v-else class="text-[#C7C7CC] font-mono">-</span>
+                                  </td>
+                                  <td class="py-1.5 px-2.5 text-center font-sans">
+                                    <span
+                                      v-if="!cli.tiene_logro && ((cli.monto_bs || 0) > 0 || (cli.cantidad || 0) > 0)"
+                                      class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                                    >
+                                      Sí
+                                    </span>
+                                    <span v-else class="text-[#C7C7CC] font-mono">-</span>
+                                  </td>
+                                  <td class="py-1.5 px-2.5 text-center font-sans">
+                                    <span
+                                      v-if="!cli.tiene_logro && (cli.monto_bs || 0) <= 0 && (cli.cantidad || 0) <= 0"
+                                      class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                                    >
+                                      Sí
+                                    </span>
+                                    <span v-else class="text-[#C7C7CC] font-mono">-</span>
+                                  </td>
+                                  <td class="py-1.5 px-2.5 text-right font-mono font-bold whitespace-nowrap">
+                                    <span v-if="cli.tiene_logro" class="text-emerald-700">100.0%</span>
+                                    <span v-else class="text-rose-600">0.0%</span>
                                   </td>
                                 </template>
                                 <template v-else>
@@ -2284,7 +2341,7 @@
                               </tr>
                               <!-- Detalle acordeón de productos, sugeridos y compras del cliente -->
                               <tr v-if="clienteExpandidoId === cli.cliente_id" :class="modoActivo === 'cob_core' ? 'bg-[#F8F8FA]/80' : 'bg-blue-50/20'">
-                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 8) : 7" class="p-3 border-y border-black/[0.05]">
+                                <td :colspan="modoActivo === 'cob_core' ? (vistaCobCore === 'historico' ? (8 + mesesCerradosRuta.length) : 8) : (esCobertura ? 10 : 7)" class="p-3 border-y border-black/[0.05]">
                                   <div class="apple-glass-card rounded-[12px] p-3 space-y-3 bg-white/95 border border-black/[0.06] shadow-sm">
                                     <!-- Indicador de carga (Skeleton de productos) -->
                                     <div v-if="cargandoAccordionCliente && !detalleClienteFechasMap[cli.cliente_id]" class="border border-black/[0.06] rounded-[10px] overflow-hidden bg-white">
@@ -2981,13 +3038,22 @@
                           <tfoot v-else-if="esCobertura" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
                             <tr>
                               <td colspan="5" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
-                                TOTAL CARTERA RUTA {{ r.ruta }} ({{ gruposDiaClientesRuta.length }} días · {{ clientesRutaFiltrados.length }} Clientes)
+                                TOTAL CARTERA RUTA {{ r.ruta }} ({{ gruposDiaClientesRuta.length }} días)
                               </td>
-                              <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
-                                Bs {{ formatNum(totalVentaClientesFiltrados, 2) }}
+                              <td class="py-2 px-2.5 text-center font-mono font-bold text-[#1D1D1F]">
+                                {{ totalesCoberturaDia.padron }}
                               </td>
-                              <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                {{ totalCantidadClientesFiltrados }} u
+                              <td class="py-2 px-2.5 text-center font-mono font-bold text-emerald-700">
+                                {{ totalesCoberturaDia.cubiertos }}
+                              </td>
+                              <td class="py-2 px-2.5 text-center font-mono font-bold text-amber-700">
+                                {{ totalesCoberturaDia.bajo_umbral }}
+                              </td>
+                              <td class="py-2 px-2.5 text-center font-mono font-bold text-rose-700">
+                                {{ totalesCoberturaDia.sin_compra }}
+                              </td>
+                              <td class="py-2 px-2.5 text-right font-mono font-bold" :class="colorPct(totalesCoberturaDia.pct_avance)">
+                                {{ formatPct(totalesCoberturaDia.pct_avance) }}
                               </td>
                             </tr>
                           </tfoot>
@@ -3384,6 +3450,10 @@
                 <template v-if="modoActivo === 'cob_core'">
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#48484A] whitespace-nowrap">{{ totalesKpi?.cartera ?? 0 }} Cli</td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
+                    <div class="text-[#1D1D1F] font-bold">{{ totalesKpi?.cobertura_minima ?? 0 }} Cli</div>
+                    <div class="text-[9px] font-semibold" :class="colorPct(totalesKpi?.pct_cobertura_minima)">{{ formatPct(totalesKpi?.pct_cobertura_minima) }}</div>
+                  </td>
+                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] whitespace-nowrap">
                     <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.total_sugerido_al_corte, 2) }}</div>
                     <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
                   </td>
@@ -3391,7 +3461,6 @@
                     <div class="text-[#1D1D1F] font-bold">Bs {{ formatNum(totalesKpi?.objetivo_al_corte, 2) }}</div>
                     <div class="text-[9px] text-[#86868B] font-normal">Mes Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</div>
                   </td>
-                  <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#1D1D1F] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</td>
                   <td class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] text-[#0071E3] font-bold whitespace-nowrap">Bs {{ formatNum(totalesKpi?.venta_acumulada, 2) }}</td>
                   <td
                     class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-mono font-bold text-[12px] whitespace-nowrap"
@@ -3453,18 +3522,24 @@
             </div>
             <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-white/10 font-mono tabular-nums text-[10.5px]">
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
+                <div class="text-[9px] font-sans text-white/60">Cobertura</div>
+                <div class="font-bold text-white">{{ totalesKpi?.cobertura_minima ?? 0 }} Cli</div>
+                <div
+                  class="text-[8.5px] font-semibold"
+                  :class="Number(totalesKpi?.pct_cobertura_minima || 0) >= 80 ? 'text-emerald-400' : (Number(totalesKpi?.pct_cobertura_minima || 0) >= 50 ? 'text-amber-300' : 'text-rose-400')"
+                >
+                  {{ formatPct(totalesKpi?.pct_cobertura_minima) }}
+                </div>
+              </div>
+              <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
                 <div class="text-[9px] font-sans text-white/60">Compra Sugerida</div>
                 <div class="font-bold text-white">Bs {{ formatNum(totalesKpi?.total_sugerido_al_corte, 2) }}</div>
                 <div class="text-[8.5px] text-white/50">Mes Bs {{ formatNum(totalesKpi?.total_sugerido, 2) }}</div>
               </div>
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
-                <div class="text-[9px] font-sans text-white/60">Objetivo al corte</div>
+                <div class="text-[9px] font-sans text-white/60">Objetivo al Día</div>
                 <div class="font-bold text-white">Bs {{ formatNum(totalesKpi?.objetivo_al_corte, 2) }}</div>
                 <div class="text-[8.5px] text-white/50">Mes Bs {{ formatNum(totalesKpi?.objetivo_mes, 2) }}</div>
-              </div>
-              <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
-                <div class="text-[9px] font-sans text-white/60">Venta MTD</div>
-                <div class="font-bold text-white">Bs {{ formatNum(totalesKpi?.venta_mtd ?? totalesKpi?.logrado, 2) }}</div>
               </div>
               <div class="bg-white/5 rounded-[8px] px-2.5 py-1.5">
                 <div class="text-[9px] font-sans text-white/60">Venta Acumulada</div>
@@ -3519,6 +3594,11 @@
 
               <div class="grid grid-cols-2 gap-1.5 font-mono tabular-nums text-[10.5px]">
                 <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
+                  <div class="text-[9px] font-sans text-[#86868B]">Cobertura</div>
+                  <div class="font-bold text-[#1D1D1F]">{{ r.cobertura_minima ?? 0 }} Cli</div>
+                  <div class="text-[8.5px] font-semibold" :class="colorPct(r.pct_cobertura_minima)">{{ formatPct(r.pct_cobertura_minima) }}</div>
+                </div>
+                <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
                   <div class="text-[9px] font-sans text-[#86868B]">Compra Sugerida</div>
                   <template v-if="(r.total_sugerido || 0) > 0">
                     <div class="font-bold text-[#1D1D1F]">Bs {{ formatNum(r.total_sugerido_al_corte, 2) }}</div>
@@ -3527,16 +3607,12 @@
                   <div v-else class="text-[#86868B]">-</div>
                 </div>
                 <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
-                  <div class="text-[9px] font-sans text-[#86868B]">Objetivo</div>
+                  <div class="text-[9px] font-sans text-[#86868B]">Objetivo al Día</div>
                   <template v-if="(r.objetivo_mes || 0) > 0">
                     <div class="font-bold text-[#1D1D1F]">Bs {{ formatNum(r.objetivo_al_corte, 2) }}</div>
                     <div class="text-[8.5px] text-[#86868B]">Mes Bs {{ formatNum(r.objetivo_mes, 2) }}</div>
                   </template>
                   <div v-else class="text-[#86868B]">-</div>
-                </div>
-                <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
-                  <div class="text-[9px] font-sans text-[#86868B]">Venta MTD</div>
-                  <div class="font-bold text-[#1D1D1F]">Bs {{ formatNum(r.venta_mtd ?? r.logrado, 2) }}</div>
                 </div>
                 <div class="rounded-[8px] bg-[#F8F8FA] px-2.5 py-1.5 border border-black/[0.04]">
                   <div class="text-[9px] font-sans text-[#86868B]">Venta Acumulada</div>
@@ -3599,20 +3675,19 @@
 
                     <div class="grid grid-cols-2 gap-1.5 font-mono tabular-nums text-[10px]">
                       <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
+                        <div class="text-[8.5px] font-sans text-[#86868B]">Cobertura</div>
+                        <div class="font-semibold text-[#1D1D1F]">{{ g.cobertura_minima }} Cli</div>
+                        <div class="text-[8px] font-semibold" :class="colorPct(g.pct_cobertura_minima)">{{ formatPct(g.pct_cobertura_minima) }}</div>
+                      </div>
+                      <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
                         <div class="text-[8.5px] font-sans text-[#86868B]">Sugerido</div>
                         <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_sugerido_al_corte, 2) }}</div>
                         <div class="text-[8px] text-[#86868B]">Mes Bs {{ formatNum(g.total_sugerido, 2) }}</div>
                       </div>
                       <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
-                        <div class="text-[8.5px] font-sans text-[#86868B]">Objetivo</div>
+                        <div class="text-[8.5px] font-sans text-[#86868B]">Objetivo al Día</div>
                         <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(g.total_objetivo_al_corte, 2) }}</div>
                         <div class="text-[8px] text-[#86868B]">Mes Bs {{ formatNum(g.total_objetivo, 2) }}</div>
-                      </div>
-                      <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
-                        <div class="text-[8.5px] font-sans text-[#86868B]">Venta MTD</div>
-                        <div class="font-semibold" :class="g.total_mtd > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
-                          {{ g.total_mtd > 0 ? `Bs ${formatNum(g.total_mtd, 2)}` : '-' }}
-                        </div>
                       </div>
                       <div class="rounded-[7px] bg-[#F8F8FA] px-2 py-1">
                         <div class="text-[8.5px] font-sans text-[#86868B]">Venta Acumulada</div>
@@ -3696,9 +3771,9 @@
                             <div class="text-right">
                               <div
                                 class="text-[12px] font-extrabold font-mono tabular-nums"
-                                :class="objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? colorPct(pctAvanceClienteObjetivo(cli)) : 'text-[#86868B] font-normal'"
+                                :class="objetivoAlCorteCliente(cli) > 0 && (cli.venta_acumulada || 0) > 0 ? colorPct(pctAvanceClienteObjetivo(cli)) : 'text-[#86868B] font-normal'"
                               >
-                                {{ objetivoAlCorteCliente(cli) > 0 && (cli.monto_bs || 0) > 0 ? `${formatNum(pctAvanceClienteObjetivo(cli), 1)}%` : '-' }}
+                                {{ objetivoAlCorteCliente(cli) > 0 && (cli.venta_acumulada || 0) > 0 ? `${formatNum(pctAvanceClienteObjetivo(cli), 1)}%` : '-' }}
                               </div>
                             </div>
                           </div>
@@ -3732,6 +3807,24 @@
                         <!-- Métricas del Cliente -->
                         <div class="grid grid-cols-2 gap-1.5 font-mono tabular-nums text-[10px]">
                           <div class="rounded-[6px] bg-[#F8F8FA] px-2 py-1">
+                            <div class="text-[8.5px] font-sans text-[#86868B]">Cobertura</div>
+                            <div class="mt-0.5 font-sans">
+                              <span
+                                v-if="cli.cumple_cobertura_minima"
+                                class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[8.5px] font-bold"
+                              >
+                                Cubierto
+                              </span>
+                              <span
+                                v-else-if="(cli.venta_acumulada || 0) > 0"
+                                class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80 text-[8.5px] font-semibold"
+                              >
+                                Bajo Umbral
+                              </span>
+                              <span v-else class="text-[9px] text-[#86868B]">Sin compra</span>
+                            </div>
+                          </div>
+                          <div class="rounded-[6px] bg-[#F8F8FA] px-2 py-1">
                             <div class="text-[8.5px] font-sans text-[#86868B]">Sugerido</div>
                             <template v-if="(cli.total_sugerido || 0) > 0">
                               <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(sugeridoAlCorteCliente(cli), 2) }}</div>
@@ -3740,18 +3833,12 @@
                             <div v-else class="text-[9px] text-[#86868B] font-sans italic">Pendiente</div>
                           </div>
                           <div class="rounded-[6px] bg-[#F8F8FA] px-2 py-1">
-                            <div class="text-[8.5px] font-sans text-[#86868B]">Objetivo</div>
+                            <div class="text-[8.5px] font-sans text-[#86868B]">Objetivo al Día</div>
                             <template v-if="(cli.cuota_objetivo || 0) > 0">
                               <div class="font-semibold text-[#1D1D1F]">Bs {{ formatNum(objetivoAlCorteCliente(cli), 2) }}</div>
                               <div class="text-[8px] text-[#86868B]">Mes Bs {{ formatNum(cli.cuota_objetivo, 2) }}</div>
                             </template>
                             <div v-else class="text-[#86868B]">-</div>
-                          </div>
-                          <div class="rounded-[6px] bg-[#F8F8FA] px-2 py-1">
-                            <div class="text-[8.5px] font-sans text-[#86868B]">Venta MTD</div>
-                            <div class="font-semibold" :class="(cli.monto_bs || 0) > 0 ? 'text-[#1D1D1F]' : 'text-[#86868B]'">
-                              {{ (cli.monto_bs || 0) > 0 ? `Bs ${formatNum(cli.monto_bs, 2)}` : '-' }}
-                            </div>
                           </div>
                           <div class="rounded-[6px] bg-[#F8F8FA] px-2 py-1">
                             <div class="text-[8.5px] font-sans text-[#86868B]">Venta Acumulada</div>
@@ -5438,6 +5525,21 @@ const totalVentaAcumuladaCartera = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.venta_acumulada ?? c.monto_bs ?? 0), 0)
 })
 
+const totalCoberturaMinimaRuta = computed(() => {
+  if (totales3mRuta.value?.cobertura_minima_clientes !== undefined && totales3mRuta.value?.cobertura_minima_clientes !== null) {
+    return Number(totales3mRuta.value.cobertura_minima_clientes) || 0
+  }
+  return carteraClientes.value.filter(c => Boolean(c.cumple_cobertura_minima)).length
+})
+
+const pctCoberturaMinimaRuta = computed(() => {
+  if (totales3mRuta.value?.pct_cobertura_minima !== undefined && totales3mRuta.value?.pct_cobertura_minima !== null) {
+    return Number(totales3mRuta.value.pct_cobertura_minima) || 0
+  }
+  const total = carteraClientes.value.length
+  return total > 0 ? Math.round((totalCoberturaMinimaRuta.value / total) * 1000) / 10 : 0
+})
+
 const totalObjetivoClientes = computed(() => {
   return carteraClientes.value.reduce((acc, c) => acc + Number(c.cuota_objetivo || 0), 0)
 })
@@ -5904,6 +6006,13 @@ const clientesRutaFiltrados = computed(() => {
     if (col === 'peso_3m') {
       return dir * (Number(a.peso_3m || 0) - Number(b.peso_3m || 0))
     }
+    if (col === 'cumple_cobertura_minima') {
+      const rankCob = c => (c.cumple_cobertura_minima ? 2 : ((Number(c.venta_acumulada ?? c.monto_bs ?? 0) > 0) ? 1 : 0))
+      const rA = rankCob(a)
+      const rB = rankCob(b)
+      if (rA !== rB) return dir * (rA - rB)
+      return dir * (Number(a.venta_acumulada ?? a.monto_bs ?? 0) - Number(b.venta_acumulada ?? b.monto_bs ?? 0))
+    }
     if (col === 'total_sugerido') {
       return dir * (sugeridoAlCorteCliente(a) - sugeridoAlCorteCliente(b))
     }
@@ -5955,8 +6064,8 @@ function objetivoAlCorteCliente(cli) {
 
 function pctAvanceClienteObjetivo(cli) {
   const objCorte = objetivoAlCorteCliente(cli)
-  const mtd = Number(cli?.monto_bs) || 0
-  return objCorte > 0 ? Math.round((mtd / objCorte) * 1000) / 10 : 0
+  const ventaAcum = Number(cli?.venta_acumulada ?? cli?.monto_bs) || 0
+  return objCorte > 0 ? Math.round((ventaAcum / objCorte) * 1000) / 10 : 0
 }
 
 const gruposDiaCobCore = computed(() => {
@@ -5974,6 +6083,8 @@ const gruposDiaCobCore = computed(() => {
         orden: ORDEN_DIAS_VISITA[dia] ?? 99,
         clientes: [],
         total_clientes: 0,
+        cobertura_minima: 0,
+        pct_cobertura_minima: 0,
         total_sugerido: 0,
         total_sugerido_al_corte: 0,
         sugerido_por_jornada: 0,
@@ -5990,6 +6101,9 @@ const gruposDiaCobCore = computed(() => {
     const g = mapDias.get(dia)
     g.clientes.push(cli)
     g.total_clientes++
+    if (cli.cumple_cobertura_minima) {
+      g.cobertura_minima++
+    }
     g.total_sugerido += Number(cli.total_sugerido || 0)
     g.total_sugerido_al_corte += sugeridoAlCorteCliente(cli)
     g.total_objetivo += Number(cli.cuota_objetivo || 0)
@@ -6004,13 +6118,15 @@ const gruposDiaCobCore = computed(() => {
       const sugPorJornada = g.jornadas_mes > 0 ? Math.round((g.total_sugerido / g.jornadas_mes) * 100) / 100 : 0
       const objCorte = Math.round(g.total_objetivo_al_corte * 100) / 100
       const objPorJornada = g.jornadas_mes > 0 ? Math.round((g.total_objetivo / g.jornadas_mes) * 100) / 100 : 0
+      const pctCobMin = g.total_clientes > 0 ? Math.round((g.cobertura_minima / g.total_clientes) * 1000) / 10 : 0
       return {
         ...g,
+        pct_cobertura_minima: pctCobMin,
         total_sugerido_al_corte: sugCorte,
         sugerido_por_jornada: sugPorJornada,
         total_objetivo_al_corte: objCorte,
         objetivo_por_jornada: objPorJornada,
-        pct_avance: objCorte > 0 ? Number(((g.total_mtd / objCorte) * 100).toFixed(2)) : 0,
+        pct_avance: objCorte > 0 ? Number(((g.total_venta_acumulada / objCorte) * 100).toFixed(2)) : 0,
       }
     })
     .sort((a, b) => a.orden - b.orden)
@@ -6168,6 +6284,13 @@ function clientesDelDiaFiltrados(grupo) {
     if (col === 'cliente') {
       return dir * String(a.cliente || '').localeCompare(String(b.cliente || ''))
     }
+    if (col === 'cumple_cobertura_minima') {
+      const rankCob = c => (c.cumple_cobertura_minima ? 2 : ((Number(c.venta_acumulada ?? c.monto_bs ?? 0) > 0) ? 1 : 0))
+      const rA = rankCob(a)
+      const rB = rankCob(b)
+      if (rA !== rB) return dir * (rA - rB)
+      return dir * (Number(a.venta_acumulada ?? a.monto_bs ?? 0) - Number(b.venta_acumulada ?? b.monto_bs ?? 0))
+    }
     if (col === 'total_sugerido') {
       return dir * (sugeridoAlCorteCliente(a) - sugeridoAlCorteCliente(b))
     }
@@ -6248,21 +6371,54 @@ watch([rutaExpandida, vendedorExpandido], () => {
 })
 
 const gruposDiaClientesRuta = computed(() => {
-  const lista = clientesRutaFiltrados.value || []
-  const mapDias = new Map()
+  const listaFiltrada = clientesRutaFiltrados.value || []
   const totalVentaGlobal = Number(totalVentaCartera.value || 0)
 
-  lista.forEach(cli => {
+  const conteosDiaBase = new Map()
+  if (esCobertura.value) {
+    let baseLista = carteraClientes.value || []
+    const q = busquedaClienteTexto.value.toLowerCase().trim()
+    if (q) {
+      baseLista = baseLista.filter(c =>
+        String(c.cliente_id || '').includes(q) ||
+        String(c.cliente || '').toLowerCase().includes(q) ||
+        String(c.vendedor || '').toLowerCase().includes(q) ||
+        String(c.dia || c.dia_visita || '').toLowerCase().includes(q)
+      )
+    }
+    baseLista.forEach(cli => {
+      const dia = obtenerPrimerDiaVisita(cli.dia_visita || cli.dia)
+      if (!conteosDiaBase.has(dia)) {
+        conteosDiaBase.set(dia, { padron: 0, cubiertos: 0, bajo_umbral: 0, sin_compra: 0 })
+      }
+      const st = conteosDiaBase.get(dia)
+      st.padron++
+      const monto = Number(cli.monto_bs || 0)
+      const cant = Number(cli.cantidad || 0)
+      if (cli.tiene_logro) {
+        st.cubiertos++
+      } else if (monto > 0 || cant > 0) {
+        st.bajo_umbral++
+      } else {
+        st.sin_compra++
+      }
+    })
+  }
+
+  const mapDias = new Map()
+  listaFiltrada.forEach(cli => {
     const dia = obtenerPrimerDiaVisita(cli.dia_visita || cli.dia)
     if (!mapDias.has(dia)) {
+      const base = conteosDiaBase.get(dia)
       mapDias.set(dia, {
         dia,
         orden: ORDEN_DIAS_VISITA[dia] ?? 99,
         clientes: [],
         total_clientes: 0,
-        cubiertos: 0,
-        bajo_umbral: 0,
-        sin_compra: 0,
+        padron: base ? base.padron : 0,
+        cubiertos: base ? base.cubiertos : 0,
+        bajo_umbral: base ? base.bajo_umbral : 0,
+        sin_compra: base ? base.sin_compra : 0,
         total_monto_bs: 0,
         total_cantidad: 0,
       })
@@ -6275,12 +6431,15 @@ const gruposDiaClientesRuta = computed(() => {
     g.total_monto_bs += monto
     g.total_cantidad += cant
 
-    if (cli.tiene_logro) {
-      g.cubiertos++
-    } else if (monto > 0 || cant > 0) {
-      g.bajo_umbral++
-    } else {
-      g.sin_compra++
+    if (!esCobertura.value) {
+      g.padron++
+      if (cli.tiene_logro) {
+        g.cubiertos++
+      } else if (monto > 0 || cant > 0) {
+        g.bajo_umbral++
+      } else {
+        g.sin_compra++
+      }
     }
   })
 
@@ -6290,11 +6449,21 @@ const gruposDiaClientesRuta = computed(() => {
       return {
         ...g,
         total_monto_bs: monto,
-        pct_cobertura: g.total_clientes > 0 ? Math.round((g.cubiertos / g.total_clientes) * 1000) / 10 : 0,
+        pct_cobertura: g.padron > 0 ? Math.round((g.cubiertos / g.padron) * 1000) / 10 : 0,
         pct_ruta: totalVentaGlobal > 0 ? Math.round((monto / totalVentaGlobal) * 1000) / 10 : 0,
       }
     })
     .sort((a, b) => a.orden - b.orden)
+})
+
+const totalesCoberturaDia = computed(() => {
+  const grupos = gruposDiaClientesRuta.value || []
+  const padron = grupos.reduce((acc, g) => acc + Number(g.padron || 0), 0)
+  const cubiertos = grupos.reduce((acc, g) => acc + Number(g.cubiertos || 0), 0)
+  const bajo_umbral = grupos.reduce((acc, g) => acc + Number(g.bajo_umbral || 0), 0)
+  const sin_compra = grupos.reduce((acc, g) => acc + Number(g.sin_compra || 0), 0)
+  const pct_avance = padron > 0 ? Math.round((cubiertos / padron) * 1000) / 10 : 0
+  return { padron, cubiertos, bajo_umbral, sin_compra, pct_avance }
 })
 
 const totalVentaClientesFiltrados = computed(() => {
@@ -6359,8 +6528,8 @@ const pctAvanceTotalRutaSugerido = computed(() => {
 
 const pctAvanceTotalRutaObjetivo = computed(() => {
   const totObjCorte = Number(totalObjetivoAlCorteRuta.value) || 0
-  const totMtd = Number(totalVentaCartera.value) || 0
-  return totObjCorte > 0 ? Math.round((totMtd / totObjCorte) * 10000) / 100 : 0
+  const totVentaAcum = Number(totalVentaAcumuladaCartera.value) || 0
+  return totObjCorte > 0 ? Math.round((totVentaAcum / totObjCorte) * 10000) / 100 : 0
 })
 
 const modalInfoKpiVisible = ref(false)
@@ -6862,7 +7031,7 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
       modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
       diasVisitaAvanceExpandidos.value = {}
-      sortClientesCol.value = 'monto_bs'
+      sortClientesCol.value = 'tiene_logro'
       sortClientesDir.value = 'desc'
       sortProdCol.value = 'total_bs_mes_actual'
     } else {

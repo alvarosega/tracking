@@ -1000,6 +1000,9 @@ class GetAvanceClientesRutaAction
             $rutasFactCli = array_keys($item['rutas_factura'] ?? []);
             sort($rutasFactCli);
 
+            $ventaAcumCli = round((float) ($item['monto'] ?? 0.0), 2);
+            $cumpleCoberturaMinima = $this->clienteCumpleCoberturaCanal($ventaAcumCli, $canalRuta, $rutaClean);
+
             $clientesLista[] = [
                 'cliente_id' => $cid,
                 'cliente' => $item['cliente'],
@@ -1010,6 +1013,7 @@ class GetAvanceClientesRutaAction
                 'umbral_minimo' => (float) ($reglaCoberturaRuta['min'] ?? 0.0),
                 'umbral_operador' => (string) ($reglaCoberturaRuta['operador'] ?? '>='),
                 'cumple_umbral' => $tieneLogro,
+                'cumple_cobertura_minima' => $cumpleCoberturaMinima,
                 'dia' => $item['dia'],
                 'dia_visita' => $item['dia_visita'],
                 'foto_pdv' => $fotosClientesMap[$cid]['photo_url'] ?? null,
@@ -1017,7 +1021,7 @@ class GetAvanceClientesRutaAction
                 'fecha_ultima_foto' => $fotosClientesMap[$cid]['visited_at'] ?? null,
                 'logrado' => $valLogro,
                 'monto_bs' => $montoBsCli,
-                'venta_acumulada' => round((float) ($item['monto'] ?? 0.0), 2),
+                'venta_acumulada' => $ventaAcumCli,
                 'cantidad' => $cantMtdCli,
                 'cantidad_acumulada' => (int) ($item['cantidad'] ?? 0),
                 'monto_apertura' => round($mAp, 2),
@@ -1058,6 +1062,10 @@ class GetAvanceClientesRutaAction
         $totalSugeridoRuta = round(array_sum($sugeridoClienteMap ?? []), 2);
         $totalSugeridoAlCorteRuta = round(array_sum(array_column($clientesLista, 'total_sugerido_al_corte')), 2);
         $totalObjetivoAlCorteRuta = round(array_sum(array_column($clientesLista, 'cuota_objetivo_al_corte')), 2);
+        $coberturaMinimaClientesRuta = count(array_filter($clientesLista, fn ($c) => !empty($c['cumple_cobertura_minima'])));
+        $pctCoberturaMinimaRuta = count($clientesLista) > 0
+            ? round(($coberturaMinimaClientesRuta / count($clientesLista)) * 100.0, 1)
+            : 0.0;
 
         // Cargar orden cronológico de visita desde pan_ruteo_cronologico para esta ruta
         $ordenCronoPorDiaCid = [];
@@ -1375,6 +1383,8 @@ class GetAvanceClientesRutaAction
                 'objetivo_al_corte' => $totalObjetivoAlCorteRuta,
                 'total_objetivo' => round($objetivoMensualRuta, 2),
                 'venta_acumulada' => $totalVentaAcumuladaRuta,
+                'cobertura_minima_clientes' => $coberturaMinimaClientesRuta,
+                'pct_cobertura_minima' => $pctCoberturaMinimaRuta,
             ],
             'totales' => [
                 'total_sugerido' => $totalSugeridoRuta,
@@ -1384,6 +1394,8 @@ class GetAvanceClientesRutaAction
                 'total_objetivo' => round($objetivoMensualRuta, 2),
                 'venta_mtd' => round($totalVentaRuta, 2),
                 'venta_acumulada' => $totalVentaAcumuladaRuta,
+                'cobertura_minima_clientes' => $coberturaMinimaClientesRuta,
+                'pct_cobertura_minima' => $pctCoberturaMinimaRuta,
                 'mes_1' => round($totalesMesesRuta[$mesesCerrados[0]['ym'] ?? ''] ?? 0.0, 2),
                 'mes_2' => round($totalesMesesRuta[$mesesCerrados[1]['ym'] ?? ''] ?? 0.0, 2),
                 'mes_3' => round($totalesMesesRuta[$mesesCerrados[2]['ym'] ?? ''] ?? 0.0, 2),
@@ -1396,6 +1408,8 @@ class GetAvanceClientesRutaAction
             'resumen' => [
                 'total_cartera' => count($cartera),
                 'compradores_unicos' => count(array_filter($clientesLista, fn ($c) => $c['tiene_logro'])),
+                'cobertura_minima_clientes' => $coberturaMinimaClientesRuta,
+                'pct_cobertura_minima' => $pctCoberturaMinimaRuta,
                 'con_historico_3m' => count(array_filter($clientesLista, fn ($c) => ($c['total_monto_3m'] ?? 0) > 0)),
                 'venta_total_bs' => round($totalVentaRuta, 2),
                 'venta_acumulada_bs' => $totalVentaAcumuladaRuta,

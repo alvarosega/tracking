@@ -690,6 +690,7 @@ class GetAvanceCumplimientoDataAction
         $ventaMtdRutasMap = [];
         $ventaAcumRutasMap = [];
         $objetivoCorteRutasMap = [];
+        $coberturaMinRutasMap = [];
         if ($clave === 'cob_core') {
             foreach ($universoRutas as $r) {
                 $detRuta = $this->clientesRutaAction->execute(
@@ -711,6 +712,7 @@ class GetAvanceCumplimientoDataAction
                 $ventaMtdRutasMap[$r] = (float) ($resumenRuta['venta_total_bs'] ?? 0.0);
                 $ventaAcumRutasMap[$r] = (float) ($totales3m['venta_acumulada'] ?? ($resumenRuta['venta_acumulada_bs'] ?? 0.0));
                 $objetivoCorteRutasMap[$r] = (float) ($totales3m['objetivo_al_corte'] ?? ($resumenRuta['objetivo_al_corte_ruta'] ?? 0.0));
+                $coberturaMinRutasMap[$r] = (int) ($totales3m['cobertura_minima_clientes'] ?? ($resumenRuta['cobertura_minima_clientes'] ?? count($acumCob[$r]['cob_general'] ?? [])));
 
                 if (!empty($mesesCerrados)) {
                     $histRutasMap[$r][$mesesCerrados[0]['ym']] = (float) ($totales3m['mes_1'] ?? 0.0);
@@ -779,6 +781,8 @@ class GetAvanceCumplimientoDataAction
             $sugeridoRuta = 0.0;
             $sugeridoAlCorteRuta = 0.0;
             $pctAvanceCobCore = 0.0;
+            $coberturaMinRuta = count($acumCob[$ruta]['cob_general'] ?? []);
+            $pctCoberturaMinRuta = $carteraRuta > 0 ? round(($coberturaMinRuta / $carteraRuta) * 100.0, 1) : 0.0;
             if ($clave === 'cob_core') {
                 foreach ($mesesCerrados as $mObj) {
                     $ym = $mObj['ym'];
@@ -794,9 +798,11 @@ class GetAvanceCumplimientoDataAction
                 $sugeridoRuta = round($sugeridoRutasMap[$ruta] ?? 0.0, 2);
                 $sugeridoAlCorteRuta = round((float) ($sugeridoCorteRutasMap[$ruta] ?? 0.0), 2);
                 $meta = $objetivoMesRuta;
-                $ventaMtdRuta = (float) ($ventaMtdRutasMap[$ruta] ?? 0.0);
-                $brecha = round(max(0.0, $objetivoAlCorteRuta - $ventaMtdRuta), 2);
-                $pctAvanceCobCore = $objetivoAlCorteRuta > 0 ? round(($ventaMtdRuta / $objetivoAlCorteRuta) * 100.0, 2) : 0.0;
+                $ventaAcumRuta = round((float) ($ventaAcumRutasMap[$ruta] ?? 0.0), 2);
+                $brecha = round(max(0.0, $objetivoAlCorteRuta - $ventaAcumRuta), 2);
+                $pctAvanceCobCore = $objetivoAlCorteRuta > 0 ? round(($ventaAcumRuta / $objetivoAlCorteRuta) * 100.0, 2) : 0.0;
+                $coberturaMinRuta = (int) ($coberturaMinRutasMap[$ruta] ?? $coberturaMinRuta);
+                $pctCoberturaMinRuta = $carteraRuta > 0 ? round(($coberturaMinRuta / $carteraRuta) * 100.0, 1) : 0.0;
             }
 
             // Desglose de Esfuerzo Útil: Venta de Apertura vs Venta de Repetición (Coberturas)
@@ -901,6 +907,8 @@ class GetAvanceCumplimientoDataAction
                 'venta_mtd' => $clave === 'cob_core' ? ($ventaMtdRutasMap[$ruta] ?? 0.0) : round($acumVol[$ruta]['vol_general'] ?? 0.0, 2),
                 'venta_acumulada' => $clave === 'cob_core' ? round((float) ($ventaAcumRutasMap[$ruta] ?? 0.0), 2) : round($acumVol[$ruta]['vol_general'] ?? 0.0, 2),
                 'pct_avance_cob_core' => $pctAvanceCobCore,
+                'cobertura_minima' => $coberturaMinRuta,
+                'pct_cobertura_minima' => $pctCoberturaMinRuta,
                 'sin_meta' => false,
             ];
         }
@@ -936,8 +944,10 @@ class GetAvanceCumplimientoDataAction
         $totObjetivoAlCorte = array_sum(array_column($filas, 'objetivo_al_corte'));
         $totVentaMtd = array_sum(array_column($filas, 'venta_mtd'));
         $totVentaAcumulada = array_sum(array_column($filas, 'venta_acumulada'));
+        $totCoberturaMin = array_sum(array_column($filas, 'cobertura_minima'));
+        $totPctCoberturaMin = $totCartera > 0 ? round(($totCoberturaMin / $totCartera) * 100.0, 1) : 0.0;
 
-        $totPctCobCore = $totObjetivoAlCorte > 0 ? round(($totVentaMtd / $totObjetivoAlCorte) * 100.0, 2) : 0.0;
+        $totPctCobCore = $totObjetivoAlCorte > 0 ? round(($totVentaAcumulada / $totObjetivoAlCorte) * 100.0, 2) : 0.0;
 
         $totPctProy = ($totMeta > 0) ? $this->calcPct((float) $totProyCalc, (float) $totMeta) : 0.0;
 
@@ -972,6 +982,8 @@ class GetAvanceCumplimientoDataAction
             'venta_mtd' => round($totVentaMtd, 2),
             'venta_acumulada' => round($totVentaAcumulada, 2),
             'pct_avance_cob_core' => $totPctCobCore,
+            'cobertura_minima' => $totCoberturaMin,
+            'pct_cobertura_minima' => $totPctCoberturaMin,
         ];
 
         // Consolidación de métricas reales agrupadas por vendedor (estrictamente fact_ventas.vendedor, sin pan_ruteo)
