@@ -692,7 +692,7 @@
                   class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer"
                   :class="tabAnalisis === 'pareto' ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
                 >
-                  Pareto ({{ datosAnalisis.pareto.length }})
+                  Infaltable (PPA) ({{ infaltablesCliente.length }})
                 </button>
                 <button
                   type="button"
@@ -729,53 +729,34 @@
             {{ errorAnalisis }}
           </div>
 
-          <!-- TAB PARETO -->
+          <!-- TAB INFALTABLE (PPA) -->
           <template v-else-if="datosAnalisis && tabAnalisis === 'pareto'">
-            <div class="px-2.5 py-1.5 border-b border-black/[0.06] bg-[#F8F8FA] flex items-center gap-1.5 flex-wrap shrink-0">
-              <div class="inline-flex rounded-[7px] bg-black/[0.05] p-0.5 text-[9px] font-bold">
-                <button
-                  v-for="f in filtrosEstadoPareto"
-                  :key="f.id"
-                  type="button"
-                  @click="filtroEstadoPareto = f.id"
-                  class="px-1.5 py-0.5 rounded-[5px] transition-colors cursor-pointer"
-                  :class="filtroEstadoPareto === f.id ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
-                >
-                  {{ f.label }} ({{ f.count }})
-                </button>
-              </div>
-              <input
-                v-model="busquedaPareto"
-                type="text"
-                placeholder="Buscar SKU..."
-                class="flex-1 min-w-[95px] bg-white rounded-[7px] px-2 py-0.5 text-[10px] border border-black/[0.08] text-[#1D1D1F] focus:outline-none"
-              />
-            </div>
-
             <div class="flex-1 min-h-0 overflow-y-auto custom-scroll bg-white">
               <table class="w-full text-left border-collapse text-[9.5px]">
                 <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
                   <tr>
                     <th class="py-1.5 px-1.5 w-7 text-center">#</th>
-                    <th class="py-1.5 px-1.5">Producto (clic resalta mapa)</th>
+                    <th class="py-1.5 px-1.5">Infaltable (PPA) · clic resalta mapa</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Vecinos</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Vol.</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Estado</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Mes Ant.</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Sugerido</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.04]">
-                  <tr v-if="paretoFiltrado.length === 0">
-                    <td colspan="5" class="py-6 text-center text-[#86868B]">Sin productos en este filtro.</td>
+                  <tr v-if="infaltablesCliente.length === 0">
+                    <td colspan="5" class="py-6 px-4 text-center text-[#6E6E73] leading-relaxed">
+                      <div class="font-bold text-emerald-700 mb-0.5">Sin Infaltable (PPA) requerido</div>
+                      <div>
+                        La cuota objetivo (Bs {{ formatNum(datosAnalisis.resumen.cuota_objetivo, 0) }}) ya está cubierta con su Hábito propio (Bs {{ formatNum(datosAnalisis.resumen.habito_bs, 0) }}).
+                      </div>
+                    </td>
                   </tr>
                   <tr
-                    v-for="item in paretoFiltrado"
+                    v-for="item in infaltablesCliente"
                     :key="item.pKey"
                     @click="toggleResaltarProducto(item.pKey)"
-                    class="transition-colors cursor-pointer"
-                    :class="[
-                      productoResaltadoKey === item.pKey ? 'bg-orange-50 ring-1 ring-inset ring-orange-300' : 'hover:bg-black/[0.025]',
-                      item.estado_en_pedido === 'INFALTABLE' ? 'border-l-[3px] border-l-orange-500' : (item.estado_en_pedido === 'HABITO' ? 'border-l-[3px] border-l-emerald-500' : 'border-l-[3px] border-l-transparent')
-                    ]"
+                    class="transition-colors cursor-pointer border-l-[3px] border-l-orange-500"
+                    :class="productoResaltadoKey === item.pKey ? 'bg-orange-50 ring-1 ring-inset ring-orange-300' : 'hover:bg-black/[0.025]'"
                   >
                     <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-top">{{ item.rank }}</td>
                     <td class="py-1.5 px-1.5 align-top">
@@ -799,26 +780,9 @@
                       <div class="font-bold text-[#1D1D1F]">{{ item.total_cantidad }} u</div>
                       <div class="text-[8px] text-[#6E6E73]">Bs {{ formatNum(item.total_monto, 0) }}</div>
                     </td>
-                    <td class="py-1.5 px-1.5 text-right align-top whitespace-nowrap">
-                      <template v-if="item.estado_en_pedido === 'INFALTABLE'">
-                        <span class="inline-flex px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
-                          Infaltable (PPA)
-                        </span>
-                        <div class="font-mono text-[8px] font-bold text-orange-700 mt-0.5">
-                          {{ item.cant_sugerida }}u · Bs {{ formatNum(item.monto_sugerido, 0) }}
-                        </div>
-                      </template>
-                      <template v-else-if="item.estado_en_pedido === 'HABITO'">
-                        <span class="inline-flex px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          Hábito
-                        </span>
-                        <div class="font-mono text-[8px] text-emerald-700 mt-0.5">{{ item.cant_sugerida }}u</div>
-                      </template>
-                      <template v-else>
-                        <span class="inline-flex px-1.5 py-0.5 rounded-full text-[8px] font-semibold bg-black/[0.04] text-[#6E6E73]">
-                          Cuota OK
-                        </span>
-                      </template>
+                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-top whitespace-nowrap">
+                      <div class="font-bold text-orange-700">{{ item.cant_sugerida }} u</div>
+                      <div class="text-[8px] font-semibold text-[#48484A]">Bs {{ formatNum(item.monto_sugerido, 0) }}</div>
                     </td>
                   </tr>
                 </tbody>
@@ -1027,8 +991,6 @@ const datosAnalisis = ref(null)
 const cargandoAnalisis = ref(false)
 const errorAnalisis = ref('')
 const tabAnalisis = ref('pareto')
-const filtroEstadoPareto = ref('todos')
-const busquedaPareto = ref('')
 const busquedaVecino = ref('')
 const soloVecinosCompradores = ref(true)
 const productoResaltadoKey = ref(null)
@@ -1321,33 +1283,13 @@ const matrizLeyenda = computed(() => {
 })
 
 // ── Computeds del Pareto de Infaltable (PPA) ──
+const infaltablesCliente = computed(() => {
+  return (datosAnalisis.value?.pareto || []).filter(x => x.estado_en_pedido === 'INFALTABLE')
+})
+
 const productoResaltadoObj = computed(() => {
   if (!productoResaltadoKey.value || !datosAnalisis.value?.pareto) return null
   return datosAnalisis.value.pareto.find(p => p.pKey === productoResaltadoKey.value) || null
-})
-
-const filtrosEstadoPareto = computed(() => {
-  const list = datosAnalisis.value?.pareto || []
-  return [
-    { id: 'todos', label: 'Todos', count: list.length },
-    { id: 'INFALTABLE', label: 'Infaltable (PPA)', count: list.filter(x => x.estado_en_pedido === 'INFALTABLE').length },
-    { id: 'HABITO', label: 'Hábito', count: list.filter(x => x.estado_en_pedido === 'HABITO').length },
-  ]
-})
-
-const paretoFiltrado = computed(() => {
-  let list = datosAnalisis.value?.pareto || []
-  if (filtroEstadoPareto.value !== 'todos') {
-    list = list.filter(x => x.estado_en_pedido === filtroEstadoPareto.value)
-  }
-  const q = busquedaPareto.value.trim().toLowerCase()
-  if (q) {
-    list = list.filter(x =>
-      String(x.producto || '').toLowerCase().includes(q) ||
-      String(x.codigo || '').toLowerCase().includes(q)
-    )
-  }
-  return list
 })
 
 const vecinosFiltrados = computed(() => {
@@ -1656,8 +1598,6 @@ function renderRadioYVecinos(ajustarVista = false) {
 async function seleccionarCliente(c) {
   clienteSeleccionado.value = c
   tabAnalisis.value = 'pareto'
-  filtroEstadoPareto.value = 'todos'
-  busquedaPareto.value = ''
   busquedaVecino.value = ''
   productoResaltadoKey.value = null
   renderRecorrido()
