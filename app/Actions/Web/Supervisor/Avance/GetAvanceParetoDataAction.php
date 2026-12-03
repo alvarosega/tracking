@@ -32,7 +32,7 @@ class GetAvanceParetoDataAction
             $fechaInicio = $corteCarbon->copy()->startOfMonth()->format('Y-m-d');
         }
 
-        $cacheKey = "avance_pareto_cartera_v3_{$fechaInicio}_{$fechaCorte}";
+        $cacheKey = "avance_pareto_cartera_v4_{$fechaInicio}_{$fechaCorte}";
         $usaCompresion = function_exists('gzcompress') && function_exists('gzuncompress');
 
         try {
@@ -106,7 +106,36 @@ class GetAvanceParetoDataAction
         $c12mCarbon = $corteCarbon->copy()->subMonthsNoOverflow(11);
         $f12mInicio = $c12mCarbon->copy()->startOfMonth()->format('Y-m-d');
 
-        $fechaMinimaGlobal = min($fActInicio, $fLmInicio, $fM2Inicio, $fM3Inicio, $fLyInicio, $f6mInicio, $f12mInicio);
+        // Ventanas al mismo corte de los últimos 4 meses (L4M al corte)
+        $inicioCarbon = Carbon::parse($fActInicio);
+        $diaInicioCorte = $inicioCarbon->day;
+        $diaFinCorte = $corteCarbon->day;
+        $ventanasL4mCorte = [];
+        for ($i = 1; $i <= 4; $i++) {
+            $mesRef = $corteCarbon->copy()->subMonthsNoOverflow($i);
+            $maxDiaMes = $mesRef->daysInMonth;
+            $dIni = min($diaInicioCorte, $maxDiaMes);
+            $dFin = min($diaFinCorte, $maxDiaMes);
+            if ($dFin < $dIni) {
+                $dIni = $dFin;
+            }
+            $ventanasL4mCorte[$i] = [
+                'inicio' => $mesRef->copy()->day($dIni)->format('Y-m-d'),
+                'fin' => $mesRef->copy()->day($dFin)->format('Y-m-d'),
+                'label' => $mesRef->format('Y-m'),
+            ];
+        }
+
+        $fechaMinimaGlobal = min(
+            $fActInicio,
+            $fLmInicio,
+            $fM2Inicio,
+            $fM3Inicio,
+            $fLyInicio,
+            $f6mInicio,
+            $f12mInicio,
+            $ventanasL4mCorte[4]['inicio']
+        );
         $fechaMaximaGlobal = max($fActFin, $fLmFin, $fM2Fin, $fM3Fin, $fLyFin);
 
         // 4. Clientes con fotos y última evidencia fotográfica desde visitas
@@ -205,6 +234,10 @@ class GetAvanceParetoDataAction
                 SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_m2,
                 SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_m3,
                 SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_ly,
+                SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_m1_corte,
+                SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_m2_corte,
+                SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_m3_corte,
+                SUM(CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN fv.monto_final ELSE 0 END) AS venta_m4_corte,
                 COUNT(DISTINCT CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN DATE_FORMAT(fv.fecha_norm, '%Y-%m') ELSE NULL END) AS meses_activos_6m,
                 COUNT(DISTINCT CASE WHEN fv.fecha_norm >= ? AND fv.fecha_norm <= ? THEN DATE_FORMAT(fv.fecha_norm, '%Y-%m') ELSE NULL END) AS meses_activos_12m
             ", [
@@ -221,6 +254,10 @@ class GetAvanceParetoDataAction
                 $fM2Inicio, $fM2Fin,
                 $fM3Inicio, $fM3Fin,
                 $fLyInicio, $fLyFin,
+                $ventanasL4mCorte[1]['inicio'], $ventanasL4mCorte[1]['fin'],
+                $ventanasL4mCorte[2]['inicio'], $ventanasL4mCorte[2]['fin'],
+                $ventanasL4mCorte[3]['inicio'], $ventanasL4mCorte[3]['fin'],
+                $ventanasL4mCorte[4]['inicio'], $ventanasL4mCorte[4]['fin'],
                 $f6mInicio, $fActFin,
                 $f12mInicio, $fActFin,
             ])->get();
@@ -304,6 +341,12 @@ class GetAvanceParetoDataAction
             $promL2m = round(($vLm + $vM2) / 2.0, 2);
             $promL3m = round(($vLm + $vM2 + $vM3) / 3.0, 2);
 
+            $vM1Corte = $v ? round((float) ($v['venta_m1_corte'] ?? 0.0), 2) : 0.0;
+            $vM2Corte = $v ? round((float) ($v['venta_m2_corte'] ?? 0.0), 2) : 0.0;
+            $vM3Corte = $v ? round((float) ($v['venta_m3_corte'] ?? 0.0), 2) : 0.0;
+            $vM4Corte = $v ? round((float) ($v['venta_m4_corte'] ?? 0.0), 2) : 0.0;
+            $promL4mCorte = round(($vM1Corte + $vM2Corte + $vM3Corte + $vM4Corte) / 4.0, 2);
+
             $clientes[] = [
                 'cliente_id' => $cid,
                 'cliente' => $nombre,
@@ -333,10 +376,12 @@ class GetAvanceParetoDataAction
                 'venta_lm' => $vLm,
                 'venta_l2m_prom' => $promL2m,
                 'venta_l3m_prom' => $promL3m,
+                'venta_l4m_corte_prom' => $promL4mCorte,
                 'venta_ly' => $vLy,
                 'var_lm' => $this->calcDesvio($vAct, $vLm),
                 'var_l2m' => $this->calcDesvio($vAct, $promL2m),
                 'var_l3m' => $this->calcDesvio($vAct, $promL3m),
+                'var_l4m_corte' => $this->calcDesvio($vAct, $promL4mCorte),
                 'var_ly' => $this->calcDesvio($vAct, $vLy),
                 'cant_fotos' => $mapaFotos[$cid]['cant_fotos'] ?? 0,
                 'foto_reciente_url' => $mapaFotos[$cid]['foto_reciente_url'] ?? null,
@@ -455,6 +500,11 @@ class GetAvanceParetoDataAction
             'mes_seleccionado' => $mesYm,
             'fecha_inicio_activa' => $fechaInicio,
             'fecha_corte_activa' => $fechaCorte,
+            'corte_l4m_info' => [
+                'dia_inicio' => $diaInicioCorte,
+                'dia_corte' => $diaFinCorte,
+                'meses' => array_values(array_column($ventanasL4mCorte, 'label')),
+            ],
             'canales_disponibles' => array_keys($canalesSet),
             'rutas_disponibles' => array_keys($rutasSet),
             'tipos_negocio_disponibles' => array_keys($tiposNegocioSet),

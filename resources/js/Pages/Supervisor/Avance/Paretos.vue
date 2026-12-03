@@ -195,50 +195,25 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <span class="text-[9.5px] font-bold text-[#86868B] uppercase tracking-wider hidden sm:inline">Criterio Rango:</span>
-              <select
-                v-model="criterioColorMapa"
-                @change="alCambiarCriterioMapa"
-                class="apple-control-pill rounded-[7px] px-2 py-0.5 text-[10.5px] font-bold text-[#1D1D1F] cursor-pointer focus:outline-none"
-                title="Criterio activo para evaluar el rango de cada cliente"
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[7px] bg-white border border-black/[0.08] text-[10px] font-mono text-[#48484A]"
+                title="Base de comparación para la columna Crec. vs 4M: promedio de los últimos 4 meses evaluados al mismo corte de días"
               >
-                <option value="volumen">1. Volumen Facturado</option>
-                <option value="frecuencia">2. Frecuencia de Compra</option>
-                <option value="penetracion">3. Penetración de Portafolio</option>
-                <option value="drop_size">4. Drop Size Promedio</option>
-                <option value="consistencia">5. Consistencia Histórica</option>
-              </select>
-
-              <!-- Sub-métrica Volumen -->
-              <div v-if="criterioColorMapa === 'volumen'" class="inline-flex apple-segmented p-0.5 rounded-[7px] text-[10px]">
-                <button type="button" @click="subMetricaVolumen = 'bs'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaVolumen === 'bs' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Bs</button>
-                <button type="button" @click="subMetricaVolumen = 'unidades'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaVolumen === 'unidades' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Unid.</button>
-                <button type="button" @click="subMetricaVolumen = 'cajas'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaVolumen === 'cajas' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Cajas</button>
-              </div>
-
-              <!-- Sub-métrica Penetración -->
-              <div v-if="criterioColorMapa === 'penetracion'" class="inline-flex apple-segmented p-0.5 rounded-[7px] text-[10px]">
-                <button type="button" @click="subMetricaPenetracion = 'skus'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaPenetracion === 'skus' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">SKUs</button>
-                <button type="button" @click="subMetricaPenetracion = 'marcas'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaPenetracion === 'marcas' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">Marcas</button>
-              </div>
-
-              <!-- Sub-métrica Consistencia -->
-              <div v-if="criterioColorMapa === 'consistencia'" class="inline-flex apple-segmented p-0.5 rounded-[7px] text-[10px]">
-                <button type="button" @click="subMetricaConsistencia = '6m'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaConsistencia === '6m' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">6M</button>
-                <button type="button" @click="subMetricaConsistencia = '12m'; actualizarCapasMapa(false)" class="px-2 py-0.5 rounded-[5px] cursor-pointer font-bold" :class="subMetricaConsistencia === '12m' ? 'apple-segmented-active text-[#1D1D1F]' : 'text-[#86868B]'">12M</button>
-              </div>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                <span>{{ etiquetaCorteL4m }}</span>
+              </span>
             </div>
           </div>
 
           <!-- Tabla Matriz Acordeón Estilo NEXO (Nivel 1: Ruta -> Nivel 2: Día -> Nivel 3: Cliente -> Nivel 4: 6M) -->
           <div class="flex-1 overflow-x-auto overflow-y-auto custom-scroll relative">
-            <table v-if="gruposRutaPareto.length > 0" class="w-full min-w-[760px] text-left border-separate border-spacing-0 font-sans text-[11px]">
+            <table v-if="gruposRutaPareto.length > 0" class="w-full min-w-[740px] text-left border-separate border-spacing-0 font-sans text-[11px]">
               <thead class="bg-[#F8F8FA] text-[#1D1D1F] font-bold text-[9.5px] uppercase tracking-tight sticky top-0 z-20 shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)]">
                 <tr>
                   <th class="py-2.5 px-2.5 w-[42px] text-center border-b border-black/[0.08]">#</th>
                   <th
                     @click="toggleSortRuta('ruta')"
-                    class="py-2.5 px-2.5 min-w-[160px] border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors"
+                    class="py-2.5 px-2.5 min-w-[175px] border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors"
                   >
                     <div class="flex items-center gap-1">
                       <span :class="sortRutaCol === 'ruta' ? 'text-[#0071E3]' : ''">Ruta / Preventista</span>
@@ -247,16 +222,20 @@
                   </th>
                   <th
                     @click="toggleSortRuta('total_clientes')"
-                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[78px]"
+                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[80px]"
                   >
                     <span :class="sortRutaCol === 'total_clientes' ? 'text-[#0071E3]' : ''">Clientes</span>
                   </th>
-                  <th class="py-2.5 px-2.5 min-w-[185px] border-b border-black/[0.08] whitespace-nowrap">
-                    Rangos ({{ configCriterioActual.prefijoBoton }})
+                  <th
+                    @click="toggleSortRuta('crecimiento_l4m')"
+                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[132px]"
+                    title="Crecimiento o decrecimiento del volumen (Bs) vs el promedio al mismo corte de los últimos 4 meses"
+                  >
+                    <span :class="sortRutaCol === 'crecimiento_l4m' ? 'text-[#0071E3]' : ''">Crec. vs 4M</span>
                   </th>
                   <th
                     @click="toggleSortRuta('venta_mtd')"
-                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[105px]"
+                    class="py-2.5 px-2.5 text-right font-mono whitespace-nowrap border-b border-black/[0.08] cursor-pointer hover:bg-black/[0.04] transition-colors w-[108px]"
                   >
                     <span :class="sortRutaCol === 'venta_mtd' ? 'text-[#0071E3]' : ''">Monto Bs</span>
                   </th>
@@ -311,20 +290,23 @@
                       {{ r.total_clientes }} Cli
                     </td>
 
-                    <!-- Distribución de Clientes por Rango en la Ruta -->
-                    <td class="py-2 px-2.5">
-                      <div class="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
+                    <!-- Crecimiento / Decrecimiento de Volumen vs Corte 4M -->
+                    <td
+                      class="py-2 px-2.5 text-right font-mono whitespace-nowrap"
+                      :title="getTooltipCrecimiento(r.crecimiento_l4m, `la ruta ${r.ruta}`)"
+                    >
+                      <template v-if="r.crecimiento_l4m && r.crecimiento_l4m.var_pct !== null">
                         <span
-                          v-for="rg in r.rangos"
-                          :key="rg.key"
-                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] border border-black/[0.07] bg-white"
-                          :class="rg.count === 0 ? 'opacity-35' : ''"
-                          :title="`${rg.label}: ${rg.count} clientes (${calcularPorcentaje(rg.count, r.total_clientes)}%)`"
+                          class="inline-block px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold"
+                          :class="getClaseBadgeCrecimiento(r.crecimiento_l4m)"
                         >
-                          <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: rg.color }"></span>
-                          <span class="font-bold text-[#1D1D1F]">{{ rg.count }}</span>
+                          {{ r.crecimiento_l4m.estado === 'NUEVO' ? 'NUEVO' : `${r.crecimiento_l4m.var_pct > 0 ? '+' : ''}${r.crecimiento_l4m.var_pct.toFixed(1)}%` }}
                         </span>
-                      </div>
+                        <div class="text-[8.5px] text-[#86868B] mt-0.5">
+                          {{ formatDifBs(r.crecimiento_l4m.dif_bs) }}
+                        </div>
+                      </template>
+                      <span v-else class="text-[#C7C7CC]">-</span>
                     </td>
 
                     <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F] whitespace-nowrap">
@@ -363,9 +345,14 @@
                             <tr>
                               <th class="py-1.5 px-2.5 w-[42px] text-center">#</th>
                               <th class="py-1.5 px-2.5 font-sans text-[#1D1D1F] min-w-[140px]">Día de Visita (pan_ruteo)</th>
-                              <th class="py-1.5 px-2.5 text-right font-mono w-[78px]">Clientes</th>
-                              <th class="py-1.5 px-2.5 min-w-[185px]">Distribución por Rango</th>
-                              <th class="py-1.5 px-2.5 text-right font-mono w-[105px]">Monto Bs</th>
+                              <th class="py-1.5 px-2.5 text-right font-mono w-[80px]">Clientes</th>
+                              <th
+                                class="py-1.5 px-2.5 text-right font-mono w-[132px]"
+                                title="Crecimiento o decrecimiento del volumen (Bs) del día vs el promedio al mismo corte de los últimos 4 meses"
+                              >
+                                Crec. vs 4M
+                              </th>
+                              <th class="py-1.5 px-2.5 text-right font-mono w-[108px]">Monto Bs</th>
                               <th
                                 class="py-1.5 px-2.5 text-right font-mono w-[108px]"
                                 title="Índice de Concentración de Ventas (Pareto 80/20): % de clientes compradores que concentran el 80% de la venta del día"
@@ -407,20 +394,23 @@
                                   {{ g.total_clientes }} Cli
                                 </td>
 
-                                <!-- Distribución de Rangos en este Día -->
-                                <td class="py-2 px-2.5">
-                                  <div class="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
+                                <!-- Crecimiento / Decrecimiento de Volumen vs Corte 4M en este Día -->
+                                <td
+                                  class="py-2 px-2.5 text-right font-mono whitespace-nowrap"
+                                  :title="getTooltipCrecimiento(g.crecimiento_l4m, `${g.dia} (${r.ruta})`)"
+                                >
+                                  <template v-if="g.crecimiento_l4m && g.crecimiento_l4m.var_pct !== null">
                                     <span
-                                      v-for="rg in g.rangos"
-                                      :key="rg.key"
-                                      class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] border border-black/[0.07] bg-white"
-                                      :class="rg.count === 0 ? 'opacity-35' : ''"
-                                      :title="`${g.dia} · ${rg.label}: ${rg.count} clientes (${calcularPorcentaje(rg.count, g.total_clientes)}%)`"
+                                      class="inline-block px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold"
+                                      :class="getClaseBadgeCrecimiento(g.crecimiento_l4m)"
                                     >
-                                      <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: rg.color }"></span>
-                                      <span class="font-bold text-[#1D1D1F]">{{ rg.count }}</span>
+                                      {{ g.crecimiento_l4m.estado === 'NUEVO' ? 'NUEVO' : `${g.crecimiento_l4m.var_pct > 0 ? '+' : ''}${g.crecimiento_l4m.var_pct.toFixed(1)}%` }}
                                     </span>
-                                  </div>
+                                    <div class="text-[8.5px] text-[#86868B] mt-0.5">
+                                      {{ formatDifBs(g.crecimiento_l4m.dif_bs) }}
+                                    </div>
+                                  </template>
+                                  <span v-else class="text-[#C7C7CC]">-</span>
                                 </td>
 
                                 <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F] whitespace-nowrap">
@@ -468,32 +458,56 @@
                                         </svg>
                                       </div>
 
-                                      <!-- Chips Interactivos de Rango del Día -->
+                                      <!-- Chips Interactivos de Crecimiento del Día -->
                                       <div class="flex flex-wrap items-center gap-1 text-[9.5px]">
                                         <button
                                           type="button"
-                                          @click.stop="filtroRangoDia = ''"
+                                          @click.stop="filtroCrecDia = ''"
                                           class="px-2 py-0.5 rounded-[6px] font-bold border transition-colors cursor-pointer"
-                                          :class="filtroRangoDia === ''
+                                          :class="filtroCrecDia === ''
                                             ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
                                             : 'bg-white text-[#48484A] border-black/[0.08] hover:bg-black/[0.03]'"
                                         >
                                           Todos ({{ g.total_clientes }})
                                         </button>
                                         <button
-                                          v-for="rg in g.rangos"
-                                          :key="`flt-${rg.key}`"
                                           type="button"
-                                          @click.stop="filtroRangoDia = (filtroRangoDia === rg.key ? '' : rg.key)"
+                                          @click.stop="filtroCrecDia = (filtroCrecDia === 'up' ? '' : 'up')"
                                           class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] font-semibold border transition-all cursor-pointer"
-                                          :class="filtroRangoDia === rg.key
-                                            ? 'bg-[#0071E3]/10 text-[#0071E3] border-[#0071E3] ring-1 ring-[#0071E3]/30'
+                                          :class="filtroCrecDia === 'up'
+                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-400 ring-1 ring-emerald-300/50'
                                             : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:bg-black/[0.03]'"
-                                          :title="rg.label"
+                                          title="Clientes con volumen superior al promedio al corte de los últimos 4 meses"
                                         >
-                                          <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: rg.color }"></span>
-                                          <span>{{ rg.corto }}</span>
-                                          <span class="font-mono font-bold">({{ rg.count }})</span>
+                                          <span class="w-2 h-2 rounded-full shrink-0 bg-emerald-500"></span>
+                                          <span>Crecen</span>
+                                          <span class="font-mono font-bold">({{ g.crecimiento_l4m?.crecen || 0 }})</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          @click.stop="filtroCrecDia = (filtroCrecDia === 'down' ? '' : 'down')"
+                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] font-semibold border transition-all cursor-pointer"
+                                          :class="filtroCrecDia === 'down'
+                                            ? 'bg-rose-50 text-rose-700 border-rose-400 ring-1 ring-rose-300/50'
+                                            : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:bg-black/[0.03]'"
+                                          title="Clientes con volumen inferior al promedio al corte de los últimos 4 meses"
+                                        >
+                                          <span class="w-2 h-2 rounded-full shrink-0 bg-rose-500"></span>
+                                          <span>Caen</span>
+                                          <span class="font-mono font-bold">({{ g.crecimiento_l4m?.caen || 0 }})</span>
+                                        </button>
+                                        <button
+                                          type="button"
+                                          @click.stop="filtroCrecDia = (filtroCrecDia === 'flat' ? '' : 'flat')"
+                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] font-semibold border transition-all cursor-pointer"
+                                          :class="filtroCrecDia === 'flat'
+                                            ? 'bg-slate-100 text-slate-700 border-slate-400 ring-1 ring-slate-300/50'
+                                            : 'bg-white text-[#1D1D1F] border-black/[0.08] hover:bg-black/[0.03]'"
+                                          title="Clientes sin variación o sin venta en ambos períodos"
+                                        >
+                                          <span class="w-2 h-2 rounded-full shrink-0 bg-slate-400"></span>
+                                          <span>Sin cambio</span>
+                                          <span class="font-mono font-bold">({{ g.crecimiento_l4m?.estables || 0 }})</span>
                                         </button>
                                       </div>
                                     </div>
@@ -505,8 +519,7 @@
                                           <tr>
                                             <th class="py-1.5 px-1.5 w-7 text-center" title="Desglosar comportamiento 6 meses"></th>
                                             <th class="py-1.5 px-1.5 w-7 text-center">#</th>
-                                            <th class="py-1.5 px-2 min-w-[165px]">Cliente</th>
-                                            <th class="py-1.5 px-2 min-w-[140px]" title="Rango del cliente según el criterio activo y clase Pareto">Rango ({{ configCriterioActual.prefijoBoton }})</th>
+                                            <th class="py-1.5 px-2 min-w-[175px]">Cliente</th>
                                             <th class="py-1.5 px-1.5 w-11 text-center">Fotos</th>
                                             <th class="py-1.5 px-2 text-right whitespace-nowrap">Monto Bs</th>
                                             <th
@@ -518,7 +531,12 @@
                                             <th class="py-1.5 px-2 text-right whitespace-nowrap">Drop Size</th>
                                             <th class="py-1.5 px-1.5 text-center whitespace-nowrap">Portafolio</th>
                                             <th class="py-1.5 px-1.5 text-center whitespace-nowrap">Consist.</th>
-                                            <th class="py-1.5 px-1.5 text-right whitespace-nowrap">vs L2M</th>
+                                            <th
+                                              class="py-1.5 px-2 text-right whitespace-nowrap"
+                                              title="Crecimiento o decrecimiento del cliente vs su promedio al mismo corte en los últimos 4 meses"
+                                            >
+                                              Crec. vs 4M
+                                            </th>
                                             <th class="py-1.5 px-1.5 w-9 text-center">GIS</th>
                                           </tr>
                                         </thead>
@@ -562,31 +580,15 @@
                                                 </div>
                                                 <div class="text-[9px] text-[#86868B] flex items-center gap-1 flex-wrap font-mono mt-0.5">
                                                   <span>ID: {{ c.cliente_id }}</span>
-                                                  <span v-if="c.estado_cliente === 'INACTIVO'" class="px-1 py-0.2 rounded bg-rose-50 text-rose-700 font-bold">
-                                                    INACTIVO
-                                                  </span>
-                                                </div>
-                                              </td>
-
-                                              <!-- Rango Activo + Clase Pareto -->
-                                              <td class="py-1.5 px-2 align-middle">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
                                                   <span
-                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] text-[9.5px] font-bold border"
-                                                    :style="estiloBadgeRango(resolverGrupoYColorCliente(c).color)"
-                                                  >
-                                                    <span
-                                                      class="w-2 h-2 rounded-full shrink-0"
-                                                      :style="{ backgroundColor: resolverGrupoYColorCliente(c).color }"
-                                                    ></span>
-                                                    <span>{{ resolverGrupoYColorCliente(c).label }}</span>
-                                                  </span>
-                                                  <span
-                                                    class="px-1 py-0.2 rounded text-[9px] font-bold font-mono"
+                                                    class="px-1 py-0.2 rounded text-[8.5px] font-bold"
                                                     :class="getClaseParetoBadge(c.clasificacion || c._clase_monto)"
                                                     title="Clase Pareto por Volumen"
                                                   >
                                                     {{ c.clasificacion || c._clase_monto || 'C' }}
+                                                  </span>
+                                                  <span v-if="c.estado_cliente === 'INACTIVO'" class="px-1 py-0.2 rounded bg-rose-50 text-rose-700 font-bold">
+                                                    INACTIVO
                                                   </span>
                                                 </div>
                                               </td>
@@ -699,11 +701,23 @@
                                                 </span>
                                               </td>
 
-                                              <!-- vs L2M -->
-                                              <td class="py-1.5 px-1.5 text-right whitespace-nowrap align-middle">
-                                                <span class="text-[10px] font-bold font-mono" :class="getClaseTendencia(c.var_l2m)">
-                                                  {{ formatVarPct(c.var_l2m) }}
-                                                </span>
+                                              <!-- Crec. vs 4M (corte últimos 4 meses) -->
+                                              <td
+                                                class="py-1.5 px-2 text-right whitespace-nowrap align-middle font-mono"
+                                                :title="getTooltipCrecimientoCliente(c)"
+                                              >
+                                                <template v-if="c.var_l4m_corte && c.var_l4m_corte.estado !== 'SIN VENTA'">
+                                                  <span
+                                                    class="inline-block px-1.5 py-0.5 rounded-[5px] text-[9.5px] font-bold"
+                                                    :class="getClaseBadgeCrecimiento(c.var_l4m_corte)"
+                                                  >
+                                                    {{ c.var_l4m_corte.estado === 'NUEVO' ? 'NUEVO' : `${c.var_l4m_corte.var_pct > 0 ? '+' : ''}${Number(c.var_l4m_corte.var_pct || 0).toFixed(1)}%` }}
+                                                  </span>
+                                                  <div class="text-[8.5px] text-[#86868B] mt-0.5">
+                                                    {{ formatDifBs(c.var_l4m_corte.var_bs) }}
+                                                  </div>
+                                                </template>
+                                                <span v-else class="text-[#C7C7CC] text-[10px]">-</span>
                                               </td>
 
                                               <!-- GIS -->
@@ -726,7 +740,7 @@
 
                                             <!-- NIVEL 4: COMPORTAMIENTO 6 MESES ATRÁS -->
                                             <tr v-if="clientesExpandidos.has(c.cliente_id)" class="bg-slate-50/80 border-b border-black/[0.08]" @click.stop>
-                                              <td colspan="12" class="p-3">
+                                              <td colspan="11" class="p-3">
                                                 <!-- Loading Skeleton -->
                                                 <div v-if="cargandoHistorialCliente[c.cliente_id]" class="py-5 flex items-center justify-center gap-2 text-xs text-[#86868B] font-mono bg-white rounded-xl border border-black/[0.06]">
                                                   <svg class="w-4 h-4 animate-spin text-[#0071E3]" fill="none" viewBox="0 0 24 24">
@@ -876,7 +890,7 @@
                                           </template>
 
                                           <tr v-if="clientesDelDiaFiltrados(g).length === 0">
-                                            <td colspan="12" class="py-5 text-center text-[10.5px] text-[#86868B] font-sans">
+                                            <td colspan="11" class="py-5 text-center text-[10.5px] text-[#86868B] font-sans">
                                               No se encontraron clientes en {{ g.dia }} para los filtros aplicados.
                                             </td>
                                           </tr>
@@ -905,18 +919,22 @@
                   <td class="py-2 px-2.5 text-right whitespace-nowrap text-[#48484A]">
                     {{ totalesGlobalesPareto.total_clientes }} Cli
                   </td>
-                  <td class="py-2 px-2.5">
-                    <div class="flex flex-wrap items-center gap-1 text-[9.5px]">
+                  <td
+                    class="py-2 px-2.5 text-right whitespace-nowrap"
+                    :title="getTooltipCrecimiento(totalesGlobalesPareto.crecimiento_l4m, 'el consolidado global')"
+                  >
+                    <template v-if="totalesGlobalesPareto.crecimiento_l4m && totalesGlobalesPareto.crecimiento_l4m.var_pct !== null">
                       <span
-                        v-for="rg in totalesGlobalesPareto.rangos"
-                        :key="`tot-${rg.key}`"
-                        class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] border border-black/[0.08] bg-white"
-                        :title="`${rg.label}: ${rg.count} clientes (${calcularPorcentaje(rg.count, totalesGlobalesPareto.total_clientes)}%)`"
+                        class="inline-block px-1.5 py-0.5 rounded-[5px] text-[10px] font-bold"
+                        :class="getClaseBadgeCrecimiento(totalesGlobalesPareto.crecimiento_l4m)"
                       >
-                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: rg.color }"></span>
-                        <span class="font-bold text-[#1D1D1F]">{{ rg.count }}</span>
+                        {{ totalesGlobalesPareto.crecimiento_l4m.estado === 'NUEVO' ? 'NUEVO' : `${totalesGlobalesPareto.crecimiento_l4m.var_pct > 0 ? '+' : ''}${totalesGlobalesPareto.crecimiento_l4m.var_pct.toFixed(1)}%` }}
                       </span>
-                    </div>
+                      <div class="text-[8.5px] text-[#86868B] font-normal mt-0.5">
+                        {{ formatDifBs(totalesGlobalesPareto.crecimiento_l4m.dif_bs) }}
+                      </div>
+                    </template>
+                    <span v-else class="text-[#C7C7CC]">-</span>
                   </td>
                   <td class="py-2 px-2.5 text-right whitespace-nowrap text-[#1D1D1F]">
                     Bs {{ formatNum(totalesGlobalesPareto.venta_mtd) }}
@@ -956,7 +974,7 @@
               Mostrando: <strong class="text-[#0071E3] font-bold">{{ gruposRutaPareto.length }}</strong> rutas · <strong class="text-[#1D1D1F] font-bold">{{ clientesFiltrados.length }}</strong> clientes
             </div>
             <div class="text-[#86868B] text-[10px] truncate">
-              Agrupado por pan_ruteo · {{ configCriterioActual.prefijoBoton }}
+              Agrupado por pan_ruteo · {{ etiquetaCorteL4m }}
             </div>
           </div>
         </section>
@@ -1392,7 +1410,7 @@ const esPantallaGrande = ref(typeof window !== 'undefined' ? window.innerWidth >
 const rutaExpandida = ref(null);
 const diaExpandidoKey = ref(null);
 const busquedaClienteDia = ref('');
-const filtroRangoDia = ref('');
+const filtroCrecDia = ref('');
 const sortRutaCol = ref('venta_mtd');
 const sortRutaDir = ref('desc');
 
@@ -1454,7 +1472,7 @@ function toggleRutaPareto(ruta) {
     rutaExpandida.value = ruta;
     diaExpandidoKey.value = null;
     busquedaClienteDia.value = '';
-    filtroRangoDia.value = '';
+    filtroCrecDia.value = '';
   }
 }
 
@@ -1465,8 +1483,132 @@ function toggleDiaPareto(key) {
   } else {
     diaExpandidoKey.value = key;
     busquedaClienteDia.value = '';
-    filtroRangoDia.value = '';
+    filtroCrecDia.value = '';
   }
+}
+
+const etiquetaCorteL4m = computed(() => {
+  const info = datosPareto.value?.corte_l4m_info;
+  if (!info) return 'Base: prom. corte 4M';
+  const rangoDias = info.dia_inicio === info.dia_corte
+    ? `día ${info.dia_corte}`
+    : `días ${info.dia_inicio}–${info.dia_corte}`;
+  const meses = Array.isArray(info.meses) ? info.meses : [];
+  if (meses.length >= 2) {
+    return `Base 4M (${rangoDias}: ${meses[0]} a ${meses[meses.length - 1]})`;
+  }
+  return `Base 4M (${rangoDias})`;
+});
+
+function clasificarCrecimientoClienteL4m(c) {
+  const vAct = Number(c?.venta_mtd || 0);
+  const vRef = Number(c?.venta_l4m_corte_prom || 0);
+  if (vAct > vRef) return 'up';
+  if (vAct < vRef) return 'down';
+  return 'flat';
+}
+
+function calcularCrecimientoL4m(clientesLista) {
+  const lista = Array.isArray(clientesLista) ? clientesLista : [];
+  let ventaActual = 0;
+  let ventaBase4m = 0;
+  let crecen = 0;
+  let caen = 0;
+  let estables = 0;
+
+  for (const c of lista) {
+    const vAct = Number(c.venta_mtd || 0);
+    const vRef = Number(c.venta_l4m_corte_prom || 0);
+    ventaActual += vAct;
+    ventaBase4m += vRef;
+
+    const dir = clasificarCrecimientoClienteL4m(c);
+    if (dir === 'up') crecen++;
+    else if (dir === 'down') caen++;
+    else estables++;
+  }
+
+  ventaActual = Math.round(ventaActual * 100) / 100;
+  ventaBase4m = Math.round(ventaBase4m * 100) / 100;
+  const difBs = Math.round((ventaActual - ventaBase4m) * 100) / 100;
+
+  if (ventaBase4m <= 0 && ventaActual <= 0) {
+    return {
+      venta_actual: 0,
+      venta_base_4m: 0,
+      dif_bs: 0,
+      var_pct: null,
+      estado: 'SIN VENTA',
+      crecen,
+      caen,
+      estables,
+    };
+  }
+
+  if (ventaBase4m <= 0 && ventaActual > 0) {
+    return {
+      venta_actual: ventaActual,
+      venta_base_4m: 0,
+      dif_bs: ventaActual,
+      var_pct: 100.0,
+      estado: 'NUEVO',
+      crecen,
+      caen,
+      estables,
+    };
+  }
+
+  const varPct = Math.round(((ventaActual - ventaBase4m) / ventaBase4m) * 1000) / 10;
+  return {
+    venta_actual: ventaActual,
+    venta_base_4m: ventaBase4m,
+    dif_bs: difBs,
+    var_pct: varPct,
+    estado: ventaActual <= 0 ? 'DESERCIÓN' : 'ACTIVO',
+    crecen,
+    caen,
+    estables,
+  };
+}
+
+function getClaseBadgeCrecimiento(crec) {
+  if (!crec || crec.var_pct === null || crec.var_pct === undefined) {
+    return 'text-[#C7C7CC]';
+  }
+  const pct = Number(crec.var_pct || 0);
+  if (crec.estado === 'NUEVO' || pct > 0) {
+    return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+  }
+  if (pct < 0) {
+    return 'bg-rose-50 text-rose-700 border border-rose-200';
+  }
+  return 'bg-slate-100 text-slate-600 border border-slate-200';
+}
+
+function formatDifBs(dif) {
+  const val = Number(dif || 0);
+  if (val > 0) return `+Bs ${formatNum(val)}`;
+  if (val < 0) return `-Bs ${formatNum(Math.abs(val))}`;
+  return 'Bs 0';
+}
+
+function getTooltipCrecimiento(crec, contextoLabel = 'este grupo') {
+  if (!crec || crec.var_pct === null) {
+    return `Sin venta actual ni en el corte de los últimos 4 meses en ${contextoLabel}.`;
+  }
+  const tipo = crec.var_pct > 0 ? 'Crecimiento' : (crec.var_pct < 0 ? 'Decrecimiento' : 'Sin variación');
+  return `${tipo} vs ${etiquetaCorteL4m.value} en ${contextoLabel}: Actual Bs ${formatNum(crec.venta_actual)} vs Prom. 4M Bs ${formatNum(crec.venta_base_4m)} (${formatDifBs(crec.dif_bs)}). Clientes: ${crec.crecen} crecen, ${crec.caen} caen, ${crec.estables} sin cambio.`;
+}
+
+function getTooltipCrecimientoCliente(c) {
+  const vAct = Number(c?.venta_mtd || 0);
+  const vRef = Number(c?.venta_l4m_corte_prom || 0);
+  const varObj = c?.var_l4m_corte;
+  if (!varObj || varObj.estado === 'SIN VENTA') {
+    return `Sin venta actual ni en el corte de los últimos 4 meses (${etiquetaCorteL4m.value}).`;
+  }
+  const dif = Math.round((vAct - vRef) * 100) / 100;
+  return `Actual: Bs ${formatNum(vAct)} vs Prom. corte 4M: Bs ${formatNum(vRef)} (${formatDifBs(dif)}). ${etiquetaCorteL4m.value}.`;
 }
 
 function toggleSortRuta(col) {
@@ -1715,7 +1857,6 @@ const configCriterioActual = computed(() => {
 });
 
 watch(configCriterioActual, (newCfg) => {
-  filtroRangoDia.value = '';
   if (!newCfg?.opciones) return;
   newCfg.opciones.forEach(op => {
     if (capasRangosActivas.value[op.key] === undefined) {
@@ -2111,6 +2252,7 @@ const gruposRutaPareto = computed(() => {
           facturas_efectivas: d.facturas_efectivas,
           drop_size: d.facturas_efectivas > 0 ? Math.round((d.venta_mtd / d.facturas_efectivas) * 100) / 100 : 0,
           concentracion: calcularConcentracionPareto(d.clientes),
+          crecimiento_l4m: calcularCrecimientoL4m(d.clientes),
           rangos: opciones.map(op => d.rangosMap[op.key]),
           clientes: clientesEnriquecidos,
         };
@@ -2127,6 +2269,7 @@ const gruposRutaPareto = computed(() => {
       facturas_efectivas: r.facturas_efectivas,
       drop_size: r.facturas_efectivas > 0 ? Math.round((r.venta_mtd / r.facturas_efectivas) * 100) / 100 : 0,
       concentracion: calcularConcentracionPareto(r.clientes),
+      crecimiento_l4m: calcularCrecimientoL4m(r.clientes),
       rangos: opciones.map(op => r.rangosMap[op.key]),
       dias,
     };
@@ -2141,6 +2284,14 @@ const gruposRutaPareto = computed(() => {
     if (col === 'indice_concentracion') {
       const va = a.concentracion?.indice ?? null;
       const vb = b.concentracion?.indice ?? null;
+      if (va === null && vb === null) return a.ruta.localeCompare(b.ruta, 'es', { numeric: true });
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      return ((va - vb) * dir) || a.ruta.localeCompare(b.ruta, 'es', { numeric: true });
+    }
+    if (col === 'crecimiento_l4m') {
+      const va = a.crecimiento_l4m?.var_pct ?? null;
+      const vb = b.crecimiento_l4m?.var_pct ?? null;
       if (va === null && vb === null) return a.ruta.localeCompare(b.ruta, 'es', { numeric: true });
       if (va === null) return 1;
       if (vb === null) return -1;
@@ -2192,14 +2343,15 @@ const totalesGlobalesPareto = computed(() => {
     facturas_efectivas: facturas,
     drop_size: facturas > 0 ? Math.round((ventaMtd / facturas) * 100) / 100 : 0,
     concentracion: calcularConcentracionPareto(clientesFiltrados.value),
+    crecimiento_l4m: calcularCrecimientoL4m(clientesFiltrados.value),
     rangos: opciones.map(op => rangosTot[op.key]),
   };
 });
 
 function clientesDelDiaFiltrados(grupoDia) {
   let lista = grupoDia?.clientes || [];
-  if (filtroRangoDia.value) {
-    lista = lista.filter(c => resolverGrupoYColorCliente(c).key === filtroRangoDia.value);
+  if (filtroCrecDia.value) {
+    lista = lista.filter(c => clasificarCrecimientoClienteL4m(c) === filtroCrecDia.value);
   }
   const q = busquedaClienteDia.value.trim().toLowerCase();
   if (q) {
@@ -2623,7 +2775,7 @@ async function ejecutarConsulta() {
   rutaExpandida.value = null;
   diaExpandidoKey.value = null;
   busquedaClienteDia.value = '';
-  filtroRangoDia.value = '';
+  filtroCrecDia.value = '';
 
   cargando.value = true;
   errorMensaje.value = '';
