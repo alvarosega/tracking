@@ -637,8 +637,17 @@
                     >
                       <!-- Cabecera del Desglose de Ruta con Switch Principal (solo Volumen y Cobertura 100%; Cobertura Core abre directo por Día de Visita) -->
                       <div v-if="modoActivo !== 'cob_core'" class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-black/[0.06]">
-                        <!-- Switch Principal para Volumen: Por Fecha vs Por Cliente vs Por Producto -->
+                        <!-- Switch Principal para Volumen: Por Día de Visita vs Por Fecha vs Por Producto -->
                         <div v-if="!esCobertura" class="inline-flex apple-control-pill p-0.5 rounded-[8px] text-[10px]">
+                          <button
+                            type="button"
+                            @click="modoDetalleRuta = 'clientes'"
+                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
+                            :class="modoDetalleRuta === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                            title="Ver clientes agrupados por día de visita"
+                          >
+                            <span>Por Día de Visita</span>
+                          </button>
                           <button
                             type="button"
                             @click="modoDetalleRuta = 'dias'"
@@ -647,15 +656,6 @@
                             title="Ver ventas agrupadas por fecha"
                           >
                             <span>Por Fecha</span>
-                          </button>
-                          <button
-                            type="button"
-                            @click="modoDetalleRuta = 'clientes'"
-                            class="px-2.5 py-1 rounded-[6px] transition-all cursor-pointer font-bold flex items-center gap-1.5"
-                            :class="modoDetalleRuta === 'clientes' ? 'glass-active-pill text-[#0071E3] shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-                            title="Ver ventas agrupadas por cliente"
-                          >
-                            <span>Por Cliente</span>
                           </button>
                           <button
                             type="button"
@@ -2091,17 +2091,21 @@
                           </thead>
                           <tbody class="divide-y divide-black/[0.03] bg-white font-mono tabular-nums">
                             <template v-for="fila in filasTablaClientes" :key="fila.key">
-                              <!-- Fila de Agrupación por Día de Visita (Cobertura Core) -->
+                              <!-- Fila Subnivel: Agrupación por Día de Visita (Volumen General y Cobertura 100%) -->
                               <tr
                                 v-if="fila.tipo === 'dia'"
-                                @click="toggleDiaCobCore(fila.grupo.dia)"
+                                @click="toggleDiaVisitaAvance(fila.grupo.dia)"
                                 class="bg-[#F4F6FA] hover:bg-blue-50/70 transition-colors cursor-pointer border-y border-black/[0.06]"
+                                :class="{
+                                  'bg-blue-50/50': esDiaVisitaAvanceExpandido(fila.grupo.dia),
+                                  'opacity-60': hayDiaVisitaAvanceExpandido && !esDiaVisitaAvanceExpandido(fila.grupo.dia)
+                                }"
                               >
                                 <td colspan="5" class="py-2 px-2.5 font-sans">
-                                  <div class="flex items-center gap-2">
+                                  <div class="flex flex-wrap items-center gap-2">
                                     <span
-                                      class="inline-flex items-center justify-center w-4 h-4 rounded bg-white border border-black/[0.08] text-[#0071E3] transition-transform duration-200"
-                                      :class="esDiaCobCoreExpandido(fila.grupo.dia) ? 'rotate-90' : ''"
+                                      class="inline-flex items-center justify-center w-4 h-4 rounded bg-white border border-black/[0.08] text-[#0071E3] transition-transform duration-200 shrink-0"
+                                      :class="esDiaVisitaAvanceExpandido(fila.grupo.dia) ? 'rotate-90' : ''"
                                     >
                                       <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.8">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
@@ -2110,43 +2114,48 @@
                                     <span class="font-bold text-[11px] text-[#1D1D1F] uppercase tracking-wide">
                                       {{ fila.grupo.dia }}
                                     </span>
-                                    <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white border border-black/[0.08] text-[#6E6E73]">
+                                    <span class="text-[9.5px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-white border border-black/[0.08] text-[#48484A]">
                                       {{ fila.grupo.total_clientes }} {{ fila.grupo.total_clientes === 1 ? 'cliente' : 'clientes' }}
                                     </span>
+                                    <template v-if="esCobertura">
+                                      <span
+                                        class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-full border"
+                                        :class="fila.grupo.pct_cobertura >= 80
+                                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                          : (fila.grupo.pct_cobertura >= 50 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200')"
+                                        :title="`Cubiertos en ${fila.grupo.dia}: ${fila.grupo.cubiertos} de ${fila.grupo.total_clientes}`"
+                                      >
+                                        Cubiertos: {{ fila.grupo.cubiertos }} ({{ formatPct(fila.grupo.pct_cobertura) }})
+                                      </span>
+                                      <span
+                                        v-if="fila.grupo.bajo_umbral > 0"
+                                        class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80"
+                                      >
+                                        Bajo Umbral: {{ fila.grupo.bajo_umbral }}
+                                      </span>
+                                      <span
+                                        v-if="fila.grupo.sin_compra > 0"
+                                        class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200/80"
+                                      >
+                                        Sin Compra: {{ fila.grupo.sin_compra }}
+                                      </span>
+                                    </template>
                                   </div>
                                 </td>
-                                <template v-if="vistaCobCore === 'clientes'">
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                    Bs {{ formatNum(fila.grupo.total_sugerido, 2) }}
+                                <template v-if="esCobertura">
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F] whitespace-nowrap">
+                                    {{ fila.grupo.total_monto_bs > 0 ? `Bs ${formatNum(fila.grupo.total_monto_bs, 2)}` : '-' }}
                                   </td>
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                    Bs {{ formatNum(fila.grupo.total_mtd, 2) }}
-                                  </td>
-                                  <td
-                                    class="py-2 px-2.5 text-right font-mono font-bold"
-                                    :class="colorPct(fila.grupo.pct_avance)"
-                                    :title="`Avance del día contra sugerido: ${formatNum(fila.grupo.pct_avance, 1)}% · Aporte al sugerido de la ruta: ${formatNum(fila.grupo.pct_aporte_ruta, 2)}%`"
-                                  >
-                                    {{ formatNum(fila.grupo.pct_avance, 1) }}%
-                                    <span class="text-[8.5px] font-normal text-[#86868B] ml-0.5">({{ formatNum(fila.grupo.pct_aporte_ruta, 1) }}% ruta)</span>
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#48484A] whitespace-nowrap">
+                                    {{ fila.grupo.total_cantidad > 0 ? `${fila.grupo.total_cantidad} u` : '-' }}
                                   </td>
                                 </template>
                                 <template v-else>
-                                  <td
-                                    v-for="mesObj in mesesCerradosRuta"
-                                    :key="mesObj.ym"
-                                    class="py-2 px-2.5 text-right font-mono font-semibold text-[#48484A]"
-                                  >
-                                    {{ (fila.grupo.meses_bs[mesObj.ym] || 0) > 0 ? `Bs ${formatNum(fila.grupo.meses_bs[mesObj.ym], 2)}` : '-' }}
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F] whitespace-nowrap">
+                                    Bs {{ formatNum(fila.grupo.total_monto_bs, 2) }}
                                   </td>
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                    Bs {{ formatNum(fila.grupo.total_monto_3m, 2) }}
-                                  </td>
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#48484A]">
-                                    {{ formatNum(fila.grupo.peso_3m, 1) }}%
-                                  </td>
-                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                    Bs {{ formatNum(fila.grupo.total_sugerido, 2) }}
+                                  <td class="py-2 px-2.5 text-right font-mono font-bold text-[#0071E3] whitespace-nowrap">
+                                    {{ formatPct(fila.grupo.pct_ruta) }}
                                   </td>
                                 </template>
                               </tr>
@@ -2972,26 +2981,26 @@
                           <tfoot v-else-if="esCobertura" class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
                             <tr>
                               <td colspan="5" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
-                                TOTAL CARTERA RUTA {{ r.ruta }} ({{ carteraClientes.length }} Clientes)
+                                TOTAL CARTERA RUTA {{ r.ruta }} ({{ gruposDiaClientesRuta.length }} días · {{ clientesRutaFiltrados.length }} Clientes)
                               </td>
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-700 bg-emerald-50/30">
-                                Bs {{ formatNum(totalVentaCartera, 2) }}
+                                Bs {{ formatNum(totalVentaClientesFiltrados, 2) }}
                               </td>
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-[#1D1D1F]">
-                                {{ totalCantidadCartera }} u
+                                {{ totalCantidadClientesFiltrados }} u
                               </td>
                             </tr>
                           </tfoot>
                           <tfoot v-else class="bg-[#F8F8FA] text-[#1D1D1F] font-bold sticky bottom-0 z-20 font-mono tabular-nums border-t border-black/[0.08]">
                             <tr>
                               <td colspan="5" class="py-2 px-2.5 text-left text-[10px] text-[#6E6E73] font-sans">
-                                {{ (esModoVendedorActivo && esVolumenKpi) ? `TOTAL VENDEDOR ${r.vendedor}` : `TOTAL VENTAS RUTA ${r.ruta}` }} ({{ carteraClientes.length }} Clientes)
+                                {{ (esModoVendedorActivo && esVolumenKpi) ? `TOTAL VENDEDOR ${r.vendedor}` : `TOTAL VENTAS RUTA ${r.ruta}` }} ({{ gruposDiaClientesRuta.length }} días · {{ clientesRutaFiltrados.length }} Clientes)
                               </td>
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-700">
-                                Bs {{ formatNum(totalVentaCartera, 2) }}
+                                Bs {{ formatNum(totalVentaClientesFiltrados, 2) }}
                               </td>
                               <td class="py-2 px-2.5 text-right font-mono font-bold text-[#0071E3]">
-                                100.0%
+                                {{ formatPct(totalPctClientesFiltrados) }}
                               </td>
                             </tr>
                           </tfoot>
@@ -4905,7 +4914,7 @@ const cargandoClientes = ref(false)
 const errorCargaClientes = ref(null)
 const carteraClientes = ref([])
 const diasRuta = ref([])
-const modoDetalleRuta = ref('dias') // 'dias' | 'clientes'
+const modoDetalleRuta = ref('clientes') // 'clientes' (agrupado por día de visita) | 'dias' | 'productos'
 const diaSeleccionadoInline = ref(null)
 const canalRutaActual = ref('')
 const reglaCoberturaRuta = ref(null)
@@ -6215,13 +6224,113 @@ function pctAvanceProductoCobCore(prod) {
   return Math.round((montoMatchProductoCobCore(prod) / sug) * 1000) / 10
 }
 
+const diasVisitaAvanceExpandidos = ref({})
+
+function toggleDiaVisitaAvance(dia) {
+  if (hayTextoSeleccionado()) return
+  const estabaAbierto = Boolean(diasVisitaAvanceExpandidos.value[dia])
+  diasVisitaAvanceExpandidos.value = estabaAbierto ? {} : { [dia]: true }
+  clienteExpandidoId.value = null
+}
+
+const hayDiaVisitaAvanceExpandido = computed(() => {
+  if (busquedaClienteTexto.value.trim()) return false
+  return Object.values(diasVisitaAvanceExpandidos.value || {}).some(Boolean)
+})
+
+function esDiaVisitaAvanceExpandido(dia) {
+  if (busquedaClienteTexto.value.trim()) return true
+  return Boolean(diasVisitaAvanceExpandidos.value[dia])
+}
+
+watch([rutaExpandida, vendedorExpandido], () => {
+  diasVisitaAvanceExpandidos.value = {}
+})
+
+const gruposDiaClientesRuta = computed(() => {
+  const lista = clientesRutaFiltrados.value || []
+  const mapDias = new Map()
+  const totalVentaGlobal = Number(totalVentaCartera.value || 0)
+
+  lista.forEach(cli => {
+    const dia = obtenerPrimerDiaVisita(cli.dia_visita || cli.dia)
+    if (!mapDias.has(dia)) {
+      mapDias.set(dia, {
+        dia,
+        orden: ORDEN_DIAS_VISITA[dia] ?? 99,
+        clientes: [],
+        total_clientes: 0,
+        cubiertos: 0,
+        bajo_umbral: 0,
+        sin_compra: 0,
+        total_monto_bs: 0,
+        total_cantidad: 0,
+      })
+    }
+    const g = mapDias.get(dia)
+    g.clientes.push(cli)
+    g.total_clientes++
+    const monto = Number(cli.monto_bs || 0)
+    const cant = Number(cli.cantidad || 0)
+    g.total_monto_bs += monto
+    g.total_cantidad += cant
+
+    if (cli.tiene_logro) {
+      g.cubiertos++
+    } else if (monto > 0 || cant > 0) {
+      g.bajo_umbral++
+    } else {
+      g.sin_compra++
+    }
+  })
+
+  return Array.from(mapDias.values())
+    .map(g => {
+      const monto = Math.round(g.total_monto_bs * 100) / 100
+      return {
+        ...g,
+        total_monto_bs: monto,
+        pct_cobertura: g.total_clientes > 0 ? Math.round((g.cubiertos / g.total_clientes) * 1000) / 10 : 0,
+        pct_ruta: totalVentaGlobal > 0 ? Math.round((monto / totalVentaGlobal) * 1000) / 10 : 0,
+      }
+    })
+    .sort((a, b) => a.orden - b.orden)
+})
+
+const totalVentaClientesFiltrados = computed(() => {
+  return clientesRutaFiltrados.value.reduce((acc, c) => acc + Number(c.monto_bs || 0), 0)
+})
+
+const totalCantidadClientesFiltrados = computed(() => {
+  return clientesRutaFiltrados.value.reduce((acc, c) => acc + Number(c.cantidad || 0), 0)
+})
+
+const totalPctClientesFiltrados = computed(() => {
+  const tot = Number(totalVentaCartera.value || 0)
+  if (tot <= 0) return 0
+  return Math.round((totalVentaClientesFiltrados.value / tot) * 1000) / 10
+})
+
 const filasTablaClientes = computed(() => {
-  return clientesRutaFiltrados.value.map((cli, idx) => ({
-    tipo: 'cliente',
-    key: `cli_${cli.cliente_id}`,
-    cli,
-    cidx: idx,
-  }))
+  const filas = []
+  gruposDiaClientesRuta.value.forEach(grupo => {
+    filas.push({
+      tipo: 'dia',
+      key: `dia_${grupo.dia}`,
+      grupo,
+    })
+    if (esDiaVisitaAvanceExpandido(grupo.dia)) {
+      grupo.clientes.forEach((cli, idx) => {
+        filas.push({
+          tipo: 'cliente',
+          key: `cli_${grupo.dia}_${cli.cliente_id}`,
+          cli,
+          cidx: idx,
+        })
+      })
+    }
+  })
+  return filas
 })
 
 function pctAvanceClienteSugerido(cli) {
@@ -6752,16 +6861,14 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
     } else if (esCobertura.value) {
       modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
+      diasVisitaAvanceExpandidos.value = {}
       sortClientesCol.value = 'monto_bs'
       sortClientesDir.value = 'desc'
       sortProdCol.value = 'total_bs_mes_actual'
     } else {
-      if (diasRuta.value.length === 0 && carteraClientes.value.length > 0) {
-        modoDetalleRuta.value = 'clientes'
-      } else if (!modoDetalleRuta.value) {
-        modoDetalleRuta.value = 'dias'
-      }
+      modoDetalleRuta.value = 'clientes'
       filtroClientesTab.value = 'todos'
+      diasVisitaAvanceExpandidos.value = {}
       sortClientesCol.value = 'monto_bs'
       sortClientesDir.value = 'desc'
     }
