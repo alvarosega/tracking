@@ -395,7 +395,7 @@ export const navigationConfig = {
 
         // 3. Módulos & Ajustes
         {
-          id: 'matriz-modulos',
+          id: 'matriz',
           module: 'modulos',
           name: 'Matriz por Ruta',
           route: 'supervisor.modulos.index',

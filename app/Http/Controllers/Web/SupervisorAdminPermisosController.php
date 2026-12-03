@@ -147,15 +147,23 @@ class SupervisorAdminPermisosController extends Controller
 
             $now = now();
             $insertData = [];
+            $seenKeys = [];
             foreach ($items as $item) {
+                $mKey = trim((string) $item['module_key']);
                 $rawSub = $item['submodule_key'] ?? '';
-                $submoduleKey = !empty($rawSub) ? (string)$rawSub : '';
+                $submoduleKey = !empty($rawSub) ? trim((string) $rawSub) : '';
+                $dedupKey = "{$mKey}|{$submoduleKey}";
+                if ($mKey === '' || isset($seenKeys[$dedupKey])) {
+                    continue;
+                }
+                $seenKeys[$dedupKey] = true;
+
                 $canWrite = isset($item['can_write']) ? (bool)$item['can_write'] : true;
                 $expiresAt = !empty($item['expires_at']) ? Carbon::parse($item['expires_at']) : null;
 
                 $insertData[] = [
                     'user_id' => $user->id,
-                    'module_key' => $item['module_key'],
+                    'module_key' => $mKey,
                     'submodule_key' => $submoduleKey,
                     'is_allowed' => (bool)$item['is_allowed'],
                     'can_write' => $canWrite,

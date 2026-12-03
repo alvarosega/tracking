@@ -39,6 +39,7 @@ class ModuleCatalogService
 
                     // Grupo 2: Saneamiento Padrón
                     ['id' => 'visor', 'module_key' => 'saneamiento', 'name' => 'Visor y Fronteras', 'group' => 'Saneamiento Padrón'],
+                    ['id' => 'cronologico', 'module_key' => 'saneamiento', 'name' => 'Ruteo Cronológico', 'group' => 'Saneamiento Padrón'],
                     ['id' => 'cercanos', 'module_key' => 'saneamiento', 'name' => 'Clientes Cercanos', 'group' => 'Saneamiento Padrón'],
                     ['id' => 'intrusos', 'module_key' => 'saneamiento', 'name' => 'Fronteras & Intrusos', 'group' => 'Saneamiento Padrón'],
                     ['id' => 'duplicados', 'module_key' => 'saneamiento', 'name' => 'Clientes Duplicados', 'group' => 'Saneamiento Padrón'],
@@ -58,6 +59,8 @@ class ModuleCatalogService
                     ['id' => 'paretos', 'name' => 'Paretos & Scoring'],
                     ['id' => 'entregas', 'name' => 'Avance Entregas'],
                     ['id' => 'bpc', 'name' => 'Sell Out y BPC'],
+                    ['id' => 'covers', 'name' => 'Acumulado Covers'],
+                    ['id' => 'graficos', 'name' => 'Gráficos de Avance'],
                 ],
             ],
             [
@@ -73,10 +76,12 @@ class ModuleCatalogService
             [
                 'id' => 'preventas',
                 'name' => 'Preventa & Cumplimiento',
-                'description' => 'Cumplimiento Unilever y Productos Heatmap',
+                'description' => 'Cumplimiento Unilever, Pizarra Visual, Productos Heatmap y Entrega Preventas',
                 'submodules' => [
                     ['id' => 'cumplimiento', 'name' => 'Cumplimiento Unilever'],
+                    ['id' => 'pizarra-visual', 'name' => 'Pizarra Visual'],
                     ['id' => 'productos', 'name' => 'Productos & Heatmap'],
+                    ['id' => 'entrega-preventas', 'name' => 'Entrega Preventas'],
                 ],
             ],
             [
@@ -99,7 +104,8 @@ class ModuleCatalogService
                 'name' => 'Altas & Ediciones',
                 'description' => 'Auditoría y control de clientes creados o editados en campo',
                 'submodules' => [
-                    ['id' => 'listado', 'name' => 'Bandeja de Aprobación'],
+                    ['id' => 'altas', 'name' => 'Nuevas Altas'],
+                    ['id' => 'modificaciones', 'name' => 'Modificaciones'],
                     ['id' => 'cercanos', 'name' => 'Clientes Cercanos (Radar 200m)'],
                 ],
             ],
@@ -116,6 +122,8 @@ class ModuleCatalogService
                     // Grupo 2: Matriz de Horarios
                     ['id' => 'matriz', 'module_key' => 'horarios', 'name' => 'Configuración de Turnos', 'group' => 'Matriz de Horarios'],
                     ['id' => 'activos', 'module_key' => 'horarios', 'name' => 'Jornadas en Curso', 'group' => 'Matriz de Horarios'],
+                    ['id' => 'dias-ruteo', 'module_key' => 'horarios', 'name' => 'Días de Visita Ruteo', 'group' => 'Matriz de Horarios'],
+                    ['id' => 'pizarra-fecha', 'module_key' => 'horarios', 'name' => 'Fecha Pizarra Móvil', 'group' => 'Matriz de Horarios'],
 
                     // Grupo 3: Módulos & Ajustes
                     ['id' => 'matriz', 'module_key' => 'modulos', 'name' => 'Matriz por Ruta', 'group' => 'Módulos & Ajustes'],
