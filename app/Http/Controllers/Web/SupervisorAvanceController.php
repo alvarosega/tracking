@@ -152,7 +152,7 @@ class SupervisorAvanceController extends Controller
             dias: $dias,
             busqueda: $busqueda,
             clienteIdPrioritario: $clienteIdPrioritario,
-            limite: 400
+            limite: 6000
         ));
     }
 
