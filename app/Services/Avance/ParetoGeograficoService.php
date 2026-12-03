@@ -101,13 +101,27 @@ class ParetoGeograficoService
             return self::$geoIndex;
         }
 
+        $canalPorRuta = [];
+        $dimRutasRows = DB::connection('supervisor')->table('dim_rutas')
+            ->select([
+                DB::raw("TRIM(UPPER(ruta)) as ruta"),
+                DB::raw("TRIM(UPPER(COALESCE(canal, ''))) as canal"),
+            ])
+            ->get();
+        foreach ($dimRutasRows as $dr) {
+            $rKey = trim((string) ($dr->ruta ?? ''));
+            $cVal = trim((string) ($dr->canal ?? ''));
+            if ($rKey !== '' && $cVal !== '' && !is_numeric($cVal)) {
+                $canalPorRuta[$rKey] = $cVal;
+            }
+        }
+
         $rows = DB::connection('supervisor')->table('pan_ruteo')
             ->where('cliente_id', '>', 0)
             ->select([
                 'cliente_id',
                 DB::raw("MAX(COALESCE(NULLIF(TRIM(cliente), ''), CONCAT('Cliente #', cliente_id))) as cliente"),
                 DB::raw("MAX(COALESCE(NULLIF(TRIM(UPPER(ruta)), ''), 'SIN RUTA')) as ruta"),
-                DB::raw("MAX(COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC')) as canal"),
                 DB::raw("COALESCE(MAX(NULLIF(TRIM(dia_norm), '')), MAX(NULLIF(TRIM(dia), '')), 'Sin Día') as dia_visita"),
                 DB::raw("MAX(COALESCE(NULLIF(TRIM(vendedor), ''), 'No Asignado')) as vendedor"),
                 DB::raw("MAX(COALESCE(NULLIF(TRIM(UPPER(estado)), ''), 'ACTIVO')) as estado"),
@@ -132,14 +146,15 @@ class ParetoGeograficoService
             $geoValido = GeoSpatialService::isValidCoordinates($lat, $lng);
 
             $ruta = strtoupper(trim((string) ($row->ruta ?? 'SIN RUTA')));
-            $canal = strtoupper(trim((string) ($row->canal ?? 'SC')));
+            $rutaFinal = $ruta !== '' ? $ruta : 'SIN RUTA';
+            $canal = $canalPorRuta[$rutaFinal] ?? 'SC';
             $dia = ucfirst(strtolower(trim((string) ($row->dia_visita ?? 'Sin Día'))));
 
             $clientes[$cid] = [
                 'cliente_id' => $cid,
                 'cliente' => trim((string) ($row->cliente ?? "Cliente #{$cid}")),
-                'ruta' => $ruta !== '' ? $ruta : 'SIN RUTA',
-                'canal' => $canal !== '' ? $canal : 'SC',
+                'ruta' => $rutaFinal,
+                'canal' => $canal,
                 'dia_visita' => $dia !== '' ? $dia : 'Sin Día',
                 'vendedor' => trim((string) ($row->vendedor ?? 'No Asignado')),
                 'estado' => strtoupper(trim((string) ($row->estado ?? 'ACTIVO'))),
