@@ -17,7 +17,7 @@ class GetAvanceClienteDetalleFechasAction
         'cob_seda' => '4. Cob. Toque de Seda',
         'vol_clinical' => '5. Vol. Clinical',
         'cob_clinical' => '6. Cob. Clinical',
-        'cob_core' => '7. Cobertura Core',
+        'cob_core' => '7. Sugerido NEXO',
     ];
 
     private readonly ParetoGeograficoService $paretoGeoService;

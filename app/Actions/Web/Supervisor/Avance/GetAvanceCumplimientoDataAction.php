@@ -29,7 +29,7 @@ class GetAvanceCumplimientoDataAction
         ['id' => 'cob_seda', 'nombre' => '4. Cob. Toque de Seda', 'corto' => 'Cob. Seda', 'tipo' => 'COBERTURA', 'unidad' => 'Cli'],
         ['id' => 'vol_clinical', 'nombre' => '5. Vol. Clinical', 'corto' => 'Vol. Clinical', 'tipo' => 'VOLUMEN', 'unidad' => 'Bs'],
         ['id' => 'cob_clinical', 'nombre' => '6. Cob. Clinical', 'corto' => 'Cob. Clinical', 'tipo' => 'COBERTURA', 'unidad' => 'Cli'],
-        ['id' => 'cob_core', 'nombre' => '7. Cobertura Core', 'corto' => 'Cob. Core', 'tipo' => 'COBERTURA', 'unidad' => 'Cli'],
+        ['id' => 'cob_core', 'nombre' => '7. Sugerido NEXO', 'corto' => 'Sug. NEXO', 'tipo' => 'COBERTURA', 'unidad' => 'Cli'],
         ['id' => 'pizarra_unilever', 'nombre' => '8. Pizarra Unilever', 'corto' => 'Pizarra Unilever', 'tipo' => 'SCORE', 'unidad' => 'Pts'],
     ];
 
@@ -1458,7 +1458,7 @@ class GetAvanceCumplimientoDataAction
             [
                 'id' => 'cob_core',
                 'clave' => 'cob_core',
-                'nombre' => '7. Cobertura Core',
+                'nombre' => '7. Sugerido NEXO',
                 'tipo' => 'COBERTURA',
                 'unidad' => 'Cli',
                 'campo_meta' => 'Histórico 3 Meses Cerrados',

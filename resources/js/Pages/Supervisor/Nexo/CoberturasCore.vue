@@ -8,7 +8,7 @@
     :mes_default="mes_default"
     :dias_calendario="dias_calendario"
     modo-fijo="cob_core"
-    titulo-pagina="NEXO > Coberturas Core"
+    titulo-pagina="NEXO > Sugerido NEXO"
     api-base="/supervisor/nexo"
   />
 </template>

@@ -1562,7 +1562,7 @@
                                                                   </span>
                                                                   <span class="inline-flex items-center gap-1">
                                                                     <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
-                                                                    <span class="border-b-[1.5px] border-orange-500/70 pb-0.2">Infaltables</span>
+                                                                    <span class="border-b-[1.5px] border-orange-500/70 pb-0.2">Infaltable (PPA)</span>
                                                                   </span>
                                                                   <span class="inline-flex items-center gap-1">
                                                                     <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
@@ -1572,7 +1572,7 @@
                                                                     :href="urlMapaInfaltables(cli, r.ruta || cli.ruta || '')"
                                                                     @click.stop
                                                                     class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-[9px] transition-colors"
-                                                                    title="Abrir Mapa Infaltables (radio 1 km, todos los canales, mes anterior)"
+                                                                    title="Abrir Mapa Infaltable (PPA) (radio 1 km, todos los canales, mes anterior)"
                                                                   >
                                                                     <svg class="w-2.5 h-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                                                                       <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -1676,7 +1676,7 @@
                                                                   <span
                                                                     v-else-if="(prod.cant_sugerida || 0) <= 0 && (prod.total_cantidad_mes_actual || 0) > 0"
                                                                     class="text-[8.5px] px-1.5 py-0.5 rounded font-sans font-semibold bg-[#0071E3]/10 text-[#0071E3] border border-[#0071E3]/20"
-                                                                    title="Ampliación de Portafolio: producto comprado en MTD fuera de Hábito de compra e Infaltables (no suma al % de avance del pedido sugerido)"
+                                                                    title="Ampliación de Portafolio: producto comprado en MTD fuera de Hábito de compra e Infaltable (PPA) (no suma al % de avance del pedido sugerido)"
                                                                   >
                                                                     Ampliación de Portafolio
                                                                   </span>
@@ -1724,8 +1724,8 @@
                                                                     <div class="font-medium text-[#48484A]">
                                                                       <span class="font-bold text-orange-600">
                                                                         {{ prod.pareto_ruta_info?.origen === 'PARETO_RADIO'
-                                                                          ? `Infaltable (Radio ${Math.round((prod.pareto_ruta_info.radio_metros || 1000) / 1000)} km · Todos los canales):`
-                                                                          : 'Infaltable (Respaldo Pareto de Ruta):' }}
+                                                                          ? `Infaltable (PPA) (Radio ${Math.round((prod.pareto_ruta_info.radio_metros || 1000) / 1000)} km · Todos los canales):`
+                                                                          : 'Infaltable (PPA) (Respaldo Pareto de Ruta):' }}
                                                                       </span>
                                                                       <template v-if="prod.pareto_ruta_info">
                                                                         <span v-if="prod.pareto_ruta_info.rank" class="font-mono font-bold text-[#1D1D1F] ml-1">Top #{{ prod.pareto_ruta_info.rank }}</span>
@@ -3914,7 +3914,7 @@
                               </span>
                               <span class="inline-flex items-center gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
-                                <span class="border-b-[1.5px] border-orange-500/70">Infaltables</span>
+                                <span class="border-b-[1.5px] border-orange-500/70">Infaltable (PPA)</span>
                               </span>
                               <span class="inline-flex items-center gap-1">
                                 <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
@@ -4062,8 +4062,8 @@
                                 <div>
                                   <span class="font-bold text-orange-600">
                                     {{ prod.pareto_ruta_info?.origen === 'PARETO_RADIO'
-                                      ? `Infaltable (Radio ${Math.round((prod.pareto_ruta_info.radio_metros || 1000) / 1000)} km · Todos canales): `
-                                      : 'Infaltable (Respaldo Ruta): ' }}
+                                      ? `Infaltable (PPA) (Radio ${Math.round((prod.pareto_ruta_info.radio_metros || 1000) / 1000)} km · Todos canales): `
+                                      : 'Infaltable (PPA) (Respaldo Ruta): ' }}
                                   </span>
                                   <template v-if="prod.pareto_ruta_info">
                                     <strong v-if="prod.pareto_ruta_info.rank" class="font-mono text-[#1D1D1F]">Top #{{ prod.pareto_ruta_info.rank }}</strong>
@@ -5032,7 +5032,7 @@ const kpisLista = [
   { id: 'cob_seda', nombre: 'Cob. Toque de Seda', corto: 'Cob. Seda', tipo: 'COBERTURA', unidad: 'Cli' },
   { id: 'vol_clinical', nombre: 'Vol. Clinical', corto: 'Vol. Clinical', tipo: 'VOLUMEN', unidad: 'Bs' },
   { id: 'cob_clinical', nombre: 'Cob. Clinical', corto: 'Cob. Clinical', tipo: 'COBERTURA', unidad: 'Cli' },
-  { id: 'cob_core', nombre: '3. Cobertura Core', corto: 'Cob. Core', tipo: 'COBERTURA', unidad: 'Cli' },
+  { id: 'cob_core', nombre: '3. Sugerido NEXO', corto: 'Sug. NEXO', tipo: 'COBERTURA', unidad: 'Cli' },
   { id: 'pizarra_unilever', nombre: '4. Pizarra Unilever', corto: 'Pizarra Unilever', tipo: 'SCORE', unidad: 'Pts' }
 ]
 

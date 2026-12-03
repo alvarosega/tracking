@@ -66,11 +66,11 @@ class ModuleCatalogService
             [
                 'id' => 'nexo',
                 'name' => 'NEXO',
-                'description' => 'Coberturas Core, Pizarra Unilever, Mapa Infaltables y Mapa de Padrón',
+                'description' => 'Sugerido NEXO, Pizarra Unilever, Mapa Infaltable (PPA) y Mapa de Padrón',
                 'submodules' => [
-                    ['id' => 'coberturas-core', 'name' => 'Coberturas Core'],
+                    ['id' => 'coberturas-core', 'name' => 'Sugerido NEXO'],
                     ['id' => 'pizarra-preventas', 'name' => 'Pizarra Unilever'],
-                    ['id' => 'mapa-infaltables', 'name' => 'Mapa Infaltables'],
+                    ['id' => 'mapa-infaltables', 'name' => 'Mapa Infaltable (PPA)'],
                     ['id' => 'mapa-padron', 'name' => 'Mapa de Padrón'],
                 ],
             ],

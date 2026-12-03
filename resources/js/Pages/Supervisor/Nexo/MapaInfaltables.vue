@@ -1,5 +1,5 @@
 <template>
-  <SupervisorLayout full-bleed title="NEXO > Mapa Infaltables">
+  <SupervisorLayout full-bleed title="NEXO > Mapa Infaltable (PPA)">
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden p-2 sm:p-3 gap-2 sm:gap-2.5 font-sans">
       <!-- Barra Superior de Control -->
       <div class="relative z-[900] apple-glass-card rounded-[14px] p-2 sm:p-2.5 shrink-0">
@@ -116,7 +116,7 @@
           <div
             v-if="datos?.mes_anterior?.etiqueta"
             class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] bg-orange-50 border border-orange-200/80 text-[10px] font-semibold text-orange-800"
-            title="Histórico de compras del mes anterior cerrado usado para el Pareto de Infaltables"
+            title="Histórico de compras del mes anterior cerrado usado para el Pareto de Infaltable (PPA)"
           >
             <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
             <span>Pareto Base: <strong>{{ datos.mes_anterior.etiqueta }}</strong></span>
@@ -189,7 +189,7 @@
           >
             <strong class="font-bold">Respaldo automático aplicado:</strong>
             <span v-if="datos.origen === 'PARETO_RUTA_SIN_GPS'">
-              Este cliente no tiene coordenadas GPS válidas en pan_ruteo. Sus Infaltables se calculan con el Pareto de <strong>{{ datos.mes_anterior?.etiqueta }}</strong> de toda la ruta <strong>{{ datos.cliente?.ruta }}</strong>.
+              Este cliente no tiene coordenadas GPS válidas en pan_ruteo. Su Infaltable (PPA) se calcula con el Pareto de <strong>{{ datos.mes_anterior?.etiqueta }}</strong> de toda la ruta <strong>{{ datos.cliente?.ruta }}</strong>.
             </span>
             <span v-else>
               No se encontraron vecinos con compras en <strong>{{ datos.mes_anterior?.etiqueta }}</strong> dentro del radio de {{ radioEtiqueta }}. Se aplicó el Pareto de respaldo de toda la ruta <strong>{{ datos.cliente?.ruta }}</strong>.
@@ -234,9 +234,9 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               </div>
-              <div class="text-[13px] font-extrabold text-[#1D1D1F]">Selecciona un cliente para auditar sus Infaltables</div>
+              <div class="text-[13px] font-extrabold text-[#1D1D1F]">Selecciona un cliente para auditar su Infaltable (PPA)</div>
               <p class="text-[11px] text-[#6E6E73] leading-relaxed">
-                Verás el radio de 1 km alrededor del cliente, todos los clientes vecinos de todos los canales y el ranking Pareto del mes anterior que justifica cada producto Infaltable.
+                Verás el radio de 1 km alrededor del cliente, todos los clientes vecinos de todos los canales y el ranking Pareto del mes anterior que justifica cada producto Infaltable (PPA).
               </p>
             </div>
           </div>
@@ -293,7 +293,7 @@
                 <div class="text-[8px] font-sans text-emerald-700/80">{{ datos.resumen.habito_skus }} SKUs</div>
               </div>
               <div class="rounded-[9px] bg-orange-50/80 border border-orange-200/80 px-2 py-1.5">
-                <div class="text-[8.5px] font-sans text-orange-700 uppercase">Infaltables</div>
+                <div class="text-[8.5px] font-sans text-orange-700 uppercase">Infaltable (PPA)</div>
                 <div class="text-[12px] font-extrabold text-orange-700">{{ datos.resumen.infaltables_skus }} SKUs</div>
                 <div class="text-[8px] font-sans text-orange-700/80">Bs {{ formatNum(datos.resumen.infaltables_bs, 0) }} (4 u c/u)</div>
               </div>
@@ -330,7 +330,7 @@
             {{ errorAnalisis }}
           </div>
           <div v-else-if="!datos" class="flex-1 flex items-center justify-center p-6 text-center text-[11px] text-[#86868B]">
-            El ranking justificativo de Infaltables y el listado de clientes vecinos aparecerán aquí al seleccionar un cliente.
+            El ranking justificativo de Infaltable (PPA) y el listado de clientes vecinos aparecerán aquí al seleccionar un cliente.
           </div>
 
           <!-- TAB 1: TABLA PARETO JUSTIFICATIVO -->
@@ -415,7 +415,7 @@
                     <td class="py-2 px-2 text-right align-top whitespace-nowrap">
                       <template v-if="item.estado_en_pedido === 'INFALTABLE'">
                         <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[8.5px] font-bold bg-orange-100 text-orange-800 border border-orange-300">
-                          Infaltable
+                          Infaltable (PPA)
                         </span>
                         <div class="font-mono text-[8.5px] font-bold text-orange-700 mt-0.5">
                           {{ item.cant_sugerida }} u · Bs {{ formatNum(item.monto_sugerido, 0) }}
@@ -613,7 +613,7 @@ const filtrosEstadoPareto = computed(() => {
   const list = datos.value?.pareto || []
   return [
     { id: 'todos', label: 'Todos', count: list.length },
-    { id: 'INFALTABLE', label: 'Infaltables', count: list.filter(x => x.estado_en_pedido === 'INFALTABLE').length },
+    { id: 'INFALTABLE', label: 'Infaltable (PPA)', count: list.filter(x => x.estado_en_pedido === 'INFALTABLE').length },
     { id: 'HABITO', label: 'Hábito', count: list.filter(x => x.estado_en_pedido === 'HABITO').length },
   ]
 })
