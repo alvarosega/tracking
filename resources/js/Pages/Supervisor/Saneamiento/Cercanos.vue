@@ -586,6 +586,22 @@
               Dia
             </button>
           </div>
+
+          <!-- Selector Ver / Ocultar Clientes Inactivos -->
+          <label
+            class="h-7 px-2 rounded-lg border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer select-none transition-all shrink-0"
+            :class="verInactivos
+              ? 'bg-slate-800 text-white border-slate-800 shadow-2xs'
+              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'"
+            title="Mostrar u ocultar clientes inactivos en el mapa y listado"
+          >
+            <input
+              type="checkbox"
+              v-model="verInactivos"
+              class="rounded border-slate-300 text-slate-900 focus:ring-0 cursor-pointer w-3.5 h-3.5"
+            />
+            <span>Inactivos</span>
+          </label>
         </div>
 
         <!-- Indicador de Carga y Contador de Puntos en Radio -->
@@ -1167,6 +1183,22 @@
               </div>
             </div>
 
+            <!-- Seccion 2.5: Clientes Inactivos -->
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-800 font-mono uppercase tracking-wider">Clientes Inactivos</div>
+                <div class="text-[10.5px] text-slate-500">Por defecto solo se muestran clientes activos</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input
+                  type="checkbox"
+                  v-model="verInactivos"
+                  class="sr-only peer"
+                />
+                <div class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:bg-slate-900 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></div>
+              </label>
+            </div>
+
             <!-- Seccion 3: Filtro de Canal -->
             <div class="space-y-2 pt-2 border-t border-slate-100">
               <div class="flex items-center justify-between">
@@ -1514,6 +1546,8 @@ const canalesDisponibles = computed(() => {
 
 // Por defecto sin filtro de canal ([] = Todos los canales)
 const filtroCanales = ref([]);
+// Por defecto NO mostrar clientes inactivos
+const verInactivos = ref(false);
 
 const labelCanales = computed(() => {
   const sel = filtroCanales.value.length;
@@ -1778,6 +1812,10 @@ const clientMarkersMap = new Map();
 
 const clientesFiltrados = computed(() => {
   let list = clientesCercanos.value;
+
+  if (!verInactivos.value) {
+    list = list.filter(c => !c.estado || String(c.estado).trim().toLowerCase() === 'activo');
+  }
 
   if (filtroCanales.value.length > 0) {
     list = list.filter(c => {
