@@ -32,11 +32,48 @@ class GetAvanceParetoDataAction
             $fechaInicio = $corteCarbon->copy()->startOfMonth()->format('Y-m-d');
         }
 
-        $cacheKey = "avance_pareto_cartera_v2_{$fechaInicio}_{$fechaCorte}";
+        $cacheKey = "avance_pareto_cartera_v3_{$fechaInicio}_{$fechaCorte}";
+        $usaCompresion = function_exists('gzcompress') && function_exists('gzuncompress');
 
-        return Cache::remember($cacheKey, self::CACHE_TTL_SECS, function () use ($fechaInicio, $fechaCorte, $corteCarbon, $mesYm) {
-            return $this->procesarAnalisisPareto($fechaInicio, $fechaCorte, $corteCarbon, $mesYm);
-        });
+        try {
+            $cached = $usaCompresion
+                ? Cache::get($cacheKey)
+                : Cache::store('file')->get($cacheKey);
+
+            if ($usaCompresion && is_string($cached) && $cached !== '') {
+                $raw = @gzuncompress(base64_decode($cached, true) ?: '');
+                if (is_string($raw)) {
+                    $decoded = json_decode($raw, true);
+                    if (is_array($decoded)) {
+                        return $decoded;
+                    }
+                }
+            } elseif (!$usaCompresion && is_array($cached)) {
+                return $cached;
+            }
+        } catch (\Throwable) {
+            // Continuar y recalcular si falla la lectura de caché
+        }
+
+        $resultado = $this->procesarAnalisisPareto($fechaInicio, $fechaCorte, $corteCarbon, $mesYm);
+
+        try {
+            if ($usaCompresion) {
+                $json = json_encode($resultado, JSON_UNESCAPED_UNICODE);
+                if (is_string($json)) {
+                    $compressed = @gzcompress($json, 6);
+                    if (is_string($compressed)) {
+                        Cache::put($cacheKey, base64_encode($compressed), self::CACHE_TTL_SECS);
+                    }
+                }
+            } else {
+                Cache::store('file')->put($cacheKey, $resultado, self::CACHE_TTL_SECS);
+            }
+        } catch (\Throwable) {
+            // Nunca interrumpir la respuesta por límites de almacenamiento en caché
+        }
+
+        return $resultado;
     }
 
     private function procesarAnalisisPareto(string $fechaInicio, string $fechaCorte, Carbon $corteCarbon, string $mesYm): array
