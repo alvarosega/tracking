@@ -89,11 +89,19 @@
 
           <!-- Impacto en Fechas Resueltas -->
           <div class="bg-[#F9F9FB] border border-[#E5E5EA] rounded-[8px] px-3.5 py-2 flex items-center gap-3 shrink-0">
-            <div>
-              <span class="text-[10px] font-medium text-[#86868B] block uppercase tracking-wider">Fechas de preventa evaluadas:</span>
-              <span class="text-xs font-mono font-bold text-[#1D1D1F]">
-                {{ evalInfo.fechas.length > 0 ? evalInfo.fechas.join(', ') : 'Ninguna' }}
-              </span>
+            <div class="space-y-0.5">
+              <div>
+                <span class="text-[10px] font-medium text-[#86868B] uppercase tracking-wider">Preventa:</span>
+                <span class="ml-1.5 text-xs font-mono font-bold text-[#1D1D1F]">
+                  {{ evalInfo.fechas.length > 0 ? evalInfo.fechas.join(', ') : 'Ninguna' }}
+                </span>
+              </div>
+              <div v-if="evalInfo.fechas_facturacion && evalInfo.fechas_facturacion.length > 0">
+                <span class="text-[10px] font-medium text-[#86868B] uppercase tracking-wider">Facturado:</span>
+                <span class="ml-1.5 text-xs font-mono font-semibold text-[#0071E3]">
+                  {{ evalInfo.fechas_facturacion.join(', ') }}
+                </span>
+              </div>
             </div>
             <span class="w-2.5 h-2.5 rounded-full" :class="evalInfo.es_excepcion ? 'bg-[#FF9500] animate-pulse' : 'bg-[#34C759]'"></span>
           </div>
@@ -103,7 +111,7 @@
         <div class="pt-3 border-t border-[#E5E5EA] space-y-3">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-xs font-medium text-[#1D1D1F]">
-              Haz clic en los días de preventa que se deben cruzar hoy (ej: <strong>Viernes y Sábado</strong>):
+              Por defecto se evalúa la preventa de hace <strong>2 días hábiles</strong> contra lo facturado al día siguiente. Puedes ajustar los días para hoy si hubo algún cambio:
             </span>
 
             <div class="flex items-center gap-2">
@@ -162,15 +170,17 @@
               </button>
             </div>
 
-            <div v-if="evalInfo.es_excepcion" class="flex items-center gap-2">
-              <span class="text-[#FF9500] font-medium">Excepción manual activa.</span>
+            <div v-if="evalInfo.es_excepcion || evalInfo.es_seleccion_manual_hoy" class="flex items-center gap-2">
+              <span class="text-[#FF9500] font-medium">
+                {{ evalInfo.es_excepcion ? 'Excepción manual activa.' : 'Selección manual aplicada hoy.' }}
+              </span>
               <button
                 type="button"
                 @click="limpiarExcepcion"
                 :disabled="guardando"
                 class="text-[#0071E3] hover:underline font-medium cursor-pointer"
               >
-                Volver a días automáticos
+                Volver a automático (D-2)
               </button>
             </div>
           </div>
@@ -523,7 +533,7 @@ const rutas = ref(props.initialData.rutas || []);
 const canales = ref(props.initialData.canales || []);
 
 // Estado local de días seleccionados
-const diasSeleccionadosLocales = ref([...(evalInfo.value?.dias_activos || ['Viernes', 'Sábado'])]);
+const diasSeleccionadosLocales = ref([...(evalInfo.value?.dias_activos || [])]);
 
 // Estados de carga y formulario
 const loading = ref(false);
@@ -626,6 +636,8 @@ async function limpiarExcepcion() {
   try {
     await axios.post('/supervisor/rechazos-ventana/global', {
       modo: 'semanal',
+      restablecer_automatico: true,
+      dias_seleccionados: [],
       fecha_especifica_activa: null,
       fecha_especifica_hasta: null,
     });
@@ -650,7 +662,7 @@ async function fetchData() {
     opcionesDias.value = res.data.opciones_dias || [];
     rutas.value = res.data.rutas;
     canales.value = res.data.canales;
-    diasSeleccionadosLocales.value = [...(res.data.eval_info?.dias_activos || ['Viernes', 'Sábado'])];
+    diasSeleccionadosLocales.value = [...(res.data.eval_info?.dias_activos || [])];
   } catch (e) {
     console.error('Error al recargar datos:', e);
   } finally {

@@ -29,19 +29,32 @@ class UpdateRechazosVentanaAction
 
         // Fusión limpia preservando claves
         $updatedConfig = array_merge($currentConfig, $newConfig);
+        $now = Carbon::now('America/La_Paz');
 
-        // Si se están seleccionando días de preventa directamente:
-        if (array_key_exists('dias_seleccionados', $newConfig) && is_array($newConfig['dias_seleccionados'])) {
+        // Restablecimiento explícito al ciclo automático por defecto (2 días hábiles atrás)
+        if (!empty($newConfig['restablecer_automatico'])) {
+            $updatedConfig['modo'] = 'semanal';
+            $updatedConfig['matriz_version'] = RechazosVentanaService::MATRIZ_VERSION;
+            $updatedConfig['matriz_semanal'] = RechazosVentanaService::DEFAULT_CONFIG['matriz_semanal'];
+            $updatedConfig['dias_seleccionados'] = [];
+            $updatedConfig['dias_seleccionados_fecha'] = null;
+            $updatedConfig['fecha_especifica_activa'] = null;
+            $updatedConfig['fecha_especifica_hasta'] = null;
+            unset($updatedConfig['restablecer_automatico']);
+        } elseif (array_key_exists('dias_seleccionados', $newConfig) && is_array($newConfig['dias_seleccionados'])) {
+            // Si se están seleccionando días de preventa manualmente para hoy:
             $updatedConfig['modo'] = 'semanal';
             $updatedConfig['fecha_especifica_activa'] = null;
             $updatedConfig['fecha_especifica_hasta'] = null;
+            $updatedConfig['matriz_version'] = RechazosVentanaService::MATRIZ_VERSION;
 
-            // Guardar también en la matriz semanal para el día actual
-            $now = Carbon::now('America/La_Paz');
-            $diaClave = $this->service->getClaveDiaEspanol($now->dayOfWeekIso);
-            $matriz = $updatedConfig['matriz_semanal'] ?? [];
-            $matriz[$diaClave] = $newConfig['dias_seleccionados'];
-            $updatedConfig['matriz_semanal'] = $matriz;
+            if (empty($newConfig['dias_seleccionados'])) {
+                $updatedConfig['dias_seleccionados'] = [];
+                $updatedConfig['dias_seleccionados_fecha'] = null;
+            } else {
+                $updatedConfig['dias_seleccionados'] = array_values($newConfig['dias_seleccionados']);
+                $updatedConfig['dias_seleccionados_fecha'] = $now->toDateString();
+            }
         }
 
         // Si se limpió la fecha específica, asegurar que quede en null

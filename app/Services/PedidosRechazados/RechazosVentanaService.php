@@ -30,23 +30,32 @@ class RechazosVentanaService
     ];
 
     /**
-     * Configuración por defecto del ciclo operativo de reparto comercial.
+     * Versión actual de la matriz semanal por defecto (ciclo D-2 hábil: Preventa -> Facturación D-1 -> Rechazos Hoy).
+     */
+    public const MATRIZ_VERSION = 2;
+
+    /**
+     * Configuración por defecto del ciclo operativo de reparto comercial:
+     * Preventa (P) -> Reparto/Facturación (P + 1 día hábil) -> Revisión de Rechazos (Hoy = P + 2 días hábiles).
+     * Ejemplo: Hoy Jueves 3 -> Preventa Martes 1 -> Facturado Miércoles 2.
      */
     public const DEFAULT_CONFIG = [
         'modo' => 'semanal', // 'semanal' | 'fecha_fija'
-        'dias_seleccionados' => ['Viernes', 'Sábado'], // Días de preventa activos para el día de hoy
+        'matriz_version' => self::MATRIZ_VERSION,
+        'dias_seleccionados' => [], // Override manual solo para la fecha indicada en dias_seleccionados_fecha
+        'dias_seleccionados_fecha' => null, // 'YYYY-MM-DD' del día en que se aplicó la selección manual
         'fecha_especifica_activa' => null, // 'YYYY-MM-DD' opcional para feriados
         'fecha_especifica_hasta' => null,  // 'YYYY-MM-DD' opcional para rangos de feriados
         'matriz_semanal' => [
-            'lunes' => ['Viernes', 'Sábado'],
-            'martes' => ['Lunes'],
-            'miercoles' => ['Martes'],
-            'jueves' => ['Miércoles'],
-            'viernes' => ['Jueves'],
-            'sabado' => ['Viernes'],
-            'domingo' => ['Viernes', 'Sábado'],
+            'lunes' => ['Viernes'],
+            'martes' => ['Sábado'],
+            'miercoles' => ['Lunes'],
+            'jueves' => ['Martes'],
+            'viernes' => ['Miércoles'],
+            'sabado' => ['Jueves'],
+            'domingo' => ['Viernes'],
         ],
-        'dias_atras_fallback' => 7,
+        'dias_atras_fallback' => 2,
         'incluir_hoy' => false,
     ];
 
@@ -138,6 +147,11 @@ class RechazosVentanaService
                 $cursor->addDay();
             }
 
+            $fechasFacturacion = array_values(array_unique(array_map(
+                fn (string $f) => $this->calcularSiguienteDiaHabil($f),
+                $fechasLista
+            )));
+
             $desc = count($fechasLista) === 1
                 ? "Excepción activa (Feriado): Preventa del {$fInicio}"
                 : "Excepción activa (Feriado): Preventas del {$fInicio} al {$fFin}";
@@ -145,31 +159,41 @@ class RechazosVentanaService
             return [
                 'modo_aplicado' => 'fecha_fija',
                 'fechas' => $fechasLista,
+                'fechas_facturacion' => $fechasFacturacion,
                 'fecha_min' => $fInicio,
                 'fecha_max' => $fFin,
                 'descripcion' => $desc,
                 'dia_actual' => $nombreDiaActualLegible,
                 'dias_activos' => [],
                 'es_excepcion' => true,
+                'es_seleccion_manual_hoy' => false,
             ];
         }
 
         // 2. Modo semanal / selección de días de preventa:
-        // Obtener los días de preventa configurados para hoy:
-        $diasConfigurados = [];
+        // Una selección manual en dias_seleccionados solo prevalece el mismo día en que fue guardada;
+        // al cambiar de día (o si proviene de configuración legada sin fecha), avanza automáticamente
+        // con el ciclo operativo por defecto (2 días hábiles atrás: Preventa D-2 -> Facturado D-1 -> Hoy).
+        $hoyIsoStr = $now->toDateString();
+        $esSeleccionManualHoy = !empty($config['dias_seleccionados'])
+            && is_array($config['dias_seleccionados'])
+            && !empty($config['dias_seleccionados_fecha'])
+            && (string) $config['dias_seleccionados_fecha'] === $hoyIsoStr;
 
-        // Si se guardaron explícitamente días_seleccionados:
-        if (!empty($config['dias_seleccionados']) && is_array($config['dias_seleccionados'])) {
+        if ($esSeleccionManualHoy) {
             $diasConfigurados = $config['dias_seleccionados'];
+        } elseif (((int) ($config['matriz_version'] ?? 1)) >= self::MATRIZ_VERSION
+            && !empty($config['matriz_semanal'][$nombreDiaActualClave])
+            && is_array($config['matriz_semanal'][$nombreDiaActualClave])
+        ) {
+            $diasConfigurados = $config['matriz_semanal'][$nombreDiaActualClave];
         } else {
-            // O leer de la matriz semanal para el día actual
-            $matriz = $config['matriz_semanal'] ?? self::DEFAULT_CONFIG['matriz_semanal'];
-            $diasConfigurados = $matriz[$nombreDiaActualClave] ?? [];
+            $diasConfigurados = self::DEFAULT_CONFIG['matriz_semanal'][$nombreDiaActualClave] ?? [];
         }
 
-        // Si aún está vacío, fallback por defecto:
+        // Si aún está vacío, fallback por defecto al ciclo de 2 días hábiles atrás:
         if (empty($diasConfigurados)) {
-            $diasConfigurados = ($diaIso === 1) ? ['Viernes', 'Sábado'] : ['Ayer'];
+            $diasConfigurados = self::DEFAULT_CONFIG['matriz_semanal'][$nombreDiaActualClave] ?? ['Martes'];
         }
 
         $fechasCalculadas = [];
@@ -216,9 +240,9 @@ class RechazosVentanaService
         }
 
         if (empty($fechasCalculadas)) {
-            $fPrev = $now->copy()->subDay()->toDateString();
+            $fPrev = $this->calcularFechaPreventaPorDefecto($now);
             $fechasCalculadas[$fPrev] = true;
-            $diasLegiblesActivos[] = 'Ayer';
+            $diasLegiblesActivos[] = $this->getNombreDiaEspanol(Carbon::parse($fPrev)->dayOfWeekIso);
         }
 
         $fechasLista = array_keys($fechasCalculadas);
@@ -227,18 +251,29 @@ class RechazosVentanaService
         $fMin = reset($fechasLista);
         $fMax = end($fechasLista);
 
+        $fechasFacturacion = array_values(array_unique(array_map(
+            fn (string $f) => $this->calcularSiguienteDiaHabil($f),
+            $fechasLista
+        )));
+        $factFormatStr = implode(', ', array_map(
+            fn (string $f) => $this->getNombreDiaEspanol(Carbon::parse($f)->dayOfWeekIso) . ' ' . Carbon::parse($f)->format('d/m/Y'),
+            $fechasFacturacion
+        ));
+
         $diasStr = implode(' y ', array_unique($diasLegiblesActivos));
         $fechasFormatStr = implode(', ', array_map(fn($f) => Carbon::parse($f)->format('d/m/Y'), $fechasLista));
 
         return [
             'modo_aplicado' => 'semanal',
             'fechas' => $fechasLista,
+            'fechas_facturacion' => $fechasFacturacion,
             'fecha_min' => $fMin,
             'fecha_max' => $fMax,
-            'descripcion' => "Hoy es {$nombreDiaActualLegible}: evaluando preventas del [{$diasStr}] ({$fechasFormatStr})",
+            'descripcion' => "Hoy es {$nombreDiaActualLegible}: evaluando preventas del [{$diasStr}] ({$fechasFormatStr}) vs facturado ({$factFormatStr})",
             'dia_actual' => $nombreDiaActualLegible,
             'dias_activos' => array_values(array_unique($diasLegiblesActivos)),
             'es_excepcion' => false,
+            'es_seleccion_manual_hoy' => $esSeleccionManualHoy,
         ];
     }
 
@@ -577,6 +612,37 @@ class RechazosVentanaService
             ]);
             return [];
         }
+    }
+
+    /**
+     * Calcula la fecha de preventa por defecto (2 días hábiles atrás, saltando domingo).
+     * Ejemplo: Jueves 3 -> Martes 1 (para cruzar con facturación del Miércoles 2).
+     */
+    public function calcularFechaPreventaPorDefecto(?Carbon $now = null): string
+    {
+        $cursor = ($now ? $now->copy() : Carbon::now('America/La_Paz'));
+        $pasos = 0;
+        while ($pasos < 2) {
+            $cursor->subDay();
+            if ($cursor->dayOfWeekIso !== 7) {
+                $pasos++;
+            }
+        }
+
+        return $cursor->toDateString();
+    }
+
+    /**
+     * Calcula el siguiente día hábil (Lunes-Sábado) de reparto/facturación para una fecha de preventa.
+     */
+    public function calcularSiguienteDiaHabil(string $fechaPreventa): string
+    {
+        $cursor = Carbon::parse($fechaPreventa)->addDay();
+        if ($cursor->dayOfWeekIso === 7) {
+            $cursor->addDay();
+        }
+
+        return $cursor->toDateString();
     }
 
     /**

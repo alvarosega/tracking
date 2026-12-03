@@ -95,7 +95,7 @@ class GetPreventasPendientesAction
         }
 
         if (empty($fechasEvaluadas)) {
-            $fechasEvaluadas = [$now->copy()->subDay()->toDateString()];
+            $fechasEvaluadas = [$service->calcularFechaPreventaPorDefecto($now)];
         }
 
         sort($fechasEvaluadas);
