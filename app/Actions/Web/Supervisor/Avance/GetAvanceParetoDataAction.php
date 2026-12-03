@@ -32,7 +32,7 @@ class GetAvanceParetoDataAction
             $fechaInicio = $corteCarbon->copy()->startOfMonth()->format('Y-m-d');
         }
 
-        $cacheKey = "avance_pareto_cartera_{$fechaInicio}_{$fechaCorte}";
+        $cacheKey = "avance_pareto_cartera_v2_{$fechaInicio}_{$fechaCorte}";
 
         return Cache::remember($cacheKey, self::CACHE_TTL_SECS, function () use ($fechaInicio, $fechaCorte, $corteCarbon, $mesYm) {
             return $this->procesarAnalisisPareto($fechaInicio, $fechaCorte, $corteCarbon, $mesYm);
@@ -211,7 +211,8 @@ class GetAvanceParetoDataAction
                 $nombre = (string) ($p['cliente'] ?? "Cliente {$cid}");
                 $direccion = (string) ($p['direccion'] ?? 'Sin Dirección');
                 $referencia = (string) ($p['referencia'] ?? '');
-                $diasVisita = (string) ($p['dias_visita'] ?? 'Sin Día');
+                $diasLista = $this->normalizarDiasVisita((string) ($p['dias_visita'] ?? ''));
+                $diasVisita = implode(', ', $diasLista);
                 $lat = (float) ($p['latitud'] ?? 0.0);
                 $lon = (float) ($p['longitud'] ?? 0.0);
             } else {
@@ -220,6 +221,7 @@ class GetAvanceParetoDataAction
                 $nombre = (string) ($v['cliente_fv'] ?: "Cliente {$cid}");
                 $direccion = 'Sin Dirección';
                 $referencia = '';
+                $diasLista = ['Sin Día'];
                 $diasVisita = 'Sin Día';
                 $lat = 0.0;
                 $lon = 0.0;
@@ -272,6 +274,7 @@ class GetAvanceParetoDataAction
                 'canal' => $canal,
                 'vendedor' => $vendedor,
                 'dia' => $diasVisita,
+                'dias_visita_lista' => $diasLista,
                 'direccion' => $direccion,
                 'referencia' => $referencia,
                 'tipo_negocio' => $tipoNegocio,
@@ -421,6 +424,49 @@ class GetAvanceParetoDataAction
             'resumen' => $resumen,
             'clientes' => $clientes,
         ];
+    }
+
+    /**
+     * Normaliza la cadena GROUP_CONCAT de días de visita desde pan_ruteo a una lista
+     * canónica ordenada de Lunes a Domingo (o ['Sin Día'] si está vacía).
+     *
+     * @return array<int, string>
+     */
+    private function normalizarDiasVisita(string $raw): array
+    {
+        $partes = preg_split('/[,;\/|]+/', $raw) ?: [];
+        $ordenMap = [
+            'LUNES' => [1, 'Lunes'],
+            'MARTES' => [2, 'Martes'],
+            'MIERCOLES' => [3, 'Miércoles'],
+            'JUEVES' => [4, 'Jueves'],
+            'VIERNES' => [5, 'Viernes'],
+            'SABADO' => [6, 'Sábado'],
+            'DOMINGO' => [7, 'Domingo'],
+        ];
+
+        $encontrados = [];
+        foreach ($partes as $parte) {
+            $limpio = strtoupper(trim($parte));
+            if ($limpio === '' || $limpio === 'SIN DIA' || $limpio === 'SIN DÍA') {
+                continue;
+            }
+            $sinTildes = strtr($limpio, [
+                'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U',
+                'á' => 'A', 'é' => 'E', 'í' => 'I', 'ó' => 'O', 'ú' => 'U',
+            ]);
+            if (isset($ordenMap[$sinTildes])) {
+                [$idx, $etiqueta] = $ordenMap[$sinTildes];
+                $encontrados[$idx] = $etiqueta;
+            }
+        }
+
+        if (empty($encontrados)) {
+            return ['Sin Día'];
+        }
+
+        ksort($encontrados);
+        return array_values($encontrados);
     }
 
     private function calcDesvio(float $vAct, float $vRef): array
