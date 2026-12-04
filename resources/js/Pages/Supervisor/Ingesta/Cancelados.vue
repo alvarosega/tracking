@@ -1,9 +1,6 @@
 <template>
   <SupervisorLayout title="Auditoría de Preventas Canceladas">
     <div class="space-y-4 max-w-7xl mx-auto pb-8 font-sans">
-      <!-- Sub-navegación -->
-      <IngestaSubTabs active-tab="cancelados" />
-
       <!-- Encabezado con Botón Volver y Autorizar -->
       <div class="apple-glass-card rounded-[18px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.04]">
         <div class="flex items-center gap-3">

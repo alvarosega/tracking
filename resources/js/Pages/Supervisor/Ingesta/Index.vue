@@ -1,9 +1,6 @@
 <template>
   <SupervisorLayout title="Centro de Ingesta">
     <div class="space-y-4 max-w-7xl mx-auto pb-8 font-sans">
-      <!-- Sub-navegación -->
-      <IngestaSubTabs active-tab="dashboard" />
-
       <!-- Header de la Vista -->
       <div class="apple-glass-card rounded-[18px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.04]">
         <div>
