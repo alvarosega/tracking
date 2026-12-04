@@ -10,6 +10,7 @@ use App\Models\AppModule;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class PizarraController extends Controller
@@ -104,7 +105,44 @@ class PizarraController extends Controller
         // 5. Estructurar el resumen de los 8 KPIs para el vendedor móvil
         $miResumen = null;
         if ($miEvaluacion !== null) {
-            $score = (int) ($miEvaluacion['score_total'] ?? 0);
+            $rutaEvaluada = strtoupper(trim((string) ($miEvaluacion['ruta'] ?? $rutaClean)));
+
+            // Regla específica de API Android para KPI 1 (Horario de Inicio):
+            // Prioridad 1: primera visita en fact_visitas (hora_web)
+            // Prioridad 2: primer registro del día en la tabla visitas (sin usar user_workdays)
+            $horaWebApi = !empty($miEvaluacion['kpi1_horario']['hora_web'])
+                ? (string) $miEvaluacion['kpi1_horario']['hora_web']
+                : null;
+            $horaVisitasAppApi = $this->obtenerPrimeraHoraTablaVisitas($fecha, $rutaEvaluada, $user?->id);
+
+            $primerCheckinApi = $horaWebApi ?: $horaVisitasAppApi;
+            $fuenteHorarioApi = $horaWebApi ? 'fact_visitas' : ($horaVisitasAppApi ? 'visitas' : null);
+
+            $umbralHorarioSeg = 29400; // 08:10:00
+            $kpi1CumpleApi = false;
+            $kpi1PuntosApi = 0;
+            $kpi1EstadoApi = 'Sin Marcación';
+            $kpi1RetrasoApi = 0;
+
+            if ($primerCheckinApi !== null) {
+                $segApi = $this->horaASegundos($primerCheckinApi);
+                if ($segApi !== null) {
+                    if ($segApi <= $umbralHorarioSeg) {
+                        $kpi1CumpleApi = true;
+                        $kpi1PuntosApi = 10;
+                        $kpi1EstadoApi = $fuenteHorarioApi === 'fact_visitas' ? 'Puntual (Web)' : 'Puntual (Visitas)';
+                    } else {
+                        $kpi1CumpleApi = false;
+                        $kpi1PuntosApi = 0;
+                        $kpi1EstadoApi = 'Atrasado';
+                        $kpi1RetrasoApi = (int) round(($segApi - $umbralHorarioSeg) / 60);
+                    }
+                }
+            }
+
+            $puntosKpi1Orig = (int) ($miEvaluacion['kpi1_horario']['puntos'] ?? 0);
+            $score = max(0, (int) ($miEvaluacion['score_total'] ?? 0) - $puntosKpi1Orig + $kpi1PuntosApi);
+
             $miResumen = [
                 'ruta' => (string) ($miEvaluacion['ruta'] ?? $rutaClean),
                 'vendedor' => (string) ($miEvaluacion['vendedor'] ?? ''),
@@ -116,15 +154,15 @@ class PizarraController extends Controller
                 'kpis' => [
                     'kpi1_horario' => [
                         'nombre' => '1. Horario de Inicio',
-                        'puntos' => (int) ($miEvaluacion['kpi1_horario']['puntos'] ?? 0),
+                        'puntos' => $kpi1PuntosApi,
                         'puntos_max' => 10,
-                        'cumple' => (bool) ($miEvaluacion['kpi1_horario']['cumple'] ?? false),
-                        'estado' => (string) ($miEvaluacion['kpi1_horario']['estado'] ?? ''),
-                        'primer_checkin' => $miEvaluacion['kpi1_horario']['primer_checkin'] ?? null,
-                        'hora_web' => $miEvaluacion['kpi1_horario']['hora_web'] ?? null,
-                        'hora_movil' => $miEvaluacion['kpi1_horario']['hora_movil'] ?? null,
+                        'cumple' => $kpi1CumpleApi,
+                        'estado' => $kpi1EstadoApi,
+                        'primer_checkin' => $primerCheckinApi,
+                        'hora_web' => $horaWebApi,
+                        'hora_movil' => $horaVisitasAppApi,
                         'umbral' => (string) ($miEvaluacion['kpi1_horario']['umbral'] ?? '08:10:00'),
-                        'retraso_minutos' => (int) ($miEvaluacion['kpi1_horario']['retraso_minutos'] ?? 0),
+                        'retraso_minutos' => $kpi1RetrasoApi,
                     ],
                     'kpi2_visitas' => [
                         'nombre' => '2. Cobertura de Visitas',
@@ -255,6 +293,89 @@ class PizarraController extends Controller
             'resumen_kpis' => $data['kpis_globales']['resumen_kpis'] ?? [],
             'ranking' => $ranking,
         ], 200);
+    }
+
+    /**
+     * Obtiene la hora (HH:MM:SS) del primer registro del día en la tabla local `visitas`
+     * para la ruta/usuario indicado (sin incluir user_workdays).
+     */
+    private function obtenerPrimeraHoraTablaVisitas(string $fecha, string $rutaUpper, ?int $userId): ?string
+    {
+        try {
+            $rows = DB::connection('mysql')
+                ->table('visitas as v')
+                ->leftJoin('users as u', 'v.user_id', '=', 'u.id')
+                ->where(function ($q) use ($fecha): void {
+                    $q->whereDate('v.visited_at', $fecha)
+                      ->orWhere(function ($sub) use ($fecha): void {
+                          $sub->whereNull('v.visited_at')
+                              ->whereDate('v.created_at', $fecha);
+                      });
+                })
+                ->where(function ($q) use ($rutaUpper, $userId): void {
+                    if ($rutaUpper !== '') {
+                        $q->whereRaw("TRIM(UPPER(COALESCE(v.route, ''))) = ?", [$rutaUpper])
+                          ->orWhereRaw("TRIM(UPPER(COALESCE(u.ruta, ''))) = ?", [$rutaUpper]);
+                    }
+                    if ($userId !== null && $userId > 0) {
+                        $q->orWhere('v.user_id', $userId);
+                    }
+                })
+                ->select(['v.visited_at', 'v.created_at'])
+                ->get();
+
+            $mejorSeg = null;
+            $mejorHora = null;
+
+            foreach ($rows as $row) {
+                $ts = $row->visited_at ?: $row->created_at;
+                if (!$ts) {
+                    continue;
+                }
+                $horaStr = $this->extraerHoraString((string) $ts);
+                if ($horaStr === null || $horaStr === '00:00:00') {
+                    continue;
+                }
+                $sec = $this->horaASegundos($horaStr);
+                if ($sec !== null && $sec >= 18000) { // >= 05:00:00
+                    if ($mejorSeg === null || $sec < $mejorSeg) {
+                        $mejorSeg = $sec;
+                        $mejorHora = $horaStr;
+                    }
+                }
+            }
+
+            return $mejorHora;
+        } catch (\Throwable $e) {
+            Log::warning("PizarraController obtenerPrimeraHoraTablaVisitas error: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    private function extraerHoraString(?string $raw): ?string
+    {
+        if (!$raw) {
+            return null;
+        }
+        if (preg_match('/(\d{1,2}):(\d{2})(?::(\d{2}))?/', $raw, $m)) {
+            $hh = str_pad($m[1], 2, '0', STR_PAD_LEFT);
+            $mm = str_pad($m[2], 2, '0', STR_PAD_LEFT);
+            $ss = isset($m[3]) ? str_pad($m[3], 2, '0', STR_PAD_LEFT) : '00';
+            return "{$hh}:{$mm}:{$ss}";
+        }
+        return null;
+    }
+
+    private function horaASegundos(?string $hora): ?int
+    {
+        if (!$hora) {
+            return null;
+        }
+        $parts = explode(':', $hora);
+        if (count($parts) < 2) {
+            return null;
+        }
+        return ((int) $parts[0]) * 3600 + ((int) $parts[1]) * 60 + (int) ($parts[2] ?? 0);
     }
 }
 
