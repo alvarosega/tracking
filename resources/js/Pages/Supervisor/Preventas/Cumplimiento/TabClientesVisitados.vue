@@ -54,14 +54,26 @@
             </th>
 
             <th
-              @click="toggleSort('visitados')"
+              @click="toggleSort('visitadosWeb')"
               class="px-3 py-2 text-center border-r border-black/[0.04] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
-              :class="sortCol === 'visitados' ? 'bg-blue-50/70 text-[#0071E3]' : ''"
-              title="Ordenar por Visitados"
+              :class="sortCol === 'visitadosWeb' ? 'bg-blue-50/70 text-[#0071E3]' : ''"
+              title="Ordenar por Visitados Web"
             >
               <div class="flex items-center justify-center gap-1">
-                <span>Visitados</span>
-                <span v-if="sortCol === 'visitados'" class="font-bold">{{ sortDir === 'desc' ? '↓' : '↑' }}</span>
+                <span>Visitados Web</span>
+                <span v-if="sortCol === 'visitadosWeb'" class="font-bold">{{ sortDir === 'desc' ? '↓' : '↑' }}</span>
+              </div>
+            </th>
+
+            <th
+              @click="toggleSort('visitadosApp')"
+              class="px-3 py-2 text-center border-r border-black/[0.04] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
+              :class="sortCol === 'visitadosApp' ? 'bg-blue-50/70 text-[#0071E3]' : ''"
+              title="Ordenar por Visitados App"
+            >
+              <div class="flex items-center justify-center gap-1">
+                <span>Visitados App</span>
+                <span v-if="sortCol === 'visitadosApp'" class="font-bold">{{ sortDir === 'desc' ? '↓' : '↑' }}</span>
               </div>
             </th>
 
@@ -86,18 +98,6 @@
               <div class="flex items-center justify-center gap-1">
                 <span>Diferencia</span>
                 <span v-if="sortCol === 'dif'" class="font-bold">{{ sortDir === 'desc' ? '↓' : '↑' }}</span>
-              </div>
-            </th>
-
-            <th
-              @click="toggleSort('estatus')"
-              class="px-3 py-2 text-center border-r border-black/[0.04] cursor-pointer hover:bg-black/[0.04] transition-colors select-none"
-              :class="sortCol === 'estatus' ? 'bg-blue-50/70 text-[#0071E3]' : ''"
-              title="Ordenar por Estatus"
-            >
-              <div class="flex items-center justify-center gap-1">
-                <span>Estatus</span>
-                <span v-if="sortCol === 'estatus'" class="font-bold">{{ sortDir === 'desc' ? '↓' : '↑' }}</span>
               </div>
             </th>
 
@@ -139,7 +139,9 @@
               <tr
                 @click="toggleVisitadosAcordeon(r)"
                 class="cursor-pointer transition-colors"
-                :class="acordeonAbierto[r.ruta] ? 'bg-blue-50/40' : 'hover:bg-black/[0.02]'"
+                :class="acordeonAbierto[r.ruta]
+                  ? 'bg-blue-50/40'
+                  : (!r.kpis?.clientes_visitados?.cumple ? 'bg-[#FDF0EF]/70 hover:bg-[#FDF0EF]' : 'hover:bg-black/[0.02]')"
               >
                 <!-- Pos -->
                 <td class="px-1 sm:px-2 py-1.5 text-center font-mono text-[10px] sm:text-[11px] font-semibold text-[#86868B] sticky left-0 z-10 w-7 sm:w-9 border-r border-black/[0.04] bg-white/80 backdrop-blur-sm">
@@ -173,12 +175,22 @@
                   {{ metricasFila(r).plan }}
                 </td>
 
-                <!-- Visitados -->
+                <!-- Visitados Web -->
                 <td
                   class="px-3 py-1.5 text-center font-mono font-bold border-r border-black/[0.04]"
-                  :class="metricasFila(r).visitados < metricasFila(r).plan ? 'text-[#C9342C]' : 'text-[#1E6B37]'"
+                  :class="metricasFila(r).visitadosWeb < metricasFila(r).plan ? 'text-[#C9342C]' : 'text-[#1E6B37]'"
                 >
-                  {{ metricasFila(r).visitados }}
+                  {{ metricasFila(r).visitadosWeb }}
+                </td>
+
+                <!-- Visitados App -->
+                <td
+                  class="px-3 py-1.5 text-center font-mono font-bold border-r border-black/[0.04]"
+                  :class="metricasFila(r).visitadosApp >= metricasFila(r).plan && metricasFila(r).plan > 0
+                    ? 'text-[#1E6B37]'
+                    : (metricasFila(r).visitadosApp > 0 ? 'text-[#0071E3]' : 'text-[#86868B]')"
+                >
+                  {{ metricasFila(r).visitadosApp }}
                 </td>
 
                 <!-- Fuera Plan -->
@@ -192,18 +204,6 @@
                   :class="metricasFila(r).dif < 0 ? 'text-[#C9342C]' : (metricasFila(r).dif > 0 ? 'text-[#1E6B37]' : 'text-[#6E6E73]')"
                 >
                   {{ metricasFila(r).dif > 0 ? `+${metricasFila(r).dif}` : metricasFila(r).dif }}
-                </td>
-
-                <!-- Estatus -->
-                <td class="px-3 py-1.5 text-center border-r border-black/[0.04]">
-                  <span
-                    v-if="r.kpis?.clientes_visitados?.cumple"
-                    class="inline-flex items-center px-2 py-0.5 rounded-[5px] text-[10px] font-bold bg-[#EBF9EF] text-[#1E6B37] border border-[#D1F2D9]"
-                  >CUMPLE</span>
-                  <span
-                    v-else
-                    class="inline-flex items-center px-2 py-0.5 rounded-[5px] text-[10px] font-bold bg-[#FDF0EF] text-[#C9342C] border border-[#FADCD5]"
-                  >DÉFICIT</span>
                 </td>
 
                 <!-- Puntos (5) -->
@@ -523,10 +523,10 @@ const sortDir = ref('desc')
 const sortLabels = {
   puntos: 'Puntos (5)',
   plan: 'Cartera Plan',
-  visitados: 'Visitados',
+  visitadosWeb: 'Visitados Web',
+  visitadosApp: 'Visitados App',
   fueraPlan: 'Fuera de Plan',
   dif: 'Diferencia',
-  estatus: 'Estatus',
   ruta: 'Ruta'
 }
 
@@ -535,6 +535,8 @@ function metricasFila(r) {
   return {
     plan: m.cartera_plan || 0,
     visitados: m.visitados || 0,
+    visitadosWeb: m.visitados_web || 0,
+    visitadosApp: m.visitados_app || 0,
     fueraPlan: m.fueraPlan || 0,
     dif: m.dif !== undefined ? m.dif : ((m.visitados || 0) - (m.cartera_plan || 0))
   }
@@ -565,18 +567,18 @@ const rutasOrdenadas = computed(() => {
     if (col === 'plan') {
       valA = mA.plan
       valB = mB.plan
-    } else if (col === 'visitados') {
-      valA = mA.visitados
-      valB = mB.visitados
+    } else if (col === 'visitadosWeb') {
+      valA = mA.visitadosWeb
+      valB = mB.visitadosWeb
+    } else if (col === 'visitadosApp') {
+      valA = mA.visitadosApp
+      valB = mB.visitadosApp
     } else if (col === 'fueraPlan') {
       valA = mA.fueraPlan
       valB = mB.fueraPlan
     } else if (col === 'dif') {
       valA = mA.dif
       valB = mB.dif
-    } else if (col === 'estatus') {
-      valA = a.kpis?.clientes_visitados?.cumple ? 1 : 0
-      valB = b.kpis?.clientes_visitados?.cumple ? 1 : 0
     } else if (col === 'puntos') {
       valA = a.kpis?.clientes_visitados?.cumple ? 5 : 0
       valB = b.kpis?.clientes_visitados?.cumple ? 5 : 0
