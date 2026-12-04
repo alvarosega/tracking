@@ -260,15 +260,13 @@ export const navigationConfig = {
       badgeColor: 'emerald',
       description: 'Telemetría GPS en tiempo real, patrones y auditoría fotográfica de visitas',
       submodules: [
-        // Tracking GPS
         {
           id: 'vivo',
           module: 'tracking',
           name: 'Monitoreo en el Día',
           route: 'supervisor.tracking.index',
           component: 'Supervisor/Tracking/Index',
-          icon: 'ActivityIcon',
-          group: 'Tracking GPS'
+          icon: 'ActivityIcon'
         },
         {
           id: 'historico',
@@ -276,19 +274,15 @@ export const navigationConfig = {
           name: 'Patrones Semanales',
           route: 'supervisor.tracking.historico',
           component: 'Supervisor/Tracking/Historico',
-          icon: 'HistoryIcon',
-          group: 'Tracking GPS'
+          icon: 'HistoryIcon'
         },
-
-        // Auditoría Visitas
         {
           id: 'galeria',
           module: 'visitas',
           name: 'Galería Fotográfica',
           route: 'supervisor.visitas.index',
           component: 'Supervisor/Visitas/Index',
-          icon: 'PhotoIcon',
-          group: 'Auditoría Visitas'
+          icon: 'PhotoIcon'
         },
         {
           id: 'avance',
@@ -296,8 +290,7 @@ export const navigationConfig = {
           name: 'Avance en Terreno',
           route: 'supervisor.visitas.avance',
           component: 'Supervisor/Visitas/Avance',
-          icon: 'ChartBarIcon',
-          group: 'Auditoría Visitas'
+          icon: 'ChartBarIcon'
         }
       ]
     },
@@ -316,8 +309,7 @@ export const navigationConfig = {
           name: 'Nuevas Altas',
           route: 'supervisor.altas-ediciones.altas',
           component: 'Supervisor/AltasEdiciones/Index',
-          icon: 'UserPlusIcon',
-          group: 'Altas & Ediciones'
+          icon: 'UserPlusIcon'
         },
         {
           id: 'modificaciones',
@@ -325,8 +317,7 @@ export const navigationConfig = {
           name: 'Modificaciones',
           route: 'supervisor.altas-ediciones.modificaciones',
           component: 'Supervisor/AltasEdiciones/Index',
-          icon: 'PencilSquareIcon',
-          group: 'Altas & Ediciones'
+          icon: 'PencilSquareIcon'
         }
       ]
     },
@@ -336,115 +327,67 @@ export const navigationConfig = {
       shortName: 'Jornadas & Horarios',
       route: 'supervisor.jornadas.index',
       permissionModules: ['jornadas', 'horarios', 'modulos'],
-      componentPrefix: ['Supervisor/Jornadas', 'Supervisor/Horarios', 'Supervisor/DiasRuteo', 'Supervisor/PizarraFecha', 'Supervisor/StockVentana', 'Supervisor/Modulos'],
+      componentPrefix: ['Supervisor/Jornadas', 'Supervisor/Horarios', 'Supervisor/DiasRuteo', 'Supervisor/PizarraFecha', 'Supervisor/StockVentana', 'Supervisor/RechazosVentana', 'Supervisor/Modulos'],
       icon: 'ClockIcon',
       badge: 'CONTROL',
       badgeColor: 'amber',
-      description: 'Monitoreo de jornadas, configuración de turnos y control de módulos móviles',
+      description: 'Control de jornadas, horarios, días de visita, ventanas operativas y módulos móviles',
       submodules: [
-        // 1. Control de Jornadas
         {
-          id: 'control',
+          id: 'jornadas',
           module: 'jornadas',
-          name: 'Monitoreo de Jornadas',
+          name: 'Control de Jornadas',
           route: 'supervisor.jornadas.index',
           component: 'Supervisor/Jornadas',
-          icon: 'ClockIcon',
-          group: 'Control de Jornadas'
+          icon: 'ClockIcon'
         },
         {
-          id: 'cierre-masivo',
-          module: 'jornadas',
-          name: 'Cierre Remoto Masivo',
-          route: 'supervisor.jornadas.index',
-          component: 'Supervisor/Jornadas',
-          icon: 'LockClosedIcon',
-          group: 'Control de Jornadas'
-        },
-
-        // 2. Matriz de Horarios
-        {
-          id: 'matriz',
+          id: 'horarios',
           module: 'horarios',
-          name: 'Configuración de Turnos',
+          name: 'Matriz de Horarios',
           route: 'supervisor.horarios.index',
           component: 'Supervisor/Horarios/Index',
-          icon: 'CalendarIcon',
-          group: 'Matriz de Horarios'
-        },
-        {
-          id: 'activos',
-          module: 'horarios',
-          name: 'Jornadas en Curso',
-          route: 'supervisor.horarios.index',
-          component: 'Supervisor/Horarios/Index',
-          icon: 'ActivityIcon',
-          group: 'Matriz de Horarios'
+          icon: 'CalendarIcon'
         },
         {
           id: 'dias-ruteo',
           module: 'horarios',
-          name: 'Días de Visita Ruteo',
+          name: 'Días de Visita',
           route: 'supervisor.dias-ruteo.index',
           component: 'Supervisor/DiasRuteo/Index',
-          icon: 'CalendarDaysIcon',
-          group: 'Matriz de Horarios'
+          icon: 'CalendarDaysIcon'
         },
         {
           id: 'pizarra-fecha',
           module: 'horarios',
-          name: 'Fecha Pizarra Móvil',
+          name: 'Fecha Pizarra',
           route: 'supervisor.pizarra-fecha.index',
           component: 'Supervisor/PizarraFecha/Index',
-          icon: 'ChartBarIcon',
-          group: 'Matriz de Horarios'
-        },
-
-        // 3. Módulos & Ajustes
-        {
-          id: 'matriz',
-          module: 'modulos',
-          name: 'Matriz por Ruta',
-          route: 'supervisor.modulos.index',
-          component: 'Supervisor/Modulos/Index',
-          icon: 'TableCellsIcon',
-          group: 'Módulos & Ajustes'
+          icon: 'ChartBarIcon'
         },
         {
           id: 'stock-ventana',
           module: 'modulos',
-          name: 'Ventana Toma de Stock',
+          name: 'Toma de Stock',
           route: 'supervisor.stock-ventana.index',
           component: 'Supervisor/StockVentana/Index',
-          icon: 'ArchiveBoxIcon',
-          group: 'Módulos & Ajustes'
+          icon: 'ArchiveBoxIcon'
         },
         {
           id: 'rechazos-ventana',
           module: 'modulos',
-          name: 'Ventana Pedidos Rechazados',
+          name: 'Pedidos Rechazados',
           route: 'supervisor.rechazos-ventana.index',
           component: 'Supervisor/RechazosVentana/Index',
-          icon: 'ExclamationTriangleIcon',
-          group: 'Módulos & Ajustes'
+          icon: 'ExclamationTriangleIcon'
         },
         {
-          id: 'global',
+          id: 'modulos',
           module: 'modulos',
-          name: 'Ajustes Globales',
+          name: 'Módulos & Ajustes',
           route: 'supervisor.modulos.index',
           component: 'Supervisor/Modulos/Index',
-          icon: 'AdjustmentsHorizontalIcon',
-          group: 'Módulos & Ajustes'
-        },
-        {
-          id: 'inventarios',
-          module: 'modulos',
-          name: 'Stock PDV',
-          route: 'supervisor.modulos.index',
-          component: 'Supervisor/Modulos/Index',
-          icon: 'CubeIcon',
-          group: 'Módulos & Ajustes'
+          icon: 'AdjustmentsHorizontalIcon'
         }
       ]
     },
