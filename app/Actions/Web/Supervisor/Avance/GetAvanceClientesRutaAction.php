@@ -1673,12 +1673,137 @@ class GetAvanceClientesRutaAction
     }
 
     /**
+     * Calcula en lote el objetivo acumulado al corte (objetivo_al_dia) para múltiples rutas
+     * usando exactamente el mismo reparto Waterfilling (piso Bs 150) y calendario de jornadas
+     * que execute(), para consumo rápido en Pizarra Unilever (Web y API) sin duplicar lógica.
+     *
+     * @param array<int, string> $rutas
+     * @param string $fechaCorte
+     * @param array<string, float> $metasPorRutaMap Mapa [RUTA_UPPER => meta_mensual]
+     * @return array<string, float> Mapa [RUTA_UPPER => objetivo_al_corte]
+     */
+    public function calcularObjetivosAlCorteRutas(
+        array $rutas,
+        string $fechaCorte,
+        array $metasPorRutaMap = []
+    ): array {
+        $rutasClean = array_values(array_unique(array_filter(
+            array_map(static fn ($r) => strtoupper(trim((string) $r)), $rutas),
+            static fn (string $r) => $r !== ''
+        )));
+        if (empty($rutasClean)) {
+            return [];
+        }
+
+        $carbonCorte = Carbon::parse($fechaCorte);
+        $fechaInicio = $carbonCorte->copy()->startOfMonth()->format('Y-m-d');
+        $mesYm = $carbonCorte->format('Y-m');
+        $ocurrenciasDiasMes = $this->calcularOcurrenciasDiasSemana($fechaInicio, $fechaCorte);
+        $mesesCerrados = $this->obtenerMesesCerrados($carbonCorte, 3);
+        $histInicio = $mesesCerrados[0]['inicio'];
+        $histFin = end($mesesCerrados)['fin'];
+
+        // 1. Cartera activa por ruta en pan_ruteo (1 sola consulta en lote)
+        $filasCartera = DB::connection('supervisor')->table('pan_ruteo')
+            ->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasClean)
+            ->where('cliente_id', '>', 0)
+            ->where(function ($q): void {
+                $q->whereNull('estado')
+                  ->orWhereIn(DB::raw("UPPER(TRIM(estado))"), ['ACTIVO', 'ACTIVA', 'VIGENTE']);
+            })
+            ->select([
+                DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
+                'cliente_id',
+                DB::raw("COALESCE(MAX(NULLIF(TRIM(dia_norm), '')), MAX(NULLIF(TRIM(dia), '')), 'Sin Día') as dia_visita"),
+            ])
+            ->groupBy(DB::raw("TRIM(UPPER(ruta))"), 'cliente_id')
+            ->get();
+
+        $carteraPorRuta = [];
+        $todosClientIds = [];
+        foreach ($filasCartera as $fc) {
+            $rCode = (string) $fc->ruta_clean;
+            $cid = (int) $fc->cliente_id;
+            $carteraPorRuta[$rCode][$cid] = (string) $fc->dia_visita;
+            $todosClientIds[$cid] = $cid;
+        }
+
+        // 2. Ventas históricas 3M de esos clientes (1 sola consulta en lote)
+        $ventas3mPorCliente = [];
+        if (!empty($todosClientIds)) {
+            foreach (array_chunk(array_values($todosClientIds), 1000) as $chunkIds) {
+                $histRows = DB::connection('supervisor')->table('fact_ventas')
+                    ->whereIn('cliente_id', $chunkIds)
+                    ->where('fecha_norm', '>=', $histInicio)
+                    ->where('fecha_norm', '<=', $histFin)
+                    ->where('monto_final', '!=', 0)
+                    ->where(function ($q): void {
+                        $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
+                    })
+                    ->select([
+                        'cliente_id',
+                        DB::raw('SUM(monto_final) as total_monto'),
+                    ])
+                    ->groupBy('cliente_id')
+                    ->get();
+
+                foreach ($histRows as $hr) {
+                    $cIdH = (int) $hr->cliente_id;
+                    $ventas3mPorCliente[$cIdH] = ($ventas3mPorCliente[$cIdH] ?? 0.0) + (float) $hr->total_monto;
+                }
+            }
+        }
+
+        // 3. Calcular objetivo al corte por ruta con Waterfilling idéntico a execute()
+        $resultado = [];
+        foreach ($rutasClean as $rCode) {
+            $clientesRuta = $carteraPorRuta[$rCode] ?? [];
+            $metaRuta = isset($metasPorRutaMap[$rCode])
+                ? (float) $metasPorRutaMap[$rCode]
+                : $this->obtenerMetaMesRuta($rCode, $mesYm);
+
+            if (empty($clientesRuta)) {
+                $resultado[$rCode] = 0.0;
+                continue;
+            }
+
+            $ventasHistMap = [];
+            foreach ($clientesRuta as $cid => $diaVis) {
+                $ventasHistMap[$cid] = max(0.0, (float) ($ventas3mPorCliente[$cid] ?? 0.0));
+            }
+
+            $cuotasMap = $metaRuta > 0.0
+                ? $this->asignarCuotasMensualesPorCliente($metaRuta, 150.0, $ventasHistMap)
+                : [];
+
+            $totalObjCorte = 0.0;
+            foreach ($clientesRuta as $cid => $diaVis) {
+                $cuotaCli = (float) ($cuotasMap[$cid] ?? 150.0);
+                $dowCli = $this->extraerDowPrimerDiaVisita($diaVis);
+                $infoJornadasCli = ($dowCli !== null && isset($ocurrenciasDiasMes['por_dow'][$dowCli]))
+                    ? $ocurrenciasDiasMes['por_dow'][$dowCli]
+                    : $ocurrenciasDiasMes['default'];
+                $jornadasMesDia = (int) ($infoJornadasCli['total_mes'] ?? 0);
+                $jornadasCorteDia = (int) ($infoJornadasCli['hasta_corte'] ?? 0);
+
+                if ($jornadasMesDia > 0 && $cuotaCli > 0.0) {
+                    $totalObjCorte += round(($cuotaCli / $jornadasMesDia) * $jornadasCorteDia, 2);
+                }
+            }
+
+            $resultado[$rCode] = round($totalObjCorte, 2);
+        }
+
+        return $resultado;
+    }
+
+    /**
      * Calcula cuantas veces ocurre cada dia de la semana (0=Dom..6=Sab) en el mes calendario
      * de $fechaCorte y cuantas de esas ocurrencias caen dentro de [$fechaInicio .. $fechaCorte].
      *
      * @return array{por_dow: array<int, array{total_mes: int, hasta_corte: int}>, default: array{total_mes: int, hasta_corte: int}}
      */
-    private function calcularOcurrenciasDiasSemana(string $fechaInicio, string $fechaCorte): array
+    public function calcularOcurrenciasDiasSemana(string $fechaInicio, string $fechaCorte): array
     {
         $corte = Carbon::parse($fechaCorte);
         $inicioMes = $corte->copy()->startOfMonth();
@@ -1725,7 +1850,7 @@ class GetAvanceClientesRutaAction
     /**
      * Extrae el dia de semana (0=Dom..6=Sab) del primer dia de visita configurado en pan_ruteo.
      */
-    private function extraerDowPrimerDiaVisita(?string $diaStr): ?int
+    public function extraerDowPrimerDiaVisita(?string $diaStr): ?int
     {
         if (!$diaStr) {
             return null;

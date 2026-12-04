@@ -144,6 +144,7 @@ class PizarraController extends Controller
                         'puntos_max' => 10,
                         'cumple' => (bool) ($miEvaluacion['kpi3_objetivo']['cumple'] ?? false),
                         'cuota_diaria' => round((float) ($miEvaluacion['kpi3_objetivo']['cuota_diaria'] ?? 0.0), 2),
+                        'objetivo_al_dia' => round((float) ($miEvaluacion['kpi3_objetivo']['objetivo_al_dia'] ?? 0.0), 2),
                         'venta_hoy' => round((float) ($miEvaluacion['kpi3_objetivo']['venta_hoy'] ?? 0.0), 2),
                         'alcance_pct' => round((float) ($miEvaluacion['kpi3_objetivo']['alcance_pct'] ?? 0.0), 1),
                         'meta_mensual' => round((float) ($miEvaluacion['kpi3_objetivo']['meta_mensual'] ?? 0.0), 2),

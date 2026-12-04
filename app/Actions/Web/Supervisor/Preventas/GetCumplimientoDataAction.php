@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Preventas;
 
+use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Actions\Web\Supervisor\Ruteo\GetCatalogoRutasAction;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -25,6 +26,7 @@ class GetCumplimientoDataAction
 
     public function __construct(
         private readonly GetCatalogoRutasAction $catalogoAction,
+        private readonly GetAvanceClientesRutaAction $avanceClientesRutaAction,
     ) {}
 
     /**
@@ -591,6 +593,26 @@ class GetCumplimientoDataAction
             ? max(1, $diasHabilesRestantes - 1)
             : max(1, $diasHabilesRestantes - 2);
 
+        // 4.1 Calcular objetivo acumulado a la fecha por ruta usando NEXO (Waterfilling + calendario hasta 19 dic)
+        $metasRutaFloatMap = [];
+        foreach ($metasPorRuta as $rKey => $mObj) {
+            $rUpper = strtoupper(trim((string) $rKey));
+            $valMeta = is_array($mObj) ? (float) ($mObj['objetivo_de_venta'] ?? 0.0) : (float) ($mObj->objetivo_de_venta ?? 0.0);
+            if ($rUpper !== '' && $valMeta > 0.0) {
+                $metasRutaFloatMap[$rUpper] = $valMeta;
+            }
+        }
+        $objetivosAlCortePorRuta = [];
+        try {
+            $objetivosAlCortePorRuta = $this->avanceClientesRutaAction->calcularObjetivosAlCorteRutas(
+                rutas: $rutasFiltradas,
+                fechaCorte: $fecha,
+                metasPorRutaMap: $metasRutaFloatMap
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Error calculando objetivos al corte NEXO en Cumplimiento: ' . $e->getMessage());
+        }
+
         // 5. Evaluación Exhaustiva de los 8 KPIs por Ruta
         $rutasEvaluadas = [];
 
@@ -879,20 +901,31 @@ class GetCumplimientoDataAction
 
             // ----------------------------------------------------
             // KPI 3: Cumplimiento de Objetivo Diario (10 Puntos)
+            // Opción 2 unificada con NEXO: Meta del día = max(0, Objetivo a la fecha - Facturado previo)
             // ----------------------------------------------------
             $rutaClean = trim(strtoupper((string) $rutaCodigo));
             $metaRutaObj = $metasPorRuta->get($rutaClean) ?? $metasPorRuta->get($rutaCodigo);
             $metaMensual = $metaRutaObj ? (float) (is_array($metaRutaObj) ? ($metaRutaObj['objetivo_de_venta'] ?? 0.0) : ($metaRutaObj->objetivo_de_venta ?? 0.0)) : 0.0;
             $facturadoPrevio = (float) ($facturadoPrevioPorRuta[$rutaCodigo] ?? $facturadoPrevioPorRuta[$rutaClean] ?? 0.0);
             $brecha = max(0.0, $metaMensual - $facturadoPrevio);
-            $cuotaDiaria = ($metaMensual > 0) ? round($brecha / $divisorPreventa, 2) : 0.0;
+            $objetivoAlDiaRuta = (float) ($objetivosAlCortePorRuta[$rutaClean] ?? 0.0);
+            if ($metaMensual > 0.0 && $objetivoAlDiaRuta > 0.0) {
+                $cuotaDiaria = round(max(0.0, $objetivoAlDiaRuta - $facturadoPrevio), 2);
+            } else {
+                $cuotaDiaria = ($metaMensual > 0.0) ? round($brecha / $divisorPreventa, 2) : 0.0;
+            }
 
             // Venta Preventa Hoy (evaluada por el vendedor asignado o fallback por ruta)
             $ventaPreventaHoy = (float) $preventasVendedor->sum('monto_final');
 
-            $kpi3Cumple = ($cuotaDiaria > 0) ? ($ventaPreventaHoy >= $cuotaDiaria) : ($ventaPreventaHoy > 0);
+            $yaCumplioAlDia = ($metaMensual > 0.0 && $objetivoAlDiaRuta > 0.0 && $facturadoPrevio >= $objetivoAlDiaRuta);
+            $kpi3Cumple = $yaCumplioAlDia
+                ? true
+                : (($cuotaDiaria > 0.0) ? ($ventaPreventaHoy >= $cuotaDiaria) : ($ventaPreventaHoy > 0.0));
             $kpi3Puntos = $kpi3Cumple ? 10 : 0;
-            $alcanceObjetivoPct = ($cuotaDiaria > 0) ? round(($ventaPreventaHoy / $cuotaDiaria) * 100, 1) : ($ventaPreventaHoy > 0 ? 100.0 : 0.0);
+            $alcanceObjetivoPct = $yaCumplioAlDia
+                ? 100.0
+                : (($cuotaDiaria > 0.0) ? round(($ventaPreventaHoy / $cuotaDiaria) * 100, 1) : ($ventaPreventaHoy > 0.0 ? 100.0 : 0.0));
 
             // ----------------------------------------------------
             // KPI 4: Efectividad Comercial (30 Puntos)
@@ -1333,6 +1366,7 @@ class GetCumplimientoDataAction
                     'puntos_max' => 10,
                     'cumple' => $kpi3Cumple,
                     'meta_mensual' => $metaMensual,
+                    'objetivo_al_dia' => $objetivoAlDiaRuta,
                     'facturado_previo' => $facturadoPrevio,
                     'brecha' => $brecha,
                     'dias_habiles_restantes' => $diasHabilesRestantes,
