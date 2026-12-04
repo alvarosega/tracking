@@ -409,4 +409,62 @@ class VisitaController extends Controller
             'venta_acumulada' => round($ventaAcumulada, 2),
         ], 200);
     }
+
+    /**
+     * Endpoint a nivel de RUTA: devuelve objetivo mensual, objetivo al día,
+     * venta acumulada y porcentaje de avance usando la Web Action oficial.
+     *
+     * GET/POST /api/visitas/ruta/avance (y alias /api/ruta/avance)
+     */
+    public function avanceRuta(
+        Request $request,
+        GetAvanceClientesRutaAction $webRutaAction
+    ): JsonResponse {
+        $user = $request->user();
+        $rutaReq = $request->input('ruta');
+        $rutaUsuario = $user ? trim((string) ($user->ruta ?: $user->username)) : '';
+        $rutaClean = strtoupper(trim((string) (!empty($rutaReq) ? $rutaReq : $rutaUsuario)));
+
+        if ($rutaClean === '') {
+            return response()->json(['error' => 'Ruta no definida para el usuario autenticado'], 400);
+        }
+
+        $fechaCorte = $request->input('fecha_corte')
+            ? (string) $request->input('fecha_corte')
+            : Carbon::now('America/La_Paz')->toDateString();
+
+        try {
+            $rutaData = $webRutaAction->execute(
+                ruta: $rutaClean,
+                kpiClave: 'cob_core',
+                fechaInicio: null,
+                fechaCorte: $fechaCorte
+            );
+        } catch (\Throwable $e) {
+            Log::error("avanceRuta error ejecutando Web Action para ruta {$rutaClean}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+            return response()->json([
+                'error' => 'Error al calcular avance de la ruta: ' . $e->getMessage(),
+            ], 500);
+        }
+
+        $totales = $rutaData['totales'] ?? [];
+        $objetivoMensual = round((float) ($totales['objetivo_mes'] ?? 0.0), 2);
+        $objetivoAlDia = round((float) ($totales['objetivo_al_corte'] ?? 0.0), 2);
+        $ventaAcumulada = round((float) ($totales['venta_acumulada'] ?? 0.0), 2);
+        $pctAvance = $objetivoAlDia > 0.0
+            ? round(($ventaAcumulada / $objetivoAlDia) * 100.0, 1)
+            : 0.0;
+
+        return response()->json([
+            'status' => 'success',
+            'ruta' => $rutaClean,
+            'fecha_corte' => $fechaCorte,
+            'objetivo_mensual' => $objetivoMensual,
+            'objetivo_al_dia' => $objetivoAlDia,
+            'venta_acumulada' => $ventaAcumulada,
+            'pct_avance' => $pctAvance,
+        ], 200);
+    }
 }
