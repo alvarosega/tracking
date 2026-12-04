@@ -217,48 +217,18 @@ class GetPizarraVisualHorarioDataAction
 
         // 6. DOBLE CHECK: Marcajes App Móvil (BD alva / conexión mysql)
         // 6.A Inicio de Jornada Laboral en App (user_workdays)
-        $workdaysMovilPorRuta = [];
-        try {
-            $workdaysRaw = DB::connection('mysql')->table('user_workdays as uw')
-                ->join('users as u', 'uw.user_id', '=', 'u.id')
-                ->whereDate('uw.work_date', $fechaNorm)
-                ->whereNotNull('uw.started_at')
-                ->select([
-                    'uw.id',
-                    'uw.user_id',
-                    'uw.started_at',
-                    'u.username',
-                    'u.ruta',
-                ])
-                ->orderBy('uw.started_at', 'asc')
-                ->get();
-
-            foreach ($workdaysRaw as $w) {
-                $rUser = strtoupper(trim((string)($w->ruta ?: ($w->username ?? ''))));
-                if (in_array($rUser, $rutasObjetivo, true)) {
-                    $hStr = null;
-                    if ($w->started_at) {
-                        $hStr = is_string($w->started_at)
-                            ? substr($w->started_at, 11, 8)
-                            : ($w->started_at instanceof \DateTimeInterface ? $w->started_at->format('H:i:s') : (string)$w->started_at);
-                    }
-                    if ($hStr && $hStr !== '00:00:00' && $hStr !== '00:00') {
-                        if (!isset($workdaysMovilPorRuta[$rUser]) || strcmp($hStr, $workdaysMovilPorRuta[$rUser]) < 0) {
-                            $workdaysMovilPorRuta[$rUser] = $hStr;
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::debug('[PizarraVisualHorario] Error consultando user_workdays en BD alva: ' . $e->getMessage());
-        }
-
-        // 6.B Visitas a Clientes en App Móvil (visitas en BD alva)
+        // 6.B Visitas a Clientes en App Móvil (tabla `visitas` en BD alva; sin usar user_workdays)
         $visitasMovilPorRuta = [];
         try {
             $visitasMovilRaw = DB::connection('mysql')->table('visitas as v')
                 ->leftJoin('users as u', 'v.user_id', '=', 'u.id')
-                ->whereBetween('v.visited_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"])
+                ->where(function ($q) use ($fechaNorm): void {
+                    $q->whereBetween('v.visited_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"])
+                      ->orWhere(function ($sub) use ($fechaNorm): void {
+                          $sub->whereNull('v.visited_at')
+                              ->whereBetween('v.created_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"]);
+                      });
+                })
                 ->select([
                     'v.id',
                     'v.client_id',
@@ -271,6 +241,7 @@ class GetPizarraVisualHorarioDataAction
                     'v.longitude',
                     'v.photo_path',
                     'v.visited_at',
+                    'v.created_at',
                     'v.is_opportunity',
                     'v.opportunity_client_name',
                 ])
@@ -290,11 +261,12 @@ class GetPizarraVisualHorarioDataAction
                     continue;
                 }
 
+                $tsMovil = $vm->visited_at ?: ($vm->created_at ?? null);
                 $horaStr = null;
-                if ($vm->visited_at) {
-                    $horaStr = is_string($vm->visited_at)
-                        ? substr($vm->visited_at, 11, 8)
-                        : ($vm->visited_at instanceof \DateTimeInterface ? $vm->visited_at->format('H:i:s') : (string)$vm->visited_at);
+                if ($tsMovil) {
+                    $horaStr = is_string($tsMovil)
+                        ? substr($tsMovil, 11, 8)
+                        : ($tsMovil instanceof \DateTimeInterface ? $tsMovil->format('H:i:s') : (string)$tsMovil);
                 }
 
                 $visitasMovilPorRuta[$rUpper][] = [
@@ -348,7 +320,6 @@ class GetPizarraVisualHorarioDataAction
 
             $movilList = $visitasMovilPorRuta[$r] ?? [];
             $webList = $visitasWebPorRuta[$r] ?? [];
-            $workdayAppInicio = $workdaysMovilPorRuta[$r] ?? null;
 
             // 7.A DOBLE CHECK A NIVEL DE RUTA:
             // 1. Primer check-in Web ERP
@@ -368,22 +339,11 @@ class GetPizarraVisualHorarioDataAction
                 }
             }
 
-            // 2. Primer marcaje App Móvil (visitas + user_workdays en BD alva)
+            // 2. Primer marcaje App Móvil (únicamente tabla `visitas`, sin user_workdays)
             $primerCheckinApp = null;
             $primerClienteApp = null;
             $segundosApp = null;
             $appOrigenDetalle = null;
-
-            // Revisar inicio de jornada en app
-            if ($workdayAppInicio) {
-                $secWd = $this->horaASegundos($workdayAppInicio);
-                if ($secWd >= 18000) {
-                    $segundosApp = $secWd;
-                    $primerCheckinApp = $workdayAppInicio;
-                    $primerClienteApp = 'Inicio de Jornada en App Móvil';
-                    $appOrigenDetalle = 'Inicio Jornada';
-                }
-            }
 
             // Revisar visitas registradas en la app
             foreach ($movilList as $m) {

@@ -208,18 +208,26 @@ class GetPizarraVisualVisitasDataAction
         }
 
         // 5. Visitas de App Móvil (tabla visitas)
-        $visitasMovilRaw = DB::table('visitas as v')
+        $visitasMovilRaw = DB::connection('mysql')->table('visitas as v')
             ->leftJoin('users as u', 'v.user_id', '=', 'u.id')
-            ->whereBetween('v.visited_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"])
+            ->where(function ($q) use ($fechaNorm): void {
+                $q->whereBetween('v.visited_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"])
+                  ->orWhere(function ($sub) use ($fechaNorm): void {
+                      $sub->whereNull('v.visited_at')
+                          ->whereBetween('v.created_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"]);
+                  });
+            })
             ->where(function ($q) use ($rutasObjetivo): void {
-                $q->whereIn(DB::raw("TRIM(UPPER(v.route))"), $rutasObjetivo);
+                $q->whereIn(DB::raw("TRIM(UPPER(COALESCE(v.route, '')))"), $rutasObjetivo);
                 $q->orWhereIn(DB::raw("TRIM(UPPER(COALESCE(u.ruta, '')))"), $rutasObjetivo);
+                $q->orWhereIn(DB::raw("TRIM(UPPER(COALESCE(u.username, '')))"), $rutasObjetivo);
             })
             ->select([
                 'v.id',
                 'v.client_id',
                 'v.route',
                 'u.ruta as user_ruta',
+                'u.username as user_username',
                 'v.status',
                 'v.comments',
                 'v.latitude',
@@ -227,6 +235,7 @@ class GetPizarraVisualVisitasDataAction
                 'v.accuracy',
                 'v.photo_path',
                 'v.visited_at',
+                'v.created_at',
                 'v.is_opportunity',
                 'v.opportunity_client_name',
             ])
@@ -237,17 +246,18 @@ class GetPizarraVisualVisitasDataAction
         $visitasMovilFueraPlan = [];
 
         foreach ($visitasMovilRaw as $vm) {
-            $rUpper = strtoupper(trim((string)($vm->route ?: ($vm->user_ruta ?? ''))));
+            $rUpper = strtoupper(trim((string)($vm->route ?: ($vm->user_ruta ?: ($vm->user_username ?? '')))));
             if (!isset($catalogoRutas[$rUpper])) {
                 continue;
             }
             $cid = (int)($vm->client_id ?? 0);
 
+            $tsMovil = $vm->visited_at ?: ($vm->created_at ?? null);
             $horaStr = null;
-            if ($vm->visited_at) {
-                $horaStr = is_string($vm->visited_at)
-                    ? substr($vm->visited_at, 11, 8)
-                    : ($vm->visited_at instanceof \DateTimeInterface ? $vm->visited_at->format('H:i:s') : (string)$vm->visited_at);
+            if ($tsMovil) {
+                $horaStr = is_string($tsMovil)
+                    ? substr($tsMovil, 11, 8)
+                    : ($tsMovil instanceof \DateTimeInterface ? $tsMovil->format('H:i:s') : (string)$tsMovil);
             }
             $fotoUrl = $this->formatearUrlFoto($vm->photo_path);
 

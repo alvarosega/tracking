@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Preventas;
 
+use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Models\Supervisor\FactPreventa;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,10 @@ class GetPizarraVisualObjetivoDataAction
         5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
         9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre',
     ];
+
+    public function __construct(
+        private readonly GetAvanceClientesRutaAction $avanceClientesRutaAction,
+    ) {}
 
     /**
      * Consulta consolidada analítica y financiera del KPI 3 (Objetivo Diario de Venta).
@@ -174,6 +179,26 @@ class GetPizarraVisualObjetivoDataAction
         $diasHabilesRestantes = max(1, $diasTotales - $diasOperados);
         $divisorPreventa = max(1, $diasHabilesRestantes - 2);
 
+        // 4.1 Calcular objetivo acumulado a la fecha y venta acumulada por ruta usando NEXO
+        $metasRutaFloatMap = [];
+        foreach ($metasPorRuta as $rKey => $mObj) {
+            $rUpper = strtoupper(trim((string) $rKey));
+            $valMeta = (float) ($mObj->objetivo_de_venta ?? 0.0);
+            if ($rUpper !== '' && $valMeta > 0.0) {
+                $metasRutaFloatMap[$rUpper] = $valMeta;
+            }
+        }
+        $objetivosAlCortePorRuta = [];
+        try {
+            $objetivosAlCortePorRuta = $this->avanceClientesRutaAction->calcularObjetivosAlCorteRutas(
+                rutas: $rutasObjetivo,
+                fechaCorte: $fechaNorm,
+                metasPorRutaMap: $metasRutaFloatMap
+            );
+        } catch (\Throwable $e) {
+            Log::warning('[PizarraVisualObjetivo] Error calculando objetivos al corte NEXO: ' . $e->getMessage());
+        }
+
         // 5. Preventas de hoy para las rutas seleccionadas
         $preventasHoy = collect();
         try {
@@ -225,25 +250,38 @@ class GetPizarraVisualObjetivoDataAction
             $metaRow = $metasPorRuta->get($ruta);
             $metaMes = $metaRow ? (float) ($metaRow->objetivo_de_venta ?? 0.0) : 0.0;
 
-            // Facturado previo
+            // Facturado acumulado y Objetivo a la fecha (unificado con NEXO y Pizarra Cumplimiento)
+            $nexoInfo = $objetivosAlCortePorRuta[$ruta] ?? null;
+            $objetivoAlDiaRuta = is_array($nexoInfo) ? (float) ($nexoInfo['objetivo_al_corte'] ?? 0.0) : 0.0;
             $prevRow = $facturadoPrevioPorRuta->get($ruta);
-            $factPrevio = $prevRow ? (float) ($prevRow->total_previo ?? 0.0) : 0.0;
+            $factPrevio = is_array($nexoInfo)
+                ? (float) ($nexoInfo['venta_acumulada'] ?? 0.0)
+                : ($prevRow ? (float) ($prevRow->total_previo ?? 0.0) : 0.0);
 
-            // Brecha y Cuota diaria dinámica
+            // Brecha mensual y Cuota diaria unificada: max(0, objetivo_al_dia - venta_acumulada)
             $brechaMes = max(0.0, $metaMes - $factPrevio);
-            $cuotaDiaria = ($metaMes > 0) ? round($brechaMes / $divisorPreventa, 2) : 0.0;
+            if ($metaMes > 0.0 && $objetivoAlDiaRuta > 0.0) {
+                $cuotaDiaria = round(max(0.0, $objetivoAlDiaRuta - $factPrevio), 2);
+            } else {
+                $cuotaDiaria = ($metaMes > 0) ? round($brechaMes / $divisorPreventa, 2) : 0.0;
+            }
 
             // Preventas de esta ruta hoy
             $preventasRuta = $preventasPorRuta->get($ruta, collect());
             $ventaHoy = round((float) $preventasRuta->sum('monto_final'), 2);
 
             // Cálculos de cumplimiento Unilever
+            $yaCumplioAlDia = ($metaMes > 0.0 && $objetivoAlDiaRuta > 0.0 && $factPrevio >= $objetivoAlDiaRuta);
             $diferencia = round($ventaHoy - $cuotaDiaria, 2);
-            $alcancePct = ($cuotaDiaria > 0)
-                ? round(($ventaHoy / $cuotaDiaria) * 100, 1)
-                : ($ventaHoy > 0 ? 100.0 : 0.0);
+            $alcancePct = $yaCumplioAlDia
+                ? 100.0
+                : (($cuotaDiaria > 0)
+                    ? round(($ventaHoy / $cuotaDiaria) * 100, 1)
+                    : ($ventaHoy > 0 ? 100.0 : 0.0));
 
-            $cumple = ($cuotaDiaria > 0) ? ($ventaHoy >= $cuotaDiaria) : ($ventaHoy > 0);
+            $cumple = $yaCumplioAlDia
+                ? true
+                : (($cuotaDiaria > 0) ? ($ventaHoy >= $cuotaDiaria) : ($ventaHoy > 0));
             $puntos = $cumple ? 10 : 0;
 
             if ($cumple) {
@@ -306,6 +344,7 @@ class GetPizarraVisualObjetivoDataAction
                 'vendedor' => $vendedor,
                 'canal' => $canal,
                 'meta_mes' => $metaMes,
+                'objetivo_al_dia' => $objetivoAlDiaRuta,
                 'facturado_previo' => $factPrevio,
                 'brecha_mes' => $brechaMes,
                 'cuota_diaria' => $cuotaDiaria,
