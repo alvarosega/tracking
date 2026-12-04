@@ -1682,7 +1682,11 @@ class GetAvanceClientesRutaAction
     {
         $corte = Carbon::parse($fechaCorte);
         $inicioMes = $corte->copy()->startOfMonth();
-        $finMes = $corte->copy()->endOfMonth();
+        // Excepción operativa Diciembre 2026: no se trabajan las 2 últimas semanas,
+        // el objetivo mensual se divide únicamente hasta el 19 de diciembre.
+        $finMes = ($corte->format('Y-m') === '2026-12')
+            ? $corte->copy()->setDay(19)
+            : $corte->copy()->endOfMonth();
         $inicioStr = $fechaInicio;
         $corteStr = $corte->format('Y-m-d');
 
