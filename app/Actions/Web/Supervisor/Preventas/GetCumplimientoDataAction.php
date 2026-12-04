@@ -687,25 +687,9 @@ class GetCumplimientoDataAction
             $horaMovil = null;
             $segundosMovil = null;
 
-            // 1. Revisar inicio de jornada en la app (user_workdays)
-            $workdaysRuta = $workdaysPorRuta->get($rutaUpper, collect());
-            foreach ($workdaysRuta as $w) {
-                $h = $this->extraerHoraString($w->started_at ?? null);
-                if ($h && $h !== '00:00:00' && $h !== '00:00') {
-                    $sec = $this->horaASegundos($h);
-                    if ($sec !== null && $sec >= 18000) {
-                        if ($segundosMovil === null || $sec < $segundosMovil) {
-                            $segundosMovil = $sec;
-                            $horaMovil = $h;
-                            $primerCheckinMovil = $h;
-                        }
-                    }
-                }
-            }
-
-            // 2. Recorrer todas las visitas móviles de la ruta para encontrar el primer check-in válido
+            // Recorrer únicamente los registros del día de la tabla `visitas` (sin usar user_workdays)
             foreach ($visitasMovilRuta as $vm) {
-                $h = $this->extraerHoraString($vm->visited_at ?? null);
+                $h = $this->extraerHoraString($vm->visited_at ?: ($vm->created_at ?? null));
                 if ($h && $h !== '00:00:00' && $h !== '00:00') {
                     $sec = $this->horaASegundos($h);
                     if ($sec !== null && $sec >= 18000) {
