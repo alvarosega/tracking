@@ -1704,7 +1704,7 @@ class GetAvanceClientesRutaAction
         $histInicio = $mesesCerrados[0]['inicio'];
         $histFin = end($mesesCerrados)['fin'];
 
-        // 1. Cartera activa por ruta en pan_ruteo
+        // 1. Cartera activa por ruta en pan_ruteo (sin GROUP BY con expresiones para compatibilidad MySQL 8)
         $filasCartera = DB::connection('supervisor')->table('pan_ruteo')
             ->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasClean)
             ->where('cliente_id', '>', 0)
@@ -1712,23 +1712,22 @@ class GetAvanceClientesRutaAction
                 $q->whereNull('estado')
                   ->orWhereIn(DB::raw("UPPER(TRIM(estado))"), ['ACTIVO', 'ACTIVA', 'VIGENTE']);
             })
-            ->select([
-                DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
-                'cliente_id',
-            ])
-            ->groupBy(DB::raw("TRIM(UPPER(ruta))"), 'cliente_id')
+            ->select(['ruta', 'cliente_id'])
             ->get();
 
         $carteraPorRuta = [];
         $todosClientIds = [];
         foreach ($filasCartera as $fc) {
-            $rCode = (string) $fc->ruta_clean;
+            $rCode = strtoupper(trim((string) ($fc->ruta ?? '')));
             $cid = (int) $fc->cliente_id;
+            if ($rCode === '' || $cid <= 0) {
+                continue;
+            }
             $carteraPorRuta[$rCode][$cid] = 'Sin Día';
             $todosClientIds[$cid] = $cid;
         }
 
-        // 2. Ventas del mes en fact_ventas (agrega compradores fuera de pan_ruteo y suma venta_acumulada exacta)
+        // 2. Ventas del mes en fact_ventas (sin GROUP BY con expresiones; suma exacta en PHP)
         $ventaAcumPorRuta = array_fill_keys($rutasClean, 0.0);
         $ventasMesRows = DB::connection('supervisor')->table('fact_ventas')
             ->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasClean)
@@ -1738,22 +1737,20 @@ class GetAvanceClientesRutaAction
             ->where(function ($q): void {
                 $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
             })
-            ->select([
-                DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
-                'cliente_id',
-                DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N') as cliente_factura"),
-                DB::raw('SUM(COALESCE(monto_final, 0.0)) as total_monto'),
-            ])
-            ->groupBy(DB::raw("TRIM(UPPER(ruta))"), 'cliente_id', DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N')"))
+            ->select(['ruta', 'cliente_id', 'cliente', 'monto_final'])
             ->get();
 
         foreach ($ventasMesRows as $vr) {
-            $rCode = (string) $vr->ruta_clean;
+            $rCode = strtoupper(trim((string) ($vr->ruta ?? '')));
+            if ($rCode === '') {
+                continue;
+            }
             $cid = (int) ($vr->cliente_id ?: 0);
             if ($cid === 0) {
-                $cid = -1 * (abs(crc32((string) $vr->cliente_factura)) ?: 1);
+                $cliNombreFact = trim((string) ($vr->cliente ?? '')) ?: 'CLIENTE S/N';
+                $cid = -1 * (abs(crc32($cliNombreFact)) ?: 1);
             }
-            $mVal = (float) ($vr->total_monto ?? 0.0);
+            $mVal = (float) ($vr->monto_final ?? 0.0);
             $ventaAcumPorRuta[$rCode] = ($ventaAcumPorRuta[$rCode] ?? 0.0) + $mVal;
 
             if (!isset($carteraPorRuta[$rCode][$cid])) {
