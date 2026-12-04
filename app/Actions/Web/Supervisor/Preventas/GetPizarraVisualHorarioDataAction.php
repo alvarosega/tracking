@@ -637,7 +637,7 @@ class GetPizarraVisualHorarioDataAction
                     'hora_web_completa' => $primerCheckinWeb,
                     'hora_app' => $primerCheckinApp ? substr($primerCheckinApp, 0, 5) : null,
                     'hora_app_completa' => $primerCheckinApp,
-                    'hora_workday_app' => $workdayAppInicio ? substr($workdayAppInicio, 0, 5) : null,
+                    'hora_workday_app' => null,
                     'hora_visita_app' => $primerCheckinApp && $appOrigenDetalle === 'Primera Visita' ? substr($primerCheckinApp, 0, 5) : null,
                     'app_origen_detalle' => $appOrigenDetalle,
                     'diferencia_min' => $diferenciaMinutos,
