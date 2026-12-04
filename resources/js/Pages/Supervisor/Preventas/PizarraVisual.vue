@@ -60,201 +60,37 @@
           class="flex-1 flex flex-col md:flex-row min-h-0 rounded-[18px] overflow-hidden apple-glass-card border border-black/[0.08] shadow-sm bg-white"
         >
           
-          <!-- PANEL LATERAL: GRÁFICOS Y CONTROLES (IZQUIERDA) -->
+          <!-- PANEL LATERAL MINIMALISTA (IZQUIERDA) -->
           <aside
-            class="w-full md:w-[380px] lg:w-[410px] bg-[#FAFBFD] border-r border-black/[0.06] flex flex-col shrink-0 relative z-10 overflow-hidden"
+            class="w-full md:w-[310px] lg:w-[330px] bg-[#FAFBFD] border-r border-black/[0.06] flex flex-col shrink-0 relative z-10 overflow-hidden"
             :class="vistaMovil === 'mapa' ? 'hidden md:flex' : 'flex-1 md:flex-initial flex'"
           >
-            <!-- Cabecera del Panel Lateral -->
-            <div class="p-3 border-b border-black/[0.06] bg-white/70 backdrop-blur-sm flex items-center justify-between gap-2 shrink-0">
-              <div>
-                <h3 class="text-xs font-extrabold text-[#1D1D1F] tracking-tight uppercase">
-                  KPI 2 · Cobertura & Visitas
-                </h3>
-                <p class="text-[10px] text-[#6E6E73] font-medium">
-                  Fecha: <span class="font-bold font-mono text-[#1D1D1F]">{{ store.fecha }}</span> · {{ rutasEvaluadasCount }} rutas
-                </p>
+            <!-- Cabecera Compacta -->
+            <div class="px-3 py-2 border-b border-black/[0.06] bg-white flex items-center justify-between gap-2 shrink-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-[#1D1D1F]">Cobertura</span>
+                <span class="text-[11px] font-bold font-mono px-2 py-0.5 rounded-md bg-[#0071E3]/10 text-[#0071E3]">
+                  {{ totales.cobertura_pct }}%
+                </span>
               </div>
 
-              <!-- Indicador de Carga -->
-              <span v-if="cargando" class="w-3.5 h-3.5 border-2 border-[#0071E3] border-t-transparent rounded-full animate-spin"></span>
-              
-              <!-- Toggle móvil para ir al mapa -->
-              <button
-                type="button"
-                @click="vistaMovil = 'mapa'"
-                class="md:hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0071E3] text-white"
-              >
-                Ver Mapa
-              </button>
+              <div class="flex items-center gap-2">
+                <span v-if="cargando" class="w-3.5 h-3.5 border-2 border-[#0071E3] border-t-transparent rounded-full animate-spin"></span>
+                <button
+                  type="button"
+                  @click="vistaMovil = 'mapa'"
+                  class="md:hidden px-2.5 py-1 rounded-lg text-xs font-bold bg-[#0071E3] text-white"
+                >
+                  Ver Mapa
+                </button>
+              </div>
             </div>
 
-            <!-- Contenido Scrolleable del Panel -->
-            <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3 text-xs">
-
-              <!-- GRÁFICO 1: BARRA DE COBERTURA MINIMALISTA -->
-              <div class="p-3 rounded-[14px] bg-white border border-black/[0.06] shadow-2xs space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-[#1D1D1F]">Distribución de Cobertura</span>
-                  <span class="text-[10px] font-bold font-mono px-2 py-0.5 rounded-md bg-[#0071E3]/10 text-[#0071E3]">
-                    {{ totales.cobertura_pct }}% Cobertura
-                  </span>
-                </div>
-
-                <!-- Barra Segmentada Proporcional -->
-                <div class="h-3.5 w-full rounded-full bg-[#E5E5EA] overflow-hidden flex shadow-inner">
-                  <div
-                    :style="{ width: `${porcentajeConVenta}%` }"
-                    class="bg-[#34C759] transition-all duration-300"
-                    :title="`Con venta: ${totales.visitados_con_venta} (${porcentajeConVenta.toFixed(1)}%)`"
-                  ></div>
-                  <div
-                    :style="{ width: `${porcentajeSinVenta}%` }"
-                    class="bg-[#0071E3] transition-all duration-300"
-                    :title="`Sin venta: ${totales.visitados_sin_venta} (${porcentajeSinVenta.toFixed(1)}%)`"
-                  ></div>
-                  <div
-                    :style="{ width: `${porcentajePendiente}%` }"
-                    class="bg-[#FF3B30] transition-all duration-300"
-                    :title="`Pendientes: ${totales.pendientes} (${porcentajePendiente.toFixed(1)}%)`"
-                  ></div>
-                  <div
-                    :style="{ width: `${porcentajeFueraPlan}%` }"
-                    class="bg-[#FF9500] transition-all duration-300"
-                    :title="`Fuera de plan: ${totales.fuera_plan} (${porcentajeFueraPlan.toFixed(1)}%)`"
-                  ></div>
-                </div>
-
-                <!-- Leyenda Minimalista -->
-                <div class="grid grid-cols-2 gap-1.5 pt-1 text-[10px] font-medium text-[#6E6E73]">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#34C759] shrink-0"></span>
-                    <span>Con Venta:</span>
-                    <strong class="text-[#1D1D1F] font-mono ml-auto">{{ totales.visitados_con_venta }}</strong>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#0071E3] shrink-0"></span>
-                    <span>Sin Venta:</span>
-                    <strong class="text-[#1D1D1F] font-mono ml-auto">{{ totales.visitados_sin_venta }}</strong>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#FF3B30] shrink-0"></span>
-                    <span>Pendientes:</span>
-                    <strong class="text-[#1D1D1F] font-mono ml-auto">{{ totales.pendientes }}</strong>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-[#FF9500] shrink-0"></span>
-                    <span>Fuera de Plan:</span>
-                    <strong class="text-[#1D1D1F] font-mono ml-auto">{{ totales.fuera_plan }}</strong>
-                  </div>
-                </div>
-
-                <div class="pt-1.5 border-t border-black/[0.04] flex items-center justify-between text-[10px] text-[#86868B]">
-                  <span>Venta Total Generada:</span>
-                  <span class="font-bold font-mono text-[#1D1D1F]">Bs {{ totales.monto_total?.toLocaleString('es-BO', { minimumFractionDigits: 2 }) }}</span>
-                </div>
-              </div>
-
-              <!-- GRÁFICO 2: HISTOGRAMA DE VISITAS POR HORA CON LÍNEAS VERTICALES DE HORARIOS -->
-              <div class="p-3 rounded-[14px] bg-white border border-black/[0.06] shadow-2xs space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-[#1D1D1F]">Ritmo Horario de Visitas</span>
-                  <span class="text-[9.5px] text-[#86868B] font-mono">07:00 – 18:00+</span>
-                </div>
-
-                <!-- Canvas / SVG Bars con rejilla de líneas verticales -->
-                <div class="relative h-32 w-full pt-4 pb-1 rounded-lg overflow-hidden bg-slate-50/50 border border-black/[0.04]">
-                  
-                  <!-- Líneas verticales de fondo para cada franja horaria -->
-                  <div class="absolute inset-0 flex divide-x divide-black/[0.06] pointer-events-none">
-                    <div
-                      v-for="(h, idx) in distribucionHoraria"
-                      :key="`grid-col-${idx}`"
-                      class="flex-1 h-full"
-                      :class="idx % 2 === 0 ? 'bg-black/[0.015]' : 'bg-transparent'"
-                    ></div>
-                  </div>
-
-                  <!-- Línea roja vertical de corte a las 08:10 -->
-                  <div
-                    class="absolute top-0 bottom-5 w-px bg-rose-500 z-10 border-l border-dashed border-rose-500"
-                    style="left: calc((100% / 12) * 1.16);"
-                    title="08:10 Límite de inicio"
-                  >
-                    <span class="absolute -top-3.5 -left-3 text-[7.5px] font-black font-mono text-rose-600 bg-rose-50 px-1 rounded shadow-2xs">
-                      08:10
-                    </span>
-                  </div>
-
-                  <!-- Columnas y Barras del Histograma -->
-                  <div class="relative h-full flex items-end justify-between z-10">
-                    <div
-                      v-for="(h, idx) in distribucionHoraria"
-                      :key="h.rango"
-                      class="flex-1 flex flex-col items-center h-full justify-end group relative cursor-pointer border-r border-black/[0.05] last:border-r-0 hover:bg-blue-50/50 transition-colors"
-                    >
-                      <!-- Conteo numérico sobre la barra si hay visitas -->
-                      <span
-                        v-if="h.total > 0"
-                        class="text-[8px] font-mono font-extrabold text-[#1D1D1F] mb-0.5 group-hover:scale-110 transition-transform"
-                      >
-                        {{ h.total }}
-                      </span>
-
-                      <!-- Tooltip flotante en hover -->
-                      <div
-                        class="absolute bottom-full mb-1 hidden group-hover:flex flex-col items-center z-30 pointer-events-none"
-                      >
-                        <div class="bg-slate-900 text-white text-[9px] font-mono px-2.5 py-1.5 rounded-lg shadow-xl whitespace-nowrap">
-                          <p class="font-extrabold text-white text-[10px] mb-0.5">{{ h.rango }}</p>
-                          <p class="text-emerald-400 font-semibold flex items-center justify-between gap-2">
-                            <span>Con Preventa:</span> <strong>{{ h.con_venta }}</strong>
-                          </p>
-                          <p class="text-sky-300 font-semibold flex items-center justify-between gap-2">
-                            <span>Sin Preventa:</span> <strong>{{ h.sin_venta }}</strong>
-                          </p>
-                          <div class="border-t border-slate-700 mt-1 pt-1 flex items-center justify-between gap-2 text-white font-bold">
-                            <span>Total Visitas:</span> <span>{{ h.total }}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- Barra Apilada Proporcional -->
-                      <div class="w-full max-w-[14px] rounded-t-[3px] overflow-hidden flex flex-col justify-end bg-slate-200/60 h-20">
-                        <div
-                          :style="{ height: `${maxVisitasHora > 0 ? (h.con_venta / maxVisitasHora) * 100 : 0}%` }"
-                          class="bg-[#34C759] transition-all duration-300"
-                        ></div>
-                        <div
-                          :style="{ height: `${maxVisitasHora > 0 ? (h.sin_venta / maxVisitasHora) * 100 : 0}%` }"
-                          class="bg-[#0071E3] transition-all duration-300"
-                        ></div>
-                      </div>
-
-                      <!-- Etiqueta de Hora con Línea Guía Vertical -->
-                      <span class="text-[7.5px] sm:text-[8px] font-mono text-[#86868B] group-hover:text-[#1D1D1F] group-hover:font-bold mt-1 shrink-0">
-                        {{ formatoHoraEtiqueta(h.rango) }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-center gap-3 text-[9px] text-[#86868B] pt-1">
-                  <span class="flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-[#34C759]"></span> Con Preventa
-                  </span>
-                  <span class="flex items-center gap-1">
-                    <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span> Sin Preventa
-                  </span>
-                </div>
-              </div>
-
-              <!-- CONTROLES DE CAPAS DEL MAPA -->
-              <div class="p-3 rounded-[14px] bg-white border border-black/[0.06] shadow-2xs space-y-2">
-                <span class="text-[11px] font-bold text-[#1D1D1F] block">Capas Visibles en el Mapa</span>
-                
+            <!-- Contenido Scrolleable -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-2.5 space-y-2.5 text-xs">
+              <!-- Controles de Capas del Mapa (Compactos) -->
+              <div class="p-2.5 rounded-[12px] bg-white border border-black/[0.06] space-y-1.5">
                 <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                  <!-- Toggle Con Preventa -->
                   <button
                     type="button"
                     @click="capas.conVenta = !capas.conVenta"
@@ -263,12 +99,11 @@
                   >
                     <span class="flex items-center gap-1">
                       <span class="w-2 h-2 rounded-full" :class="capas.conVenta ? 'bg-[#34C759]' : 'bg-gray-400'"></span>
-                      <span>Con Preventa</span>
+                      <span>Con Venta</span>
                     </span>
                     <span class="font-mono">{{ totales.visitados_con_venta }}</span>
                   </button>
 
-                  <!-- Toggle Sin Preventa -->
                   <button
                     type="button"
                     @click="capas.sinVenta = !capas.sinVenta"
@@ -277,12 +112,11 @@
                   >
                     <span class="flex items-center gap-1">
                       <span class="w-2 h-2 rounded-full" :class="capas.sinVenta ? 'bg-[#0071E3]' : 'bg-gray-400'"></span>
-                      <span>Sin Preventa</span>
+                      <span>Sin Venta</span>
                     </span>
                     <span class="font-mono">{{ totales.visitados_sin_venta }}</span>
                   </button>
 
-                  <!-- Toggle Pendientes -->
                   <button
                     type="button"
                     @click="capas.pendientes = !capas.pendientes"
@@ -296,7 +130,6 @@
                     <span class="font-mono">{{ totales.pendientes }}</span>
                   </button>
 
-                  <!-- Toggle Fuera de Plan -->
                   <button
                     type="button"
                     @click="capas.fueraPlan = !capas.fueraPlan"
@@ -311,27 +144,21 @@
                   </button>
                 </div>
 
-                <!-- Toggle Línea de Recorrido -->
                 <button
                   type="button"
                   @click="capas.recorrido = !capas.recorrido"
                   class="w-full px-2.5 py-1.5 rounded-lg border flex items-center justify-between transition-colors cursor-pointer text-[10px]"
-                  :class="capas.recorrido ? 'bg-slate-900 border-slate-900 text-white font-bold' : 'bg-gray-50 border-gray-200 text-gray-600'"
+                  :class="capas.recorrido ? 'bg-[#1D1D1F] border-[#1D1D1F] text-white font-bold' : 'bg-gray-50 border-gray-200 text-gray-600'"
                 >
-                  <span class="flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                    <span>Línea de Recorrido Cronológico</span>
-                  </span>
-                  <span class="font-mono text-[9px]">{{ recorridosVisibles.length }} rutas trazadas</span>
+                  <span>Recorrido</span>
+                  <span class="font-mono text-[9.5px]">{{ capas.recorrido ? 'Activo' : 'Oculto' }}</span>
                 </button>
               </div>
 
-              <!-- SELECTOR / FILTRO DE RUTAS EN EL MAPA -->
-              <div class="p-3 rounded-[14px] bg-white border border-black/[0.06] shadow-2xs space-y-2">
+              <!-- Lista de Rutas en el Mapa -->
+              <div class="p-2.5 rounded-[12px] bg-white border border-black/[0.06] space-y-2">
                 <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-[#1D1D1F]">Rutas en el Mapa ({{ rutasStats.length }})</span>
+                  <span class="text-[11px] font-bold text-[#1D1D1F]">Rutas ({{ rutasStats.length }})</span>
                   <button
                     v-if="rutaEnfocada !== null"
                     type="button"
