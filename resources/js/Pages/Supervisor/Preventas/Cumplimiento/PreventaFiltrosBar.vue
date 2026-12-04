@@ -5,11 +5,6 @@
   >
     <!-- Grupo de Filtros Izquierda -->
     <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-      
-      <!-- SubNavTabs para cambiar entre submódulos de Preventas -->
-      <SubNavTabs :tabs="preventasSubTabs" :currentTab="currentSubTab" />
-
-      <div class="h-5 w-px bg-black/[0.08] hidden sm:block shrink-0"></div>
 
       <!-- Fecha -->
       <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">

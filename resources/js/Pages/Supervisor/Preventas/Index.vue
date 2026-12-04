@@ -16,9 +16,6 @@
 
         <!-- Scroll Horizontal de Filtros Principales -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          <SubNavTabs :tabs="preventasSubTabs" currentTab="mapa" />
-          <div class="h-5 w-px bg-slate-200 hidden sm:block shrink-0"></div>
-          
           <!-- Selector de Fecha de Preventa -->
           <div class="flex items-center bg-slate-50 p-1 rounded-lg border border-slate-200/90 shrink-0 h-8">
             <span class="text-[11px] text-slate-400 font-mono px-1.5 flex items-center gap-1">

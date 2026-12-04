@@ -7,11 +7,6 @@
            ========================================== -->
       <header class="apple-glass-card rounded-[16px] p-2 sm:p-2.5 border border-white/60 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          
-          <!-- SubNavTabs (Cumplimiento, Diaria, Productos, Auditoría, Comparativos, Terreno) -->
-          <SubNavTabs :tabs="preventasSubTabs" currentTab="productos" />
-
-          <div class="h-5 w-px bg-black/[0.08] hidden sm:block shrink-0"></div>
 
           <!-- Selector de Fecha -->
           <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">

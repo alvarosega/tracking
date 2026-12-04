@@ -1,12 +1,6 @@
 <template>
   <SupervisorLayout full-bleed title="Auditoría Preventa">
     <div class="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scroll font-sans text-ink space-y-3 p-3 sm:p-5 select-none">
-      
-      <!-- Barra Superior de Navegación -->
-      <header class="apple-glass-card rounded-[16px] p-2 sm:p-2.5 border border-white/60 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30">
-        <SubNavTabs :tabs="preventasSubTabs" currentTab="auditoria" />
-        <span class="text-[11px] font-mono text-[#6E6E73] font-bold">Módulo Auditoría</span>
-      </header>
 
       <!-- Tarjeta Apple Liquid Glass con Enlace al Módulo de Auditoría -->
       <div class="apple-glass-card rounded-[16px] p-8 sm:p-12 text-center backdrop-blur-xl border border-white/60 select-none font-sans max-w-2xl mx-auto my-auto shadow-glass-card">
