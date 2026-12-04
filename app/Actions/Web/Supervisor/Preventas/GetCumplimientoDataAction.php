@@ -256,17 +256,32 @@ class GetCumplimientoDataAction
         // C. visitas (Local MySQL): Marcajes móviles desde la app Android
         $visitasMovilRaw = collect();
         try {
-            $visitasMovilRaw = DB::table('visitas as v')
+            $rutasFiltradasUpper = array_values(array_unique(array_filter(
+                array_map(static fn ($rf) => strtoupper(trim((string) $rf)), $rutasFiltradas),
+                static fn (string $r) => $r !== ''
+            )));
+
+            $visitasMovilRaw = DB::connection('mysql')->table('visitas as v')
                 ->leftJoin('users as u', 'v.user_id', '=', 'u.id')
-                ->whereDate('v.visited_at', $fecha)
-                ->where(function ($q) use ($rutasFiltradas): void {
+                ->where(function ($q) use ($fecha): void {
+                    $q->whereDate('v.visited_at', $fecha)
+                      ->orWhere(function ($sub) use ($fecha): void {
+                          $sub->whereNull('v.visited_at')
+                              ->whereDate('v.created_at', $fecha);
+                      });
+                })
+                ->where(function ($q) use ($rutasFiltradas, $rutasFiltradasUpper): void {
                     $q->whereIn('v.route', $rutasFiltradas);
-                    foreach ($rutasFiltradas as $rf) {
-                        $q->orWhereRaw("TRIM(UPPER(v.route)) = ?", [strtoupper(trim($rf))]);
-                        $q->orWhereRaw("TRIM(UPPER(COALESCE(u.ruta, ''))) = ?", [strtoupper(trim($rf))]);
+                    if (!empty($rutasFiltradasUpper)) {
+                        $q->orWhereIn(DB::raw("TRIM(UPPER(COALESCE(v.route, '')))"), $rutasFiltradasUpper)
+                          ->orWhereIn(DB::raw("TRIM(UPPER(COALESCE(u.ruta, '')))"), $rutasFiltradasUpper)
+                          ->orWhereIn(DB::raw("TRIM(UPPER(COALESCE(u.username, '')))"), $rutasFiltradasUpper);
                     }
                 })
-                ->where('v.is_opportunity', 0)
+                ->where(function ($q): void {
+                    $q->whereNull('v.is_opportunity')
+                      ->orWhere('v.is_opportunity', 0);
+                })
                 ->select([
                     'v.id',
                     'v.client_id',
@@ -274,6 +289,7 @@ class GetCumplimientoDataAction
                     'v.status',
                     'v.comments',
                     'v.visited_at',
+                    'v.created_at',
                     'v.latitude',
                     'v.longitude',
                     'v.photo_path',
@@ -286,7 +302,9 @@ class GetCumplimientoDataAction
             Log::warning('Error consultando visitas móviles en Cumplimiento: ' . $e->getMessage());
         }
 
-        $visitasMovilPorRuta = $visitasMovilRaw->groupBy(fn ($item) => strtoupper(trim((string) ($item->route ?: ($item->user_ruta ?? '')))));
+        $visitasMovilPorRuta = $visitasMovilRaw->groupBy(
+            fn ($item) => strtoupper(trim((string) ($item->route ?: ($item->user_ruta ?: ($item->vendedor_movil ?? '')))))
+        );
         unset($visitasMovilRaw);
 
         // C.1 user_workdays (Local MySQL): Inicio de jornada laboral en app móvil
