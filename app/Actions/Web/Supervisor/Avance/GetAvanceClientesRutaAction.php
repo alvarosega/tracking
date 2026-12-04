@@ -1673,14 +1673,15 @@ class GetAvanceClientesRutaAction
     }
 
     /**
-     * Calcula en lote el objetivo acumulado al corte (objetivo_al_dia) para múltiples rutas
-     * usando exactamente el mismo reparto Waterfilling (piso Bs 150) y calendario de jornadas
-     * que execute(), para consumo rápido en Pizarra Unilever (Web y API) sin duplicar lógica.
+     * Calcula en lote el objetivo acumulado al corte (objetivo_al_corte) y la venta acumulada
+     * (venta_acumulada) para múltiples rutas usando exactamente el mismo universo de cartera
+     * (pan_ruteo + fact_ventas del mes), formatearDiasRuteo(), Waterfilling (piso Bs 150) y
+     * calendario de jornadas que execute(), garantizando coincidencia exacta al centavo.
      *
      * @param array<int, string> $rutas
      * @param string $fechaCorte
      * @param array<string, float> $metasPorRutaMap Mapa [RUTA_UPPER => meta_mensual]
-     * @return array<string, float> Mapa [RUTA_UPPER => objetivo_al_corte]
+     * @return array<string, array{objetivo_al_corte: float, venta_acumulada: float}>
      */
     public function calcularObjetivosAlCorteRutas(
         array $rutas,
@@ -1703,7 +1704,7 @@ class GetAvanceClientesRutaAction
         $histInicio = $mesesCerrados[0]['inicio'];
         $histFin = end($mesesCerrados)['fin'];
 
-        // 1. Cartera activa por ruta en pan_ruteo (1 sola consulta en lote)
+        // 1. Cartera activa por ruta en pan_ruteo
         $filasCartera = DB::connection('supervisor')->table('pan_ruteo')
             ->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasClean)
             ->where('cliente_id', '>', 0)
@@ -1714,7 +1715,6 @@ class GetAvanceClientesRutaAction
             ->select([
                 DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
                 'cliente_id',
-                DB::raw("COALESCE(MAX(NULLIF(TRIM(dia_norm), '')), MAX(NULLIF(TRIM(dia), '')), 'Sin Día') as dia_visita"),
             ])
             ->groupBy(DB::raw("TRIM(UPPER(ruta))"), 'cliente_id')
             ->get();
@@ -1724,11 +1724,90 @@ class GetAvanceClientesRutaAction
         foreach ($filasCartera as $fc) {
             $rCode = (string) $fc->ruta_clean;
             $cid = (int) $fc->cliente_id;
-            $carteraPorRuta[$rCode][$cid] = (string) $fc->dia_visita;
+            $carteraPorRuta[$rCode][$cid] = 'Sin Día';
             $todosClientIds[$cid] = $cid;
         }
 
-        // 2. Ventas históricas 3M de esos clientes (1 sola consulta en lote)
+        // 2. Ventas del mes en fact_ventas (agrega compradores fuera de pan_ruteo y suma venta_acumulada exacta)
+        $ventaAcumPorRuta = array_fill_keys($rutasClean, 0.0);
+        $ventasMesRows = DB::connection('supervisor')->table('fact_ventas')
+            ->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasClean)
+            ->where('fecha_norm', '>=', $fechaInicio)
+            ->where('fecha_norm', '<=', $fechaCorte)
+            ->where('monto_final', '!=', 0)
+            ->where(function ($q): void {
+                $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
+            })
+            ->select([
+                DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
+                'cliente_id',
+                DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N') as cliente_factura"),
+                DB::raw('SUM(COALESCE(monto_final, 0.0)) as total_monto'),
+            ])
+            ->groupBy(DB::raw("TRIM(UPPER(ruta))"), 'cliente_id', DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N')"))
+            ->get();
+
+        foreach ($ventasMesRows as $vr) {
+            $rCode = (string) $vr->ruta_clean;
+            $cid = (int) ($vr->cliente_id ?: 0);
+            if ($cid === 0) {
+                $cid = -1 * (abs(crc32((string) $vr->cliente_factura)) ?: 1);
+            }
+            $mVal = (float) ($vr->total_monto ?? 0.0);
+            $ventaAcumPorRuta[$rCode] = ($ventaAcumPorRuta[$rCode] ?? 0.0) + $mVal;
+
+            if (!isset($carteraPorRuta[$rCode][$cid])) {
+                $carteraPorRuta[$rCode][$cid] = 'Sin Día';
+            }
+            if ($cid > 0) {
+                $todosClientIds[$cid] = $cid;
+            }
+        }
+
+        // 2b. Enriquecer días de visita exactamente igual que execute() usando formatearDiasRuteo()
+        $diasRuteoPorCliente = [];
+        if (!empty($todosClientIds)) {
+            foreach (array_chunk(array_values($todosClientIds), 1000) as $chunkIds) {
+                $filasDias = DB::connection('supervisor')->table('pan_ruteo')
+                    ->whereIn('cliente_id', $chunkIds)
+                    ->select([
+                        'cliente_id',
+                        DB::raw("UPPER(TRIM(COALESCE(ruta, ''))) as ruta_ruteo"),
+                        DB::raw("UPPER(TRIM(COALESCE(estado, ''))) as estado_ruteo"),
+                        DB::raw("COALESCE(NULLIF(TRIM(dia_norm), ''), NULLIF(TRIM(dia), '')) as dia_ruteo"),
+                    ])
+                    ->get();
+
+                foreach ($filasDias as $fd) {
+                    $cidR = (int) $fd->cliente_id;
+                    $diaRaw = trim((string) ($fd->dia_ruteo ?? ''));
+                    if ($diaRaw === '') {
+                        continue;
+                    }
+                    $rutaR = (string) ($fd->ruta_ruteo ?? '');
+                    $estR = (string) ($fd->estado_ruteo ?? '');
+                    $esActivoR = ($estR === '' || in_array($estR, ['ACTIVO', 'ACTIVA', 'VIGENTE'], true));
+
+                    if (!isset($diasRuteoPorCliente[$cidR])) {
+                        $diasRuteoPorCliente[$cidR] = [
+                            'por_ruta' => [],
+                            'activo_todos' => [],
+                            'cualquiera' => [],
+                        ];
+                    }
+
+                    $diasRuteoPorCliente[$cidR]['cualquiera'][] = $diaRaw;
+                    if ($esActivoR) {
+                        $diasRuteoPorCliente[$cidR]['activo_todos'][] = $diaRaw;
+                        if ($rutaR !== '') {
+                            $diasRuteoPorCliente[$cidR]['por_ruta'][$rutaR][] = $diaRaw;
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Ventas históricas 3M de esos clientes (1 sola consulta en lote)
         $ventas3mPorCliente = [];
         if (!empty($todosClientIds)) {
             foreach (array_chunk(array_values($todosClientIds), 1000) as $chunkIds) {
@@ -1754,7 +1833,7 @@ class GetAvanceClientesRutaAction
             }
         }
 
-        // 3. Calcular objetivo al corte por ruta con Waterfilling idéntico a execute()
+        // 4. Calcular objetivo al corte por ruta con Waterfilling idéntico a execute()
         $resultado = [];
         foreach ($rutasClean as $rCode) {
             $clientesRuta = $carteraPorRuta[$rCode] ?? [];
@@ -1763,7 +1842,10 @@ class GetAvanceClientesRutaAction
                 : $this->obtenerMetaMesRuta($rCode, $mesYm);
 
             if (empty($clientesRuta)) {
-                $resultado[$rCode] = 0.0;
+                $resultado[$rCode] = [
+                    'objetivo_al_corte' => 0.0,
+                    'venta_acumulada' => round($ventaAcumPorRuta[$rCode] ?? 0.0, 2),
+                ];
                 continue;
             }
 
@@ -1778,8 +1860,21 @@ class GetAvanceClientesRutaAction
 
             $totalObjCorte = 0.0;
             foreach ($clientesRuta as $cid => $diaVis) {
+                $infoDiasCli = $diasRuteoPorCliente[$cid] ?? null;
+                $listaDias = [];
+                if ($infoDiasCli) {
+                    if (!empty($infoDiasCli['por_ruta'][$rCode])) {
+                        $listaDias = $infoDiasCli['por_ruta'][$rCode];
+                    } elseif (!empty($infoDiasCli['activo_todos'])) {
+                        $listaDias = $infoDiasCli['activo_todos'];
+                    } elseif (!empty($infoDiasCli['cualquiera'])) {
+                        $listaDias = $infoDiasCli['cualquiera'];
+                    }
+                }
+                $diaFormateado = $this->formatearDiasRuteo($listaDias);
+
                 $cuotaCli = (float) ($cuotasMap[$cid] ?? 150.0);
-                $dowCli = $this->extraerDowPrimerDiaVisita($diaVis);
+                $dowCli = $this->extraerDowPrimerDiaVisita($diaFormateado);
                 $infoJornadasCli = ($dowCli !== null && isset($ocurrenciasDiasMes['por_dow'][$dowCli]))
                     ? $ocurrenciasDiasMes['por_dow'][$dowCli]
                     : $ocurrenciasDiasMes['default'];
@@ -1791,7 +1886,10 @@ class GetAvanceClientesRutaAction
                 }
             }
 
-            $resultado[$rCode] = round($totalObjCorte, 2);
+            $resultado[$rCode] = [
+                'objetivo_al_corte' => round($totalObjCorte, 2),
+                'venta_acumulada' => round($ventaAcumPorRuta[$rCode] ?? 0.0, 2),
+            ];
         }
 
         return $resultado;

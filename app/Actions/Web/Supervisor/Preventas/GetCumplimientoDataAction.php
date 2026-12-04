@@ -901,14 +901,17 @@ class GetCumplimientoDataAction
 
             // ----------------------------------------------------
             // KPI 3: Cumplimiento de Objetivo Diario (10 Puntos)
-            // Opción 2 unificada con NEXO: Meta del día = max(0, Objetivo a la fecha - Facturado previo)
+            // Opción 2 unificada con NEXO: Meta del día = max(0, Objetivo a la fecha - Venta acumulada)
             // ----------------------------------------------------
             $rutaClean = trim(strtoupper((string) $rutaCodigo));
             $metaRutaObj = $metasPorRuta->get($rutaClean) ?? $metasPorRuta->get($rutaCodigo);
             $metaMensual = $metaRutaObj ? (float) (is_array($metaRutaObj) ? ($metaRutaObj['objetivo_de_venta'] ?? 0.0) : ($metaRutaObj->objetivo_de_venta ?? 0.0)) : 0.0;
-            $facturadoPrevio = (float) ($facturadoPrevioPorRuta[$rutaCodigo] ?? $facturadoPrevioPorRuta[$rutaClean] ?? 0.0);
+            $nexoRutaInfo = $objetivosAlCortePorRuta[$rutaClean] ?? null;
+            $objetivoAlDiaRuta = is_array($nexoRutaInfo) ? (float) ($nexoRutaInfo['objetivo_al_corte'] ?? 0.0) : (float) ($nexoRutaInfo ?? 0.0);
+            $facturadoPrevio = is_array($nexoRutaInfo)
+                ? (float) ($nexoRutaInfo['venta_acumulada'] ?? 0.0)
+                : (float) ($facturadoPrevioPorRuta[$rutaCodigo] ?? $facturadoPrevioPorRuta[$rutaClean] ?? 0.0);
             $brecha = max(0.0, $metaMensual - $facturadoPrevio);
-            $objetivoAlDiaRuta = (float) ($objetivosAlCortePorRuta[$rutaClean] ?? 0.0);
             if ($metaMensual > 0.0 && $objetivoAlDiaRuta > 0.0) {
                 $cuotaDiaria = round(max(0.0, $objetivoAlDiaRuta - $facturadoPrevio), 2);
             } else {
