@@ -188,6 +188,31 @@ class VisitaController extends Controller
         }
 
         // 6. Mapear únicamente los 3 estados activos generados por la lógica Web oficial
+        $mesesNombresCortos = [
+            1 => 'Ene', 2 => 'Feb', 3 => 'Mar', 4 => 'Abr',
+            5 => 'May', 6 => 'Jun', 7 => 'Jul', 8 => 'Ago',
+            9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dic',
+        ];
+        $carbonCorteApi = Carbon::parse($fechaCorte);
+        $ymActualApi = $carbonCorteApi->format('Y-m');
+        $mesesOrdenadosApi = [];
+        foreach ($detalle['meses_cerrados'] ?? [] as $mc) {
+            $ymMc = (string) ($mc['ym'] ?? '');
+            if ($ymMc !== '') {
+                $mesNum = (int) substr($ymMc, 5, 2);
+                $mesesOrdenadosApi[] = [
+                    'mes' => $ymMc,
+                    'etiqueta' => $mesesNombresCortos[$mesNum] ?? $ymMc,
+                    'es_mes_actual' => false,
+                ];
+            }
+        }
+        $mesesOrdenadosApi[] = [
+            'mes' => $ymActualApi,
+            'etiqueta' => $mesesNombresCortos[(int) $carbonCorteApi->month] ?? $ymActualApi,
+            'es_mes_actual' => true,
+        ];
+
         $sugeridosConOrden = [];
         $totalSugeridoBs = 0.0;
         $skusConSugerido = 0;
@@ -215,6 +240,63 @@ class VisitaController extends Controller
                 continue;
             }
 
+            // Construir histórico mensual (3 meses cerrados + mes actual) y detalle por fecha de compra
+            $mensualCantMap = [];
+            $mensualMontoMap = [];
+            $porFechaMap = [];
+
+            $comprasTodas = array_merge(
+                is_array($prod['compras_mes_actual'] ?? null) ? $prod['compras_mes_actual'] : [],
+                is_array($prod['compras_3m'] ?? null) ? $prod['compras_3m'] : []
+            );
+
+            foreach ($comprasTodas as $cmp) {
+                $fCmp = trim((string) ($cmp['fecha'] ?? ''));
+                if ($fCmp === '') {
+                    continue;
+                }
+                $ymCmp = substr($fCmp, 0, 7);
+                $cCmp = (int) ($cmp['cantidad'] ?? 0);
+                $mCmp = (float) ($cmp['monto_bs'] ?? 0.0);
+
+                $mensualCantMap[$ymCmp] = ($mensualCantMap[$ymCmp] ?? 0) + $cCmp;
+                $mensualMontoMap[$ymCmp] = ($mensualMontoMap[$ymCmp] ?? 0.0) + $mCmp;
+
+                if (!isset($porFechaMap[$fCmp])) {
+                    $porFechaMap[$fCmp] = [
+                        'fecha' => $fCmp,
+                        'cantidad' => 0,
+                        'monto_bs' => 0.0,
+                        'es_mes_actual' => ($ymCmp === $ymActualApi),
+                    ];
+                }
+                $porFechaMap[$fCmp]['cantidad'] += $cCmp;
+                $porFechaMap[$fCmp]['monto_bs'] += $mCmp;
+            }
+
+            $historicoMensual = [];
+            foreach ($mesesOrdenadosApi as $mInfo) {
+                $ymKey = $mInfo['mes'];
+                $historicoMensual[] = [
+                    'mes' => $ymKey,
+                    'etiqueta' => $mInfo['etiqueta'],
+                    'es_mes_actual' => $mInfo['es_mes_actual'],
+                    'cantidad' => (int) ($mensualCantMap[$ymKey] ?? 0),
+                    'monto_bs' => round((float) ($mensualMontoMap[$ymKey] ?? 0.0), 2),
+                ];
+            }
+
+            krsort($porFechaMap);
+            $historicoCompras = [];
+            foreach ($porFechaMap as $fItem) {
+                $historicoCompras[] = [
+                    'fecha' => $fItem['fecha'],
+                    'cantidad' => (int) $fItem['cantidad'],
+                    'monto_bs' => round((float) $fItem['monto_bs'], 2),
+                    'es_mes_actual' => (bool) $fItem['es_mes_actual'],
+                ];
+            }
+
             $sugeridosConOrden[] = [
                 '_orden' => $ordenGrupo,
                 '_cant' => $cantSugerida,
@@ -223,6 +305,8 @@ class VisitaController extends Controller
                     'cant_sugerida' => $cantSugerida,
                     'estado' => $estado,
                     'pct_avance' => $pctAvance,
+                    'historico_mensual' => $historicoMensual,
+                    'historico_compras' => $historicoCompras,
                 ],
             ];
         }
