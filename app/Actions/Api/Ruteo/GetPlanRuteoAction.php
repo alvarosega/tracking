@@ -159,12 +159,17 @@ class GetPlanRuteoAction
             try {
                 $rutaAvance = $this->avanceClientesRutaAction->execute(
                     ruta: $rutaReal,
-                    kpiClave: 'cob_core'
+                    kpiClave: 'cob_core',
+                    fechaInicio: null,
+                    fechaCorte: $fechaHoy
                 );
                 foreach ($rutaAvance['clientes'] ?? [] as $cliAv) {
                     $cIdAv = (int) ($cliAv['cliente_id'] ?? 0);
                     if ($cIdAv > 0) {
-                        $objetivoDiaMap[$cIdAv] = (float) ($cliAv['cuota_objetivo_al_corte'] ?? 0.0);
+                        $cuotaCli = (float) ($cliAv['cuota_objetivo'] ?? 150.0);
+                        $objCorte = (float) ($cliAv['cuota_objetivo_al_corte'] ?? 0.0);
+                        $objJornada = (float) ($cliAv['cuota_objetivo_jornada'] ?? 0.0);
+                        $objetivoDiaMap[$cIdAv] = $objCorte > 0 ? $objCorte : ($objJornada > 0 ? $objJornada : $cuotaCli);
                         $ventaAcumMap[$cIdAv] = (float) ($cliAv['venta_acumulada'] ?? 0.0);
                     }
                 }

@@ -10,6 +10,7 @@ use App\Actions\Web\Supervisor\Avance\GetAvanceClienteDetalleFechasAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Visitas\StoreVisitaRequest;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +113,9 @@ class VisitaController extends Controller
         if (empty($diaVisita) && $clienteRow) {
             $diaVisita = $clienteRow->dia;
         }
-        $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
+        $fechaCorte = $request->input('fecha_corte')
+            ? (string) $request->input('fecha_corte')
+            : Carbon::now('America/La_Paz')->toDateString();
 
         // 4. Resolver cuota objetivo, objetivo al día y venta acumulada del cliente según la Web Action oficial
         $cuotaObjetivo = null;
@@ -139,10 +142,13 @@ class VisitaController extends Controller
 
                 foreach ($rutaData['clientes'] ?? [] as $cli) {
                     if ((int) ($cli['cliente_id'] ?? 0) === $cid) {
+                        $cuotaCli = (float) ($cli['cuota_objetivo'] ?? 150.0);
                         if (!$cuotaExplicita) {
-                            $cuotaObjetivo = (float) ($cli['cuota_objetivo'] ?? 150.0);
+                            $cuotaObjetivo = $cuotaCli;
                         }
-                        $objetivoAlDia = (float) ($cli['cuota_objetivo_al_corte'] ?? 0.0);
+                        $objCorte = (float) ($cli['cuota_objetivo_al_corte'] ?? 0.0);
+                        $objJornada = (float) ($cli['cuota_objetivo_jornada'] ?? 0.0);
+                        $objetivoAlDia = $objCorte > 0 ? $objCorte : ($objJornada > 0 ? $objJornada : $cuotaCli);
                         $ventaAcumulada = (float) ($cli['venta_acumulada'] ?? 0.0);
                         $totalSugeridoRuta = (float) ($cli['total_sugerido'] ?? 0.0);
                         break;
@@ -277,7 +283,9 @@ class VisitaController extends Controller
             ? strtoupper(trim((string) $rutaReq))
             : ($rutaOficial ?: $rutaUsuarioFallback);
 
-        $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
+        $fechaCorte = $request->input('fecha_corte')
+            ? (string) $request->input('fecha_corte')
+            : Carbon::now('America/La_Paz')->toDateString();
         $objetivoAlDia = 0.0;
         $ventaAcumulada = 0.0;
 
@@ -292,7 +300,10 @@ class VisitaController extends Controller
 
                 foreach ($rutaData['clientes'] ?? [] as $cli) {
                     if ((int) ($cli['cliente_id'] ?? 0) === $cid) {
-                        $objetivoAlDia = (float) ($cli['cuota_objetivo_al_corte'] ?? 0.0);
+                        $cuotaCli = (float) ($cli['cuota_objetivo'] ?? 150.0);
+                        $objCorte = (float) ($cli['cuota_objetivo_al_corte'] ?? 0.0);
+                        $objJornada = (float) ($cli['cuota_objetivo_jornada'] ?? 0.0);
+                        $objetivoAlDia = $objCorte > 0 ? $objCorte : ($objJornada > 0 ? $objJornada : $cuotaCli);
                         $ventaAcumulada = (float) ($cli['venta_acumulada'] ?? 0.0);
                         break;
                     }
