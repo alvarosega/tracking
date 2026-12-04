@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Clientes Duplicados">
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-100/60 font-sans text-slate-900 select-none">
-      <!-- Navegacion de Submodulos Saneamiento Padron -->
-      <div class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 py-1.5 shrink-0 relative z-30">
-        <AuditoriaSaneamientoSubTabs active-tab="duplicados" :compact="true" />
-      </div>
-
       <!-- ============================================================== -->
       <!-- CABECERA PRINCIPAL: FILTROS, MODOS Y METRICAS                  -->
       <!-- ============================================================== -->

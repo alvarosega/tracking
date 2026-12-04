@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Visor & Fronteras">
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-900 text-slate-900 font-sans">
-      <!-- Navegación de Submódulos Saneamiento Padrón -->
-      <div class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 py-2 shrink-0 relative z-30">
-        <AuditoriaSaneamientoSubTabs active-tab="visor" :compact="true" />
-      </div>
-
       <!-- ========================================== -->
       <!-- MOBILE HEADER (< md): ULTRA-COMPACT COMMAND BAR -->
       <!-- ========================================== -->

@@ -215,7 +215,7 @@
       <!-- MATRIZ CON DESGLOSE JERÁRQUICO POR RUTAS (TODO EL CONTENIDO)   -->
       <!-- ============================================================== -->
       <div v-else class="apple-glass-card rounded-[14px] overflow-hidden border border-white/80 shadow-xs bg-white/80">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto scroll-touch touch-pan-x">
           <table class="w-full text-left border-collapse text-xs">
             <tbody class="divide-y divide-black/[0.04]">
               <template v-for="r in rutasFiltradas" :key="r.ruta">

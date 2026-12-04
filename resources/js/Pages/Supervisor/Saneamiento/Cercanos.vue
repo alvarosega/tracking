@@ -1,11 +1,6 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Clientes Cercanos">
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-900 font-sans text-slate-900">
-      <!-- Navegacion de Submodulos Saneamiento Padron -->
-      <div class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 py-2 shrink-0 relative z-30">
-        <AuditoriaSaneamientoSubTabs active-tab="cercanos" :compact="true" />
-      </div>
-
       <!-- ========================================== -->
       <!-- MOBILE HEADER (< md): 3 FILAS COMPACTAS   -->
       <!-- ========================================== -->

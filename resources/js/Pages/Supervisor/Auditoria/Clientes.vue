@@ -133,7 +133,7 @@
 
       <!-- MATRIZ TIPO PIZARRA UNILEVER (MINIMALISTA, ESTILO TABLA DE ALTA DENSIDAD) -->
       <div v-else class="apple-glass-card rounded-[14px] overflow-hidden border border-white/80 shadow-xs">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto scroll-touch touch-pan-x">
           <table class="w-full text-left border-collapse text-xs">
             <tbody class="divide-y divide-black/[0.04]">
               <template v-for="r in rutas" :key="r.ruta">
@@ -216,7 +216,7 @@
                       :class="clientesExpandidos.has(cli.cliente_id) ? 'bg-[#0071E3]/[0.03]' : ''"
                     >
                       <!-- Columna 1: Cliente & Dirección (Texto completo sin recortes) -->
-                      <td class="py-2 px-3 pl-8 align-middle min-w-[280px]">
+                      <td class="py-2 px-3 pl-6 sm:pl-8 align-middle min-w-[180px] sm:min-w-[280px]">
                         <div class="space-y-0.5">
                           <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="font-bold text-[#1D1D1F] text-xs leading-snug break-words">

@@ -1,0 +1,1 @@
+var e={__name:`AuditoriaSaneamientoSubTabs`,props:{activeTab:{type:String,default:``},compact:{type:Boolean,default:!1}},setup(e){return(e,t)=>null}};export{e as t};

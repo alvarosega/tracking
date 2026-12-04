@@ -30,7 +30,7 @@
 
         <!-- FILA 2: BARRA ÁGIL DE BÚSQUEDA Y ACCIONES -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-black/[0.04]">
-          <div class="flex items-center gap-2 flex-1 min-w-[260px]">
+          <div class="flex items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px]">
             <!-- Buscador en tiempo real -->
             <div class="relative w-full max-w-md">
               <input
@@ -245,7 +245,7 @@
 
       <!-- TABLA PRINCIPAL MINIMALISTA (TODO EL TEXTO COMPLETO, SIN COLUMNAS INNECESARIAS) -->
       <div v-else class="apple-glass-card rounded-[16px] overflow-hidden border border-white/70 shadow-xs">
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto scroll-touch touch-pan-x">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="bg-black/[0.03] border-b border-black/[0.06] text-[#6E6E73] text-[10px] uppercase font-bold tracking-wider">
@@ -257,10 +257,10 @@
                     class="rounded cursor-pointer accent-[#0071E3]"
                   />
                 </th>
-                <th class="py-2.5 px-3 min-w-[260px]">Cliente</th>
+                <th class="py-2.5 px-3 min-w-[180px] sm:min-w-[260px]">Cliente</th>
                 <th class="py-2.5 px-3 w-40">Territorio</th>
                 <th class="py-2.5 px-3 w-44">Tipo de Cambio</th>
-                <th class="py-2.5 px-3 min-w-[320px]">Transición (Antes &rarr; Después)</th>
+                <th class="py-2.5 px-3 min-w-[220px] sm:min-w-[320px]">Transición (Antes &rarr; Después)</th>
                 <th class="py-2.5 px-3 text-right w-44">Acciones</th>
               </tr>
             </thead>
