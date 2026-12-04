@@ -545,17 +545,32 @@ class GetCumplimientoDataAction
 
         // 4. Cálculo de Días Hábiles y Divisor en base al día seleccionado (para KPI 3)
         $inicioMes = $carbonFecha->copy()->startOfMonth()->toDateString();
+        $esDiciembre2026 = ($carbonFecha->format('Y-m') === '2026-12');
         $diasTotales = 25;
-        try {
-            $rowCal = DB::connection('supervisor')->table('dim_calendario_mensual')
-                ->where('year', (int) $carbonFecha->year)
-                ->where('month', (int) $carbonFecha->month)
-                ->first();
-            if ($rowCal && isset($rowCal->dias_habiles)) {
-                $diasTotales = (int) $rowCal->dias_habiles;
+        if ($esDiciembre2026) {
+            // Excepción operativa Diciembre 2026: solo se trabaja hasta el 19 de diciembre (Lun-Sáb = 17 días hábiles)
+            $diasTotales = 0;
+            $cursorCal = $carbonFecha->copy()->startOfMonth();
+            $finOperativoDic = $carbonFecha->copy()->setDay(19);
+            while ($cursorCal->lte($finOperativoDic)) {
+                if ($cursorCal->dayOfWeek !== Carbon::SUNDAY) {
+                    $diasTotales++;
+                }
+                $cursorCal->addDay();
             }
-        } catch (\Throwable) {
-            // Default 25
+            $diasTotales = max(1, $diasTotales);
+        } else {
+            try {
+                $rowCal = DB::connection('supervisor')->table('dim_calendario_mensual')
+                    ->where('year', (int) $carbonFecha->year)
+                    ->where('month', (int) $carbonFecha->month)
+                    ->first();
+                if ($rowCal && isset($rowCal->dias_habiles)) {
+                    $diasTotales = (int) $rowCal->dias_habiles;
+                }
+            } catch (\Throwable) {
+                // Default 25
+            }
         }
 
         $diasOperados = 1;
@@ -571,7 +586,10 @@ class GetCumplimientoDataAction
         }
 
         $diasHabilesRestantes = max(1, $diasTotales - $diasOperados);
-        $divisorPreventa = max(1, $diasHabilesRestantes - 2);
+        // En Diciembre 2026 se resta 1 día (la última preventa del 19 no cuenta); resto de meses mantiene -2
+        $divisorPreventa = $esDiciembre2026
+            ? max(1, $diasHabilesRestantes - 1)
+            : max(1, $diasHabilesRestantes - 2);
 
         // 5. Evaluación Exhaustiva de los 8 KPIs por Ruta
         $rutasEvaluadas = [];
