@@ -1902,12 +1902,29 @@ class GetAvanceClientesRutaAction
     {
         $corte = Carbon::parse($fechaCorte);
         $inicioMes = $corte->copy()->startOfMonth();
-        // Excepción operativa Diciembre 2026: no se trabajan las 2 últimas semanas,
-        // el objetivo mensual se divide únicamente hasta el 19 de diciembre.
-        $finMes = ($corte->format('Y-m') === '2026-12')
-            ? $corte->copy()->setDay(19)
-            : $corte->copy()->endOfMonth();
-        $inicioStr = $fechaInicio;
+
+        // Regla operativa de preventas: el último día del mes anterior cuenta para el objetivo
+        // del mes actual (sus preventas facturan el día 1), siempre que no caiga domingo.
+        $diaPrevio = $inicioMes->copy()->subDay();
+        $inicioCalendario = ($diaPrevio->dayOfWeek !== Carbon::SUNDAY)
+            ? $diaPrevio
+            : $inicioMes->copy();
+
+        // Excepción operativa Diciembre 2026: el objetivo se divide del 30 de noviembre al 23 de diciembre.
+        // En el resto de meses, el último día hábil del mes se excluye porque sus preventas facturan al mes siguiente.
+        if ($corte->format('Y-m') === '2026-12') {
+            $finCalendario = $corte->copy()->setDay(23);
+        } else {
+            $finMesNatural = $corte->copy()->endOfMonth();
+            $finCalendario = ($finMesNatural->dayOfWeek !== Carbon::SUNDAY)
+                ? $finMesNatural->copy()->subDay()
+                : $finMesNatural->copy();
+        }
+
+        $inicioEvalStr = $inicioCalendario->format('Y-m-d');
+        if ($fechaInicio > $inicioMes->format('Y-m-d')) {
+            $inicioEvalStr = $fechaInicio;
+        }
         $corteStr = $corte->format('Y-m-d');
 
         $porDow = [];
@@ -1918,14 +1935,14 @@ class GetAvanceClientesRutaAction
         $totalDiasMes = 0;
         $diasHastaCorte = 0;
 
-        $cursor = $inicioMes->copy();
-        while ($cursor->lte($finMes)) {
+        $cursor = $inicioCalendario->copy();
+        while ($cursor->lte($finCalendario)) {
             $dow = (int) $cursor->dayOfWeek; // 0=Dom .. 6=Sab
             $iso = $cursor->format('Y-m-d');
             $porDow[$dow]['total_mes']++;
             $totalDiasMes++;
 
-            if ($iso >= $inicioStr && $iso <= $corteStr) {
+            if ($iso >= $inicioEvalStr && $iso <= $corteStr) {
                 $porDow[$dow]['hasta_corte']++;
                 $diasHastaCorte++;
             }
