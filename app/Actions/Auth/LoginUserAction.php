@@ -24,10 +24,13 @@ class LoginUserAction
             ]);
         }
 
-        // Elimina tokens previos (Evita sesiones concurrentes)
-        $user->tokens()->delete();
-
+        // Permite sesiones concurrentes sin revocar sincronizaciones pendientes en otros teléfonos,
+        // conservando hasta los últimos 5 tokens activos por usuario.
         $token = $user->createToken('auth_token')->plainTextToken;
+        $tokensVigentesIds = $user->tokens()->latest('id')->take(5)->pluck('id');
+        if ($tokensVigentesIds->isNotEmpty()) {
+            $user->tokens()->whereNotIn('id', $tokensVigentesIds)->delete();
+        }
         $user->load('role');
 
         if (empty($user->username)) {
