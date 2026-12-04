@@ -163,8 +163,10 @@ class GetVisitasClientesAction
             ->orderBy('p.cliente_id', 'asc')
             ->get();
 
-        // 7. Resolver cuota objetivo y sugerido de compra para cada cliente usando la Web Action oficial
+        // 7. Resolver cuota objetivo, objetivo al día, venta acumulada y sugerido usando la Web Action oficial
         $cuotaMap = [];
+        $objetivoDiaMap = [];
+        $ventaAcumMap = [];
         $sugeridoMap = [];
         if ($this->avanceClientesRutaAction && !empty($rutaUsuario)) {
             try {
@@ -176,6 +178,8 @@ class GetVisitasClientesAction
                     $cIdAv = (int) ($cliAv['cliente_id'] ?? 0);
                     if ($cIdAv > 0) {
                         $cuotaMap[$cIdAv] = (float) ($cliAv['cuota_objetivo'] ?? 150.0);
+                        $objetivoDiaMap[$cIdAv] = (float) ($cliAv['cuota_objetivo_al_corte'] ?? 0.0);
+                        $ventaAcumMap[$cIdAv] = (float) ($cliAv['venta_acumulada'] ?? 0.0);
                         $sugeridoMap[$cIdAv] = (float) ($cliAv['total_sugerido'] ?? 0.0);
                     }
                 }
@@ -222,6 +226,8 @@ class GetVisitasClientesAction
                 'ruta' => (string) ($c->ruta ?? $rutaUsuario),
                 'dia' => $diaDisplay,
                 'cuota_objetivo' => round($cuotaMap[$cid] ?? 150.0, 2),
+                'objetivo_al_dia' => round($objetivoDiaMap[$cid] ?? 0.0, 2),
+                'venta_acumulada' => round($ventaAcumMap[$cid] ?? 0.0, 2),
                 'total_sugerido' => round($sugeridoMap[$cid] ?? 0.0, 2),
                 'direccion' => $direccion,
                 'latitud' => $latitud,

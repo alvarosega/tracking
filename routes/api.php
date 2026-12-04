@@ -50,6 +50,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/detalle', [VisitaController::class, 'sugeridoCliente']);
     Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/detalle', [VisitaController::class, 'sugeridoCliente']);
 
+    // Submódulo de Visitas: objetivo al día y venta acumulada por cliente (Android App)
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
+
     // Polígono de Frontera de la Ruta Comercial para Android (Mapas y Geocercas)
     Route::get('/fronteras/ruta', [FronteraController::class, 'ruta']);
     Route::get('/fronteras/rutas', [FronteraController::class, 'ruta']);

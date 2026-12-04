@@ -114,40 +114,47 @@ class VisitaController extends Controller
         }
         $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
 
-        // 4. Resolver cuota objetivo del cliente según la nivelación de cartera de la ruta en Web
+        // 4. Resolver cuota objetivo, objetivo al día y venta acumulada del cliente según la Web Action oficial
         $cuotaObjetivo = null;
+        $objetivoAlDia = 0.0;
+        $ventaAcumulada = 0.0;
         $totalSugeridoRuta = 0.0;
-        if ($request->has('cuota_objetivo')) {
+        $cuotaExplicita = $request->has('cuota_objetivo');
+        if ($cuotaExplicita) {
             $cuotaObjetivo = (float) $request->input('cuota_objetivo');
-        } else {
-            try {
-                if (!empty($rutaClean)) {
-                    $rutaData = $webRutaAction->execute(
-                        ruta: $rutaClean,
-                        kpiClave: $kpiClave,
-                        fechaInicio: null,
-                        fechaCorte: $fechaCorte,
-                        omitirUnitarios3m: $omitirUnitarios,
-                        mesesHistorico: $mesesHistorico,
-                        frecuenciaMinima: $frecuenciaMinima,
-                        cantidadMinima: $cantidadMinima
-                    );
+        }
 
-                    foreach ($rutaData['clientes'] ?? [] as $cli) {
-                        if ((int) ($cli['cliente_id'] ?? 0) === $cid) {
+        try {
+            if (!empty($rutaClean)) {
+                $rutaData = $webRutaAction->execute(
+                    ruta: $rutaClean,
+                    kpiClave: $kpiClave,
+                    fechaInicio: null,
+                    fechaCorte: $fechaCorte,
+                    omitirUnitarios3m: $omitirUnitarios,
+                    mesesHistorico: $mesesHistorico,
+                    frecuenciaMinima: $frecuenciaMinima,
+                    cantidadMinima: $cantidadMinima
+                );
+
+                foreach ($rutaData['clientes'] ?? [] as $cli) {
+                    if ((int) ($cli['cliente_id'] ?? 0) === $cid) {
+                        if (!$cuotaExplicita) {
                             $cuotaObjetivo = (float) ($cli['cuota_objetivo'] ?? 150.0);
-                            $totalSugeridoRuta = (float) ($cli['total_sugerido'] ?? 0.0);
-                            break;
                         }
+                        $objetivoAlDia = (float) ($cli['cuota_objetivo_al_corte'] ?? 0.0);
+                        $ventaAcumulada = (float) ($cli['venta_acumulada'] ?? 0.0);
+                        $totalSugeridoRuta = (float) ($cli['total_sugerido'] ?? 0.0);
+                        break;
                     }
                 }
-            } catch (\Throwable $e) {
-                Log::warning("sugeridoCliente: error obteniendo cuota de ruta {$rutaClean}: " . $e->getMessage());
             }
+        } catch (\Throwable $e) {
+            Log::warning("sugeridoCliente: error obteniendo cuota/avance de ruta {$rutaClean}: " . $e->getMessage());
+        }
 
-            if ($cuotaObjetivo === null || $cuotaObjetivo <= 0.0) {
-                $cuotaObjetivo = ($kpiClave === 'cob_core') ? 150.0 : 0.0;
-            }
+        if ($cuotaObjetivo === null || $cuotaObjetivo <= 0.0) {
+            $cuotaObjetivo = ($kpiClave === 'cob_core') ? 150.0 : 0.0;
         }
 
         // 5. Ejecutar la acción Web oficial de cálculo sugerido (sin replicar lógica en API)
@@ -233,10 +240,78 @@ class VisitaController extends Controller
             'cliente_id' => $cid,
             'ruta' => $rutaClean,
             'dia_visita' => $diaVisita ?: 'Sin Día',
+            'objetivo_al_dia' => round($objetivoAlDia, 2),
+            'venta_acumulada' => round($ventaAcumulada, 2),
             'total_sugerido' => round($totalSugeridoFinal, 2),
             'total_skus_sugeridos' => $skusConSugerido,
             'total_skus' => count($sugeridos),
             'sugeridos' => $sugeridos,
+        ], 200);
+    }
+
+    /**
+     * Endpoint dedicado ligero: devuelve únicamente objetivo_al_dia y venta_acumulada
+     * de un cliente específico usando la Web Action oficial (sin duplicar lógica).
+     */
+    public function avanceCliente(
+        Request $request,
+        int|string $clienteId,
+        GetAvanceClientesRutaAction $webRutaAction
+    ): JsonResponse {
+        $cid = (int) $clienteId;
+        if ($cid <= 0) {
+            return response()->json(['error' => 'ID de cliente inválido'], 400);
+        }
+
+        $user = $request->user();
+        $clienteRow = DB::connection('supervisor')
+            ->table('pan_ruteo')
+            ->where('cliente_id', $cid)
+            ->select(['ruta'])
+            ->first();
+
+        $rutaReq = $request->input('ruta');
+        $rutaOficial = ($clienteRow && !empty($clienteRow->ruta)) ? strtoupper(trim((string) $clienteRow->ruta)) : null;
+        if (empty($rutaReq) && $user) {
+            $rutaReq = $user->ruta ?: $user->username;
+        }
+        $rutaClean = !empty($rutaReq) ? strtoupper(trim((string) $rutaReq)) : ($rutaOficial ?: '');
+
+        $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
+        $objetivoAlDia = 0.0;
+        $ventaAcumulada = 0.0;
+
+        try {
+            if (!empty($rutaClean)) {
+                $rutaData = $webRutaAction->execute(
+                    ruta: $rutaClean,
+                    kpiClave: 'cob_core',
+                    fechaInicio: null,
+                    fechaCorte: $fechaCorte
+                );
+
+                foreach ($rutaData['clientes'] ?? [] as $cli) {
+                    if ((int) ($cli['cliente_id'] ?? 0) === $cid) {
+                        $objetivoAlDia = (float) ($cli['cuota_objetivo_al_corte'] ?? 0.0);
+                        $ventaAcumulada = (float) ($cli['venta_acumulada'] ?? 0.0);
+                        break;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error("avanceCliente error ejecutando Web Action para cliente {$cid}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+            return response()->json([
+                'error' => 'Error al calcular avance del cliente: ' . $e->getMessage(),
+            ], 500);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'cliente_id' => $cid,
+            'objetivo_al_dia' => round($objetivoAlDia, 2),
+            'venta_acumulada' => round($ventaAcumulada, 2),
         ], 200);
     }
 }
