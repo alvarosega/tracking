@@ -26,7 +26,7 @@ class GetVisitasClientesAction
 
     public function __construct(
         protected SaneamientoAuditService $saneamientoAuditService,
-        protected ?GetAvanceClientesRutaAction $avanceClientesRutaAction = null
+        protected GetAvanceClientesRutaAction $avanceClientesRutaAction
     ) {}
 
     /**
@@ -168,10 +168,21 @@ class GetVisitasClientesAction
         $objetivoDiaMap = [];
         $ventaAcumMap = [];
         $sugeridoMap = [];
-        if ($this->avanceClientesRutaAction && !empty($rutaUsuario)) {
+        $rutasConsulta = $clientesRaw
+            ->pluck('ruta')
+            ->map(static fn ($r) => strtoupper(trim((string) $r)))
+            ->filter(static fn (string $r) => $r !== '')
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($rutasConsulta) && !empty($rutaUsuario)) {
+            $rutasConsulta = [strtoupper(trim($rutaUsuario))];
+        }
+
+        foreach ($rutasConsulta as $rutaReal) {
             try {
                 $rutaAvance = $this->avanceClientesRutaAction->execute(
-                    ruta: $rutaUsuario,
+                    ruta: $rutaReal,
                     kpiClave: 'cob_core'
                 );
                 foreach ($rutaAvance['clientes'] ?? [] as $cliAv) {
@@ -184,7 +195,7 @@ class GetVisitasClientesAction
                     }
                 }
             } catch (\Throwable $e) {
-                Log::warning("GetVisitasClientesAction: no se pudo obtener avance/sugerido de ruta {$rutaUsuario}: " . $e->getMessage());
+                Log::warning("GetVisitasClientesAction: no se pudo obtener avance/sugerido de ruta {$rutaReal}: " . $e->getMessage());
             }
         }
 

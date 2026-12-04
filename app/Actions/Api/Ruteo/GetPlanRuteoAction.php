@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Ruteo;
 
+use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Models\RouteVisitDay;
 use App\Models\User;
 use App\Services\SaneamientoAuditService;
@@ -25,7 +26,8 @@ class GetPlanRuteoAction
     ];
 
     public function __construct(
-        protected SaneamientoAuditService $saneamientoAuditService
+        protected SaneamientoAuditService $saneamientoAuditService,
+        protected GetAvanceClientesRutaAction $avanceClientesRutaAction
     ) {}
 
     /**
@@ -140,14 +142,48 @@ class GetPlanRuteoAction
             ->get(['client_id', 'status'])
             ->keyBy('client_id');
 
+        // 6.1 Resolver objetivo al día y venta acumulada usando la Web Action oficial
+        $objetivoDiaMap = [];
+        $ventaAcumMap = [];
+        $rutasPlan = $planRuteo
+            ->pluck('ruta')
+            ->map(static fn ($r) => strtoupper(trim((string) $r)))
+            ->filter(static fn (string $r) => $r !== '')
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($rutasPlan) && !empty($rutaUsuario)) {
+            $rutasPlan = [strtoupper(trim($rutaUsuario))];
+        }
+        foreach ($rutasPlan as $rutaReal) {
+            try {
+                $rutaAvance = $this->avanceClientesRutaAction->execute(
+                    ruta: $rutaReal,
+                    kpiClave: 'cob_core'
+                );
+                foreach ($rutaAvance['clientes'] ?? [] as $cliAv) {
+                    $cIdAv = (int) ($cliAv['cliente_id'] ?? 0);
+                    if ($cIdAv > 0) {
+                        $objetivoDiaMap[$cIdAv] = (float) ($cliAv['cuota_objetivo_al_corte'] ?? 0.0);
+                        $ventaAcumMap[$cIdAv] = (float) ($cliAv['venta_acumulada'] ?? 0.0);
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::warning("GetPlanRuteoAction: no se pudo obtener avance de ruta {$rutaReal}: " . $e->getMessage());
+            }
+        }
+
         // 7. Cruzar estado de visita y diagnosticar calidad de datos para saneamiento
-        return $planRuteo->map(function ($item) use ($visitasHoy): object {
+        return $planRuteo->map(function ($item) use ($visitasHoy, $objetivoDiaMap, $ventaAcumMap): object {
             $haSidoVisitado = $visitasHoy->has($item->cliente_id);
             $visita = $visitasHoy->get($item->cliente_id);
 
-            $item->id = (int) $item->cliente_id;
-            $item->id_cliente = (int) $item->cliente_id;
+            $cid = (int) $item->cliente_id;
+            $item->id = $cid;
+            $item->id_cliente = $cid;
             $item->nombre = (string) $item->cliente;
+            $item->objetivo_al_dia = round($objetivoDiaMap[$cid] ?? 0.0, 2);
+            $item->venta_acumulada = round($ventaAcumMap[$cid] ?? 0.0, 2);
             $item->status = 'visited';
             $item->tiene_edicion_pendiente = (bool) $item->tiene_edicion_pendiente;
             $item->is_visited = $haSidoVisitado;

@@ -93,10 +93,10 @@ class VisitaController extends Controller
         // 1. Resolver ruta del cliente (respetando la ruta solicitada o la oficial de cartera en pan_ruteo)
         $rutaReq = $request->input('ruta');
         $rutaOficial = ($clienteRow && !empty($clienteRow->ruta)) ? strtoupper(trim((string) $clienteRow->ruta)) : null;
-        if (empty($rutaReq) && $user) {
-            $rutaReq = $user->ruta ?: $user->username;
-        }
-        $rutaClean = !empty($rutaReq) ? strtoupper(trim((string) $rutaReq)) : ($rutaOficial ?: '');
+        $rutaUsuarioFallback = $user ? strtoupper(trim((string) ($user->ruta ?: $user->username))) : '';
+        $rutaClean = !empty($rutaReq)
+            ? strtoupper(trim((string) $rutaReq))
+            : ($rutaOficial ?: $rutaUsuarioFallback);
 
         // 2. Parámetros de filtro por defecto: ventana 3 meses, frecuencia 1, cantidad mínima 4 para Cobertura Core
         $kpiClave = (string) ($request->input('kpi') ?: 'cob_core');
@@ -272,10 +272,10 @@ class VisitaController extends Controller
 
         $rutaReq = $request->input('ruta');
         $rutaOficial = ($clienteRow && !empty($clienteRow->ruta)) ? strtoupper(trim((string) $clienteRow->ruta)) : null;
-        if (empty($rutaReq) && $user) {
-            $rutaReq = $user->ruta ?: $user->username;
-        }
-        $rutaClean = !empty($rutaReq) ? strtoupper(trim((string) $rutaReq)) : ($rutaOficial ?: '');
+        $rutaUsuarioFallback = $user ? strtoupper(trim((string) ($user->ruta ?: $user->username))) : '';
+        $rutaClean = !empty($rutaReq)
+            ? strtoupper(trim((string) $rutaReq))
+            : ($rutaOficial ?: $rutaUsuarioFallback);
 
         $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
         $objetivoAlDia = 0.0;
