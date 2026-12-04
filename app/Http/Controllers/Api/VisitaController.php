@@ -107,11 +107,12 @@ class VisitaController extends Controller
         $mesesHistorico = max(1, min(8, (int) ($request->input('meses_historico') ?: 3)));
         $omitirUnitarios = filter_var($request->input('omitir_unitarios_3m', $request->input('omitir_unitarios', false)), FILTER_VALIDATE_BOOLEAN);
 
-        // 3. Resolver día de visita
+        // 3. Resolver día de visita y fecha de corte opcional
         $diaVisita = $request->input('dia');
         if (empty($diaVisita) && $clienteRow) {
             $diaVisita = $clienteRow->dia;
         }
+        $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
 
         // 4. Resolver cuota objetivo del cliente según la nivelación de cartera de la ruta en Web
         $cuotaObjetivo = null;
@@ -124,6 +125,8 @@ class VisitaController extends Controller
                     $rutaData = $webRutaAction->execute(
                         ruta: $rutaClean,
                         kpiClave: $kpiClave,
+                        fechaInicio: null,
+                        fechaCorte: $fechaCorte,
                         omitirUnitarios3m: $omitirUnitarios,
                         mesesHistorico: $mesesHistorico,
                         frecuenciaMinima: $frecuenciaMinima,
@@ -147,13 +150,13 @@ class VisitaController extends Controller
             }
         }
 
-        // 5. Ejecutar la acción Web oficial de cálculo sugerido
+        // 5. Ejecutar la acción Web oficial de cálculo sugerido (sin replicar lógica en API)
         try {
             $detalle = $webDetalleAction->execute(
                 clienteId: $cid,
                 ruta: $rutaClean,
                 fechaInicio: null,
-                fechaCorte: null,
+                fechaCorte: $fechaCorte,
                 kpiClave: $kpiClave,
                 omitirUnitarios3m: $omitirUnitarios,
                 mesesHistorico: $mesesHistorico,
@@ -171,32 +174,57 @@ class VisitaController extends Controller
             ], 500);
         }
 
-        // 6. Mapear los productos generados por la lógica Web oficial
-        $sugeridos = [];
+        // 6. Mapear únicamente los 3 estados activos generados por la lógica Web oficial
+        $sugeridosConOrden = [];
         $totalSugeridoBs = 0.0;
         $skusConSugerido = 0;
 
         foreach ($detalle['productos'] ?? [] as $prod) {
             $cantSugerida = (int) ($prod['cant_sugerida'] ?? 0);
             $cantMtd = (int) ($prod['total_cantidad_mes_actual'] ?? 0);
-            $precioUnit = round((float) ($prod['precio_unitario'] ?? $prod['precio_ultima_compra'] ?? 0.0), 2);
-            $montoSugerido = round((float) ($prod['monto_sugerido'] ?? $prod['monto_sugerido_bs'] ?? ($cantSugerida * $precioUnit)), 2);
+            $esCorePareto = (bool) ($prod['es_core_pareto'] ?? false);
 
             if ($cantSugerida > 0) {
+                $estado = $esCorePareto ? 'Infaltable (PPA)' : 'Hábito de compra';
+                $ordenGrupo = $esCorePareto ? 2 : 1;
+                $pctAvance = round(($cantMtd / $cantSugerida) * 100.0, 1);
+
+                $precioUnit = round((float) ($prod['precio_unitario'] ?? $prod['precio_ultima_compra'] ?? 0.0), 2);
+                $montoSugerido = round((float) ($prod['monto_sugerido'] ?? $prod['monto_sugerido_bs'] ?? ($cantSugerida * $precioUnit)), 2);
                 $skusConSugerido++;
                 $totalSugeridoBs += $montoSugerido;
+            } elseif ($cantMtd > 0) {
+                $estado = 'Ampliación de Portafolio';
+                $ordenGrupo = 3;
+                $pctAvance = 0.0;
+            } else {
+                // Excluir histórico 3M inactivo (ni sugerido ni comprado en el mes actual)
+                continue;
             }
 
-            $sugeridos[] = [
-                'codigo' => (string) ($prod['codigo'] ?? ''),
-                'producto' => (string) ($prod['producto'] ?? ''),
-                'jerarquia_1' => (string) ($prod['jerarquia1'] ?? ''),
-                'cant_sugerida' => $cantSugerida,
-                'compro_mes_actual' => (bool) ($prod['compro_mes_actual'] ?? false),
-                'cantidad_comprada_mes_actual' => $cantMtd,
+            $sugeridosConOrden[] = [
+                '_orden' => $ordenGrupo,
+                '_cant' => $cantSugerida,
+                'item' => [
+                    'producto' => (string) ($prod['producto'] ?? ''),
+                    'cant_sugerida' => $cantSugerida,
+                    'estado' => $estado,
+                    'pct_avance' => $pctAvance,
+                ],
             ];
         }
 
+        usort($sugeridosConOrden, static function (array $a, array $b): int {
+            if ($a['_orden'] !== $b['_orden']) {
+                return $a['_orden'] <=> $b['_orden'];
+            }
+            if ($a['_cant'] !== $b['_cant']) {
+                return $b['_cant'] <=> $a['_cant'];
+            }
+            return strnatcasecmp($a['item']['producto'], $b['item']['producto']);
+        });
+
+        $sugeridos = array_map(static fn (array $row): array => $row['item'], $sugeridosConOrden);
         $totalSugeridoFinal = (float) ($detalle['resumen_cobertura']['total_monto_sugerido_bs'] ?? ($totalSugeridoBs > 0.0 ? $totalSugeridoBs : $totalSugeridoRuta));
 
         return response()->json([
@@ -206,7 +234,7 @@ class VisitaController extends Controller
             'ruta' => $rutaClean,
             'dia_visita' => $diaVisita ?: 'Sin Día',
             'total_sugerido' => round($totalSugeridoFinal, 2),
-            'total_skus_sugeridos' => $skusConSugerido > 0 ? $skusConSugerido : count($sugeridos),
+            'total_skus_sugeridos' => $skusConSugerido,
             'total_skus' => count($sugeridos),
             'sugeridos' => $sugeridos,
         ], 200);
