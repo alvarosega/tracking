@@ -637,38 +637,14 @@
           v-if="clienteSeleccionado"
           class="absolute inset-x-2 bottom-2 sm:inset-x-auto sm:top-14 sm:bottom-3 sm:right-3 z-[460] w-auto sm:w-[445px] max-h-[70vh] sm:max-h-none flex flex-col glass-dropdown rounded-[14px] shadow-float border border-white/80 overflow-hidden"
         >
-          <!-- Cabecera de la tarjeta flotante -->
-          <div class="px-3.5 py-2.5 bg-white/85 border-b border-black/[0.06] space-y-2 shrink-0">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#0071E3]/10 text-[#0071E3]">
-                    ID {{ clienteSeleccionado.cliente_id }}
-                  </span>
-                  <span
-                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold text-white"
-                    :style="{ backgroundColor: getRutaColor(clienteSeleccionado.ruta) }"
-                  >
-                    {{ formatRuta(clienteSeleccionado.ruta) }}
-                  </span>
-                  <span
-                    v-if="clienteSeleccionado.dia_norm"
-                    class="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-bold text-white"
-                    :style="{ backgroundColor: getDiaColor(clienteSeleccionado.dia_norm) }"
-                  >
-                    {{ clienteSeleccionado.dia_norm }}
-                  </span>
-                  <span
-                    v-if="datosAnalisis"
-                    class="text-[9px] font-bold px-1.5 py-0.5 rounded-full border"
-                    :class="datosAnalisis.origen === 'PARETO_RADIO'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'"
-                  >
-                    {{ datosAnalisis.origen === 'PARETO_RADIO' ? `Radio ${radioEtiqueta}` : 'Respaldo Ruta' }}
-                  </span>
-                </div>
-                <h3 class="text-xs font-extrabold text-[#1D1D1F] mt-1 leading-snug">
+          <!-- Cabecera minimalista de la tarjeta flotante -->
+          <div class="px-3.5 py-2.5 bg-white/85 border-b border-black/[0.06] shrink-0">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0 flex items-center gap-2">
+                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#0071E3]/10 text-[#0071E3] shrink-0">
+                  {{ clienteSeleccionado.cliente_id }}
+                </span>
+                <h3 class="text-xs font-extrabold text-[#1D1D1F] leading-snug truncate" :title="clienteSeleccionado.nombre || datosAnalisis?.cliente?.cliente">
                   {{ clienteSeleccionado.nombre || datosAnalisis?.cliente?.cliente }}
                 </h3>
               </div>
@@ -693,55 +669,18 @@
                 </button>
               </div>
             </div>
-
-            <!-- Tabs + Toggle Solo Compradores -->
-            <div v-if="datosAnalisis" class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="inline-flex rounded-[8px] bg-black/[0.05] p-0.5 text-[9.5px] font-bold">
-                <button
-                  type="button"
-                  @click="tabAnalisis = 'pareto'"
-                  class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer"
-                  :class="tabAnalisis === 'pareto' ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
-                >
-                  Productos ({{ productosMatrizCliente.length }})
-                </button>
-                <button
-                  type="button"
-                  @click="tabAnalisis = 'vecinos'"
-                  class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer"
-                  :class="tabAnalisis === 'vecinos' ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
-                >
-                  Vecinos ({{ datosAnalisis.vecinos.length }})
-                </button>
-              </div>
-
-              <label class="inline-flex items-center gap-1 text-[9.5px] font-semibold text-[#48484A] cursor-pointer">
-                <input v-model="soloVecinosCompradores" type="checkbox" class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer" />
-                <span>Solo compradores</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Aviso de respaldo -->
-          <div
-            v-if="datosAnalisis && datosAnalisis.origen !== 'PARETO_RADIO'"
-            class="px-3 py-1.5 bg-amber-50 border-b border-amber-200 text-amber-900 text-[9.5px] font-medium shrink-0"
-          >
-            <strong>Respaldo Ruta:</strong>
-            {{ datosAnalisis.origen === 'PARETO_RUTA_SIN_GPS' ? 'Sin GPS válido.' : `Sin vecinos compradores en ${radioEtiqueta}.` }}
-            Pareto de <strong>{{ datosAnalisis.mes_anterior?.etiqueta }}</strong> en ruta <strong>{{ datosAnalisis.cliente?.ruta }}</strong>.
           </div>
 
           <!-- Error / Carga interna -->
           <div v-if="cargandoAnalisis" class="p-6 text-center text-[11px] text-[#6E6E73]">
-            Calculando Pareto geográfico...
+            Calculando matriz de productos...
           </div>
           <div v-else-if="errorAnalisis" class="p-3 m-2 rounded-[8px] bg-rose-50 border border-rose-200 text-rose-700 text-[10.5px]">
             {{ errorAnalisis }}
           </div>
 
-          <!-- TAB MATRIZ DE PRODUCTOS (Hábito -> Infaltable (PPA) -> Ampliación) -->
-          <template v-else-if="datosAnalisis && tabAnalisis === 'pareto'">
+          <!-- MATRIZ DE PRODUCTOS (Hábito -> Infaltable (PPA) -> Ampliación) -->
+          <template v-else-if="datosAnalisis">
             <div class="px-3 py-1.5 bg-[#FAFBFD] border-b border-black/[0.05] flex items-center justify-between gap-2 text-[8.5px] font-semibold text-[#48484A] shrink-0 flex-wrap">
               <div class="flex items-center gap-2.5 flex-wrap">
                 <span class="inline-flex items-center gap-1">
@@ -754,17 +693,17 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span> Ampliación
                 </span>
               </div>
-              <span class="text-[8px] text-[#6E6E73] font-mono">Calor: baja → alta cant.</span>
+              <span class="text-[8px] text-[#86868B] font-mono">(vecinos)</span>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto custom-scroll bg-white">
-              <table class="w-full text-left border-collapse text-[9.5px]">
+              <table class="w-full text-left border-collapse text-[10px]">
                 <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
                   <tr>
                     <th class="py-1.5 px-1.5 w-7 text-center">#</th>
-                    <th class="py-1.5 px-1.5">Producto · clic filtra calor</th>
+                    <th class="py-1.5 px-1.5">Producto</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Sugerido</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Venta Mes</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">% Av.</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Avance</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.04]">
@@ -784,8 +723,8 @@
                       productoResaltadoKey === item.pKey ? 'bg-slate-100 ring-1 ring-inset ring-slate-300' : 'hover:bg-black/[0.025]'
                     ]"
                   >
-                    <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-top">{{ pIdx + 1 }}</td>
-                    <td class="py-1.5 px-1.5 align-top">
+                    <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-middle">{{ pIdx + 1 }}</td>
+                    <td class="py-1.5 px-1.5 align-middle">
                       <div class="font-semibold text-[#1D1D1F] leading-snug break-words">
                         <span
                           :class="(item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)) ? 'border-b-[2px] pb-[1px]' : ''"
@@ -793,38 +732,22 @@
                         >
                           {{ item.producto }}
                         </span>
-                      </div>
-                      <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
                         <span
-                          class="px-1 py-0.2 rounded text-[7.5px] font-bold"
-                          :class="item.tipo === 'habito'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : (item.tipo === 'infaltable'
-                              ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                              : 'bg-sky-50 text-[#0071E3] border border-sky-200')"
-                        >
-                          {{ item.estado }}
-                        </span>
-                        <span v-if="item.en_pareto && item.vecinos_count > 0" class="text-[8px] font-mono text-[#6E6E73]">
-                          {{ item.vecinos_count }} vec ({{ formatPct(item.pct_penetracion) }})
-                        </span>
+                          v-if="item.vecinos_cantidad > 0"
+                          class="ml-1 font-mono text-[9px] font-normal text-[#6E6E73]"
+                          title="Unidades compradas por vecinos"
+                        >({{ item.vecinos_cantidad }})</span>
                       </div>
                     </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-top whitespace-nowrap">
-                      <template v-if="item.cant_sugerida > 0">
-                        <div class="font-extrabold text-[#1D1D1F]">{{ item.cant_sugerida }} u</div>
-                        <div class="text-[8px] text-[#6E6E73]">Bs {{ formatNum(item.monto_sugerido, 0) }}</div>
-                      </template>
+                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-middle whitespace-nowrap">
+                      <span v-if="item.cant_sugerida > 0" class="font-extrabold text-[#1D1D1F]">{{ item.cant_sugerida }} u</span>
                       <span v-else class="text-[#AEAEB2]">—</span>
                     </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-top whitespace-nowrap">
-                      <template v-if="item.cant_mtd > 0">
-                        <div class="font-bold text-emerald-700">{{ item.cant_mtd }} u</div>
-                        <div class="text-[8px] text-[#6E6E73]">Bs {{ formatNum(item.monto_mtd, 0) }}</div>
-                      </template>
+                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-middle whitespace-nowrap">
+                      <span v-if="item.cant_mtd > 0" class="font-bold text-emerald-700">{{ item.cant_mtd }} u</span>
                       <span v-else class="text-[#AEAEB2]">0</span>
                     </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums font-bold align-top whitespace-nowrap">
+                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums font-bold align-middle whitespace-nowrap">
                       <span
                         v-if="item.cant_sugerida > 0"
                         :class="item.pct_avance >= 100 ? 'text-emerald-700' : (item.pct_avance > 0 ? 'text-[#0071E3]' : 'text-[#86868B]')"
@@ -832,71 +755,6 @@
                         {{ Number(item.pct_avance || 0).toFixed(0) }}%
                       </span>
                       <span v-else class="text-[#0071E3] text-[8.5px]">+Nuevo</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </template>
-
-          <!-- TAB VECINOS -->
-          <template v-else-if="datosAnalisis && tabAnalisis === 'vecinos'">
-            <div class="px-2.5 py-1.5 border-b border-black/[0.06] bg-[#F8F8FA] shrink-0">
-              <input
-                v-model="busquedaVecino"
-                type="text"
-                placeholder="Buscar vecino por ID, nombre, canal o ruta..."
-                class="w-full bg-white rounded-[7px] px-2 py-1 text-[10px] border border-black/[0.08] text-[#1D1D1F] focus:outline-none"
-              />
-            </div>
-            <div class="flex-1 min-h-0 overflow-y-auto custom-scroll bg-white">
-              <table class="w-full text-left border-collapse text-[9.5px]">
-                <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
-                  <tr>
-                    <th class="py-1.5 px-2">Vecino</th>
-                    <th class="py-1.5 px-1.5 whitespace-nowrap">Canal / Ruta</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Dist.</th>
-                    <th class="py-1.5 px-2 text-right whitespace-nowrap">Mes Ant.</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-black/[0.04]">
-                  <tr
-                    v-for="v in vecinosFiltrados"
-                    :key="v.cliente_id"
-                    @click="enfocarVecinoEnMapa(v)"
-                    class="hover:bg-blue-50/40 transition-colors cursor-pointer"
-                  >
-                    <td class="py-1.5 px-2">
-                      <div class="font-semibold text-[#1D1D1F] leading-snug">{{ v.cliente }}</div>
-                      <div class="font-mono text-[8px] text-[#86868B] flex items-center gap-1.5">
-                        <span>ID {{ v.cliente_id }}</span>
-                        <button
-                          type="button"
-                          @click.stop="analizarVecinoDirecto(v)"
-                          class="text-[#0071E3] hover:underline font-sans font-bold cursor-pointer"
-                        >
-                          Analizar
-                        </button>
-                      </div>
-                    </td>
-                    <td class="py-1.5 px-1.5 whitespace-nowrap">
-                      <span
-                        class="inline-block px-1 py-0.2 rounded text-[8px] font-bold text-white"
-                        :style="{ backgroundColor: colorCanal(v.canal) }"
-                      >
-                        {{ v.canal }}
-                      </span>
-                      <div class="text-[8px] font-mono text-[#6E6E73]">{{ v.ruta }}</div>
-                    </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono font-bold text-[#48484A] whitespace-nowrap">
-                      {{ Math.round(v.distancia_m) }} m
-                    </td>
-                    <td class="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
-                      <template v-if="v.compro_mes_anterior">
-                        <div class="font-bold text-[#0071E3]">Bs {{ formatNum(v.monto_mes_anterior, 0) }}</div>
-                        <div class="text-[8px] text-[#6E6E73]">{{ v.skus_mes_anterior }} SKUs</div>
-                      </template>
-                      <span v-else class="text-[#AEAEB2]">Sin compra</span>
                     </td>
                   </tr>
                 </tbody>

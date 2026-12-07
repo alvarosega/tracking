@@ -175,6 +175,13 @@ class GetNexoMapaInfaltablesAction
                     diaVisita: $cliGeo['dia_visita'] ?? null
                 );
 
+                $cantVecinosPorProducto = [];
+                foreach ($paretoRes['vecinos'] ?? [] as $vecino) {
+                    foreach ($vecino['productos_cantidades'] ?? [] as $vPk => $vCant) {
+                        $cantVecinosPorProducto[$vPk] = ($cantVecinosPorProducto[$vPk] ?? 0) + (int) $vCant;
+                    }
+                }
+
                 foreach ($detalleCli['productos'] ?? [] as $prod) {
                     $cantSug = (int) ($prod['cant_sugerida'] ?? 0);
                     $cantMtd = (int) ($prod['total_cantidad_mes_actual'] ?? 0);
@@ -222,6 +229,9 @@ class GetNexoMapaInfaltablesAction
                             'pct_avance' => $pctAvance,
                             'en_pareto' => $paretoRef !== null,
                             'vecinos_count' => $paretoRef ? (int) ($paretoRef['clientes_count'] ?? 0) : 0,
+                            'vecinos_cantidad' => $paretoRef
+                                ? (int) ($paretoRef['total_cantidad'] ?? 0)
+                                : (int) ($cantVecinosPorProducto[$pk] ?? 0),
                             'pct_penetracion' => $paretoRef ? (float) ($paretoRef['pct_penetracion'] ?? 0.0) : 0.0,
                         ];
                     }
