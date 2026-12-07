@@ -5,6 +5,17 @@
       <div class="relative z-[900] apple-glass-card rounded-[14px] p-2 sm:p-2.5 shrink-0">
         <!-- Cabecera Compacta Móvil (< md) -->
         <div class="flex md:hidden items-center justify-between gap-2">
+          <Link
+            :href="urlMatrizNexo()"
+            class="flex items-center gap-1 apple-control-pill rounded-[10px] px-2.5 py-1.5 text-[11px] font-bold text-[#1D1D1F] hover:text-[#0071E3] shrink-0"
+            title="Volver a la Matriz Sugerido NEXO"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            <span>Matriz</span>
+          </Link>
+
           <button
             type="button"
             @click="filtrosMovilAbiertos = !filtrosMovilAbiertos"
@@ -53,6 +64,18 @@
           class="items-center gap-1.5 sm:gap-2"
           :class="filtrosMovilAbiertos ? 'grid grid-cols-2 mt-2 pt-2 border-t border-black/[0.06] md:flex md:flex-wrap md:mt-0 md:pt-0 md:border-t-0' : 'hidden md:flex md:flex-wrap'"
         >
+          <!-- 0. Volver a Matriz NEXO (Desktop >= md) -->
+          <Link
+            :href="urlMatrizNexo()"
+            class="hidden md:inline-flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px] font-bold text-[#1D1D1F] hover:text-[#0071E3] hover:bg-white/90 transition-all shrink-0"
+            title="Volver a la Matriz Sugerido NEXO conservando la ruta y cliente"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            <span>Matriz NEXO</span>
+          </Link>
+
           <!-- 1. Canal -->
           <div class="relative" ref="canalMenuRef">
             <button
@@ -647,14 +670,26 @@
                   {{ clienteSeleccionado.nombre || datosAnalisis?.cliente?.cliente }}
                 </h3>
               </div>
-              <button
-                type="button"
-                @click="cerrarDetalleCliente"
-                class="w-6 h-6 rounded-md hover:bg-black/[0.06] text-[#6E6E73] hover:text-[#1D1D1F] flex items-center justify-center font-bold text-xs cursor-pointer shrink-0"
-                title="Cerrar y volver al mapa"
-              >
-                ×
-              </button>
+              <div class="flex items-center gap-1 shrink-0">
+                <Link
+                  :href="urlMatrizNexo(clienteSeleccionado)"
+                  class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#0071E3]/10 hover:bg-[#0071E3] text-[#0071E3] hover:text-white text-[10px] font-bold transition-colors cursor-pointer"
+                  title="Abrir este cliente directamente en la Matriz Sugerido NEXO"
+                >
+                  <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25" />
+                  </svg>
+                  <span>Matriz</span>
+                </Link>
+                <button
+                  type="button"
+                  @click="cerrarDetalleCliente"
+                  class="w-6 h-6 rounded-md hover:bg-black/[0.06] text-[#6E6E73] hover:text-[#1D1D1F] flex items-center justify-center font-bold text-xs cursor-pointer shrink-0"
+                  title="Cerrar y volver al mapa"
+                >
+                  ×
+                </button>
+              </div>
             </div>
 
             <!-- Tabs + Toggle Solo Compradores -->
@@ -864,6 +899,7 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import L from 'leaflet'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
@@ -1627,6 +1663,17 @@ function analizarVecinoDirecto(v) {
     tiene_gps: Boolean(v.latitud && v.longitud),
     estado: 'Activo',
   })
+}
+
+function urlMatrizNexo(cli = null) {
+  const params = new URLSearchParams()
+  const targetCli = cli || clienteSeleccionado.value
+  const rutaTarget = targetCli?.ruta || leyendaFiltro.value?.ruta || (filtroRutas.value.length === 1 ? filtroRutas.value[0] : '')
+  if (rutaTarget) params.set('ruta', String(rutaTarget))
+  if (targetCli?.cliente_id) params.set('cliente_id', String(targetCli.cliente_id))
+  if (fechaCorte.value) params.set('fecha_corte', String(fechaCorte.value))
+  const qs = params.toString()
+  return qs ? `/supervisor/nexo/coberturas-core?${qs}` : '/supervisor/nexo/coberturas-core'
 }
 
 function cerrarDetalleCliente() {

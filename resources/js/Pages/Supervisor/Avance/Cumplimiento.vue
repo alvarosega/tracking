@@ -7326,6 +7326,18 @@ function colorScore(score) {
 
 onMounted(async () => {
   store.inicializarDesdeStorage(props)
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+  const rutaParam = urlParams?.get('ruta') ? String(urlParams.get('ruta')).trim() : ''
+  const clienteIdParam = urlParams?.get('cliente_id') ? Number(urlParams.get('cliente_id')) : 0
+  const fechaCorteParam = urlParams?.get('fecha_corte') ? String(urlParams.get('fecha_corte')).trim() : ''
+
+  if (fechaCorteParam) {
+    store.fechaCorte = fechaCorteParam
+    if (store.filtrosAplicados) {
+      store.filtrosAplicados.fechaCorte = fechaCorteParam
+    }
+  }
+
   if (modoActivo.value === 'cob_core') {
     aplicarCanalTdbParaCobCore()
     sortKpiCol.value = 'total_sugerido'
@@ -7344,6 +7356,22 @@ onMounted(async () => {
     store.kpiActivo = modoActivo.value
   }
   await store.cargarCumplimiento(apiDataUrl.value)
+
+  // Si se navega desde Mapa Infaltable (PPA) con ?ruta=...&cliente_id=..., abrir ruta y cliente automáticamente
+  if (rutaParam) {
+    const rutaNorm = rutaParam.toUpperCase()
+    const filas = store.datosCumplimiento?.filas || []
+    const filaMatch = filas.find(f => String(f.ruta || '').trim().toUpperCase() === rutaNorm)
+    const rutaFinal = filaMatch?.ruta || rutaParam
+    await toggleDetalleRuta(rutaFinal)
+
+    if (clienteIdParam > 0 && Array.isArray(carteraClientes.value) && carteraClientes.value.length > 0) {
+      const cliMatch = carteraClientes.value.find(c => Number(c.cliente_id) === clienteIdParam)
+      if (cliMatch) {
+        await toggleClienteAccordion(cliMatch, rutaFinal)
+      }
+    }
+  }
 })
 
 onBeforeUnmount(() => {
