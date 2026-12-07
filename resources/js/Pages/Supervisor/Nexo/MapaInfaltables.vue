@@ -679,23 +679,12 @@
             {{ errorAnalisis }}
           </div>
 
-          <!-- MATRIZ DE PRODUCTOS / PARETO ZONA -->
+          <!-- TOP 12 PARETO ZONA -->
           <template v-else-if="datosAnalisis">
             <div class="px-3 py-1.5 bg-[#FAFBFD] border-b border-black/[0.05] flex items-center justify-between gap-2 text-[8.5px] font-semibold text-[#48484A] shrink-0 flex-wrap">
-              <div v-if="!mostrarParetoZona" class="flex items-center gap-2.5 flex-wrap">
-                <span class="inline-flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hábito
-                </span>
+              <div class="flex items-center gap-2.5 flex-wrap">
                 <span class="inline-flex items-center gap-1">
                   <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Infaltable (PPA)
-                </span>
-                <span class="inline-flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span> Ampliación
-                </span>
-              </div>
-              <div v-else class="flex items-center gap-2.5 flex-wrap">
-                <span class="inline-flex items-center gap-1">
-                  <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Infaltable
                 </span>
                 <span class="inline-flex items-center gap-1">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hábito
@@ -705,113 +694,50 @@
                 </span>
               </div>
               <button
-                v-if="paretoZonaEnriquecido.length > 0"
+                v-if="productoResaltadoKey"
                 type="button"
-                @click="mostrarParetoZona = !mostrarParetoZona"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[8.5px] font-bold transition-colors cursor-pointer border"
-                :class="mostrarParetoZona
-                  ? 'bg-orange-500 text-white border-orange-600 shadow-2xs'
-                  : 'bg-white text-orange-700 border-orange-200 hover:bg-orange-50'"
-                :title="mostrarParetoZona ? 'Volver a la matriz del cliente' : 'Ver todos los productos Pareto de la zona (justificativo de infaltables)'"
+                @click="productoResaltadoKey = null"
+                class="px-1.5 py-0.5 rounded text-[8.5px] font-bold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors cursor-pointer"
               >
-                <span>{{ mostrarParetoZona ? 'Volver a Matriz' : `Pareto Zona (${paretoZonaEnriquecido.length})` }}</span>
+                Limpiar filtro
               </button>
+              <span v-else class="text-[8px] text-[#86868B] font-mono">Top 12 · clic en producto</span>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto custom-scroll bg-white">
-              <table v-if="!mostrarParetoZona" class="w-full text-left border-collapse text-[10px]">
+              <table class="w-full text-left border-collapse text-[10px]">
                 <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
                   <tr>
                     <th class="py-1.5 px-1.5 w-7 text-center">#</th>
                     <th class="py-1.5 px-1.5">Producto</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Sugerido</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Venta Mes</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Avance</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-black/[0.04]">
-                  <tr v-if="productosMatrizCliente.length === 0">
-                    <td colspan="5" class="py-6 px-4 text-center text-[#6E6E73]">
-                      Sin productos sugeridos ni compras registradas para este cliente.
-                    </td>
-                  </tr>
-                  <tr
-                    v-for="(item, pIdx) in productosMatrizCliente"
-                    :key="`${item.pKey}-${pIdx}`"
-                    @click="item.en_pareto ? toggleResaltarProducto(item.pKey) : null"
-                    class="transition-colors border-l-[3px]"
-                    :class="[
-                      item.tipo === 'habito' ? 'border-l-emerald-500' : (item.tipo === 'infaltable' ? 'border-l-orange-500' : 'border-l-[#0071E3]'),
-                      item.en_pareto ? 'cursor-pointer' : '',
-                      productoResaltadoKey === item.pKey ? 'bg-slate-100 ring-1 ring-inset ring-slate-300' : 'hover:bg-black/[0.025]'
-                    ]"
-                  >
-                    <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-middle">{{ pIdx + 1 }}</td>
-                    <td class="py-1.5 px-1.5 align-middle">
-                      <div class="font-semibold text-[#1D1D1F] leading-snug break-words">
-                        <span
-                          :class="(item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)) ? 'border-b-[2px] pb-[1px]' : ''"
-                          :style="(item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)) ? { borderBottomColor: colorHeatmapProducto(item.pKey) } : {}"
-                        >
-                          {{ item.producto }}
-                        </span>
-                        <span
-                          v-if="item.tipo === 'infaltable' && item.vecinos_cantidad > 0"
-                          class="ml-1 font-mono text-[9px] font-normal text-[#6E6E73]"
-                          title="Unidades compradas por vecinos"
-                        >({{ item.vecinos_cantidad }})</span>
-                      </div>
-                    </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-middle whitespace-nowrap">
-                      <span v-if="item.cant_sugerida > 0" class="font-extrabold text-[#1D1D1F]">{{ item.cant_sugerida }} u</span>
-                      <span v-else class="text-[#AEAEB2]">—</span>
-                    </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-middle whitespace-nowrap">
-                      <span v-if="item.cant_mtd > 0" class="font-bold text-emerald-700">{{ item.cant_mtd }} u</span>
-                      <span v-else class="text-[#AEAEB2]">0</span>
-                    </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums font-bold align-middle whitespace-nowrap">
-                      <span
-                        v-if="item.cant_sugerida > 0"
-                        :class="item.pct_avance >= 100 ? 'text-emerald-700' : (item.pct_avance > 0 ? 'text-[#0071E3]' : 'text-[#86868B]')"
-                      >
-                        {{ Number(item.pct_avance || 0).toFixed(0) }}%
-                      </span>
-                      <span v-else class="text-[#0071E3] text-[8.5px]">+Nuevo</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <table v-else class="w-full text-left border-collapse text-[10px]">
-                <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
-                  <tr>
-                    <th class="py-1.5 px-1.5 w-7 text-center">#</th>
-                    <th class="py-1.5 px-1.5">Producto Pareto Zona</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap" title="Vecinos compradores">Vec.</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap" title="Unidades compradas por vecinos">Cant.</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap" title="Porcentaje acumulado Pareto">% Ac.</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.04]">
+                  <tr v-if="paretoZonaTop12.length === 0">
+                    <td colspan="5" class="py-6 px-4 text-center text-[#6E6E73]">
+                      Sin productos Pareto registrados en la zona para este cliente.
+                    </td>
+                  </tr>
                   <tr
-                    v-for="(item, pIdx) in paretoZonaEnriquecido"
+                    v-for="(item, pIdx) in paretoZonaTop12"
                     :key="`pareto-${item.pKey}-${pIdx}`"
                     @click="toggleResaltarProducto(item.pKey)"
                     class="transition-colors border-l-[3px] cursor-pointer"
                     :class="[
                       item.tipo_matriz === 'infaltable' ? 'border-l-orange-500' : (item.tipo_matriz === 'habito' ? 'border-l-emerald-500' : 'border-l-slate-200'),
-                      productoResaltadoKey === item.pKey ? 'bg-slate-100 ring-1 ring-inset ring-slate-300' : 'hover:bg-black/[0.025]'
+                      productoResaltadoKey === item.pKey ? 'bg-orange-50/80 ring-1 ring-inset ring-orange-300' : 'hover:bg-black/[0.025]'
                     ]"
                   >
                     <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-middle">{{ item.rank || (pIdx + 1) }}</td>
                     <td class="py-1.5 px-1.5 align-middle">
                       <div class="font-semibold text-[#1D1D1F] leading-snug break-words">
+                        <span>{{ item.producto }}</span>
                         <span
-                          :class="(item.tipo_matriz === 'infaltable' || productoResaltadoKey === item.pKey) ? 'border-b-[2px] pb-[1px]' : ''"
-                          :style="(item.tipo_matriz === 'infaltable' || productoResaltadoKey === item.pKey) ? { borderBottomColor: colorHeatmapProducto(item.pKey) } : {}"
-                        >
-                          {{ item.producto }}
-                        </span>
+                          v-if="item.tipo_matriz === 'infaltable'"
+                          class="ml-1 text-[9px] font-bold text-orange-600"
+                        >(PPA)</span>
                       </div>
                     </td>
                     <td class="py-1.5 px-1.5 text-right font-mono tabular-nums text-[#48484A] align-middle whitespace-nowrap" :title="`${formatPct(item.pct_penetracion)} de vecinos`">
@@ -1278,6 +1204,10 @@ const paretoZonaEnriquecido = computed(() => {
   }))
 })
 
+const paretoZonaTop12 = computed(() => {
+  return paretoZonaEnriquecido.value.slice(0, 12)
+})
+
 // Paleta de tonos HSL diferenciados por producto para el mapa de calor de Infaltables
 const HEATMAP_HUES = [24, 265, 174, 345, 215, 145, 38, 295, 195, 10, 240, 120]
 
@@ -1538,99 +1468,106 @@ function renderRadioYVecinos(ajustarVista = false) {
     fillOpacity: 0.08,
   }).addTo(radioLayerGroup)
 
-  // 2. Mapa de calor por producto (color por producto, tonalidad e intensidad por cantidad comprada)
+  // 2. Puntos de clientes vecinos por color (sin mapa de calor; al hacer clic en un producto se resaltan quienes lo compran)
   const pKeyFiltro = productoResaltadoKey.value
   const vecinos = datosAnalisis.value?.vecinos || []
   const infaltablesKeys = productosMatrizCliente.value
     .filter(p => p.tipo === 'infaltable' && p.pKey)
     .map(p => p.pKey)
   const keysActivas = pKeyFiltro ? [pKeyFiltro] : infaltablesKeys
+
   const nombrePorKey = new Map()
+  const tipoPorKey = new Map()
   productosMatrizCliente.value.forEach(p => {
-    if (p.pKey) nombrePorKey.set(p.pKey, p.producto)
+    if (p.pKey) {
+      nombrePorKey.set(p.pKey, p.producto)
+      tipoPorKey.set(p.pKey, p.tipo)
+    }
   })
-  ;(datosAnalisis.value?.pareto || []).forEach(p => {
-    if (p.pKey && !nombrePorKey.has(p.pKey)) nombrePorKey.set(p.pKey, p.producto)
+  paretoZonaEnriquecido.value.forEach(p => {
+    if (p.pKey) {
+      if (!nombrePorKey.has(p.pKey)) nombrePorKey.set(p.pKey, p.producto)
+      if (!tipoPorKey.has(p.pKey)) tipoPorKey.set(p.pKey, p.tipo_matriz)
+    }
   })
 
-  // Calcular cantidad máxima comprada por producto entre los vecinos para normalizar tonalidad (0..1)
-  const maxCantPorKey = new Map()
-  vecinos.forEach(v => {
-    const cMap = v.productos_cantidades || {}
-    keysActivas.forEach(k => {
-      const c = Number(cMap[k] || (Array.isArray(v.productos_keys) && v.productos_keys.includes(k) ? 1 : 0))
-      if (c > 0) {
-        maxCantPorKey.set(k, Math.max(maxCantPorKey.get(k) || 1, c))
-      }
-    })
-  })
+  const colorPorTipo = (tipo) => {
+    if (tipo === 'infaltable') return '#F97316'
+    if (tipo === 'habito') return '#10B981'
+    return '#0071E3'
+  }
+  const colorFiltroActivo = pKeyFiltro ? colorPorTipo(tipoPorKey.get(pKeyFiltro)) : '#F97316'
+
+  const marcadoresResaltados = []
 
   vecinos.forEach(v => {
     if (soloVecinosCompradores.value && !v.compro_mes_anterior) return
     const cMap = v.productos_cantidades || {}
 
-    // Evaluar qué productos activos (Infaltables o SKU filtrado) compró este vecino y en qué cantidad
     const comprasActivas = []
     keysActivas.forEach(k => {
       const cant = Number(cMap[k] || (Array.isArray(v.productos_keys) && v.productos_keys.includes(k) ? 1 : 0))
       if (cant > 0) {
-        const maxC = Math.max(1, maxCantPorKey.get(k) || 1)
-        const intensidad = maxC > 1 ? Math.min(1, Math.max(0.15, cant / maxC)) : 0.7
         comprasActivas.push({
           pKey: k,
           producto: nombrePorKey.get(k) || k,
           cantidad: cant,
-          intensidad,
         })
       }
     })
     comprasActivas.sort((a, b) => b.cantidad - a.cantidad)
-    const compraDominante = comprasActivas[0] || null
+    const comproActivo = comprasActivas.length > 0
 
-    // Dibujar manchas difusas (radial-gradient) de mapa de calor por cantidad comprada
-    if (comprasActivas.length > 0) {
-      comprasActivas.forEach((ca) => {
-        const hue = hueHeatmapProducto(ca.pKey)
-        const t = ca.intensidad
-        const sizePx = Math.round(95 + t * 145) // 95px (baja cant.) -> 240px (alta cant.)
-        const lCore = Math.round(62 - t * 24)   // tonalidad más oscura a mayor cantidad
-        const lMid = Math.round(72 - t * 16)
-        const aCore = (0.26 + t * 0.44).toFixed(2)
-        const aMid = (0.14 + t * 0.24).toFixed(2)
+    let radius = 3.2
+    let fillColor = '#CBD5E1'
+    let weight = 0.6
+    let opacity = 0.45
+    let fillOpacity = 0.35
 
-        const heatIcon = L.divIcon({
-          className: 'nexo-heat-blob',
-          html: `<div style="width:${sizePx}px;height:${sizePx}px;border-radius:9999px;background:radial-gradient(circle, hsla(${hue},95%,${lCore}%,${aCore}) 0%, hsla(${hue},92%,${lMid}%,${aMid}) 42%, hsla(${hue},90%,${lMid}%,0) 74%);filter:blur(7px);pointer-events:none;"></div>`,
-          iconSize: [sizePx, sizePx],
-          iconAnchor: [Math.round(sizePx / 2), Math.round(sizePx / 2)],
-        })
-
-        const heatMarker = L.marker([Number(v.latitud), Number(v.longitud)], {
-          icon: heatIcon,
-          interactive: false,
-          zIndexOffset: -200,
-        })
-        heatMarker.addTo(vecinosLayerGroup)
-      })
+    if (pKeyFiltro) {
+      if (comproActivo) {
+        radius = 7
+        fillColor = colorFiltroActivo
+        weight = 2
+        opacity = 1
+        fillOpacity = 0.95
+      } else {
+        radius = 3
+        fillColor = '#94A3B8'
+        weight = 0.5
+        opacity = 0.22
+        fillOpacity = 0.16
+      }
+    } else if (comproActivo) {
+      radius = 5.8
+      fillColor = '#F97316'
+      weight = 1.5
+      opacity = 0.95
+      fillOpacity = 0.88
+    } else if (v.compro_mes_anterior) {
+      radius = 4
+      fillColor = '#64748B'
+      weight = 1
+      opacity = 0.7
+      fillOpacity = 0.55
     }
 
-    // Punto discreto únicamente para tooltip/detalle del vecino sin tapar las manchas de calor
     const marker = L.circleMarker([Number(v.latitud), Number(v.longitud)], {
       renderer: canvasRenderer,
-      radius: compraDominante ? 3.8 : 2.8,
-      fillColor: compraDominante ? colorHeatmapProducto(compraDominante.pKey, compraDominante.intensidad) : '#94A3B8',
+      radius,
+      fillColor,
       color: '#FFFFFF',
-      weight: compraDominante ? 1.2 : 0.6,
-      opacity: compraDominante ? 0.9 : (pKeyFiltro ? 0.15 : 0.4),
-      fillOpacity: compraDominante ? 0.85 : (pKeyFiltro ? 0.12 : 0.35),
+      weight,
+      opacity,
+      fillOpacity,
     })
 
-    const detalleCalorHtml = comprasActivas.length > 0
+    const detalleProductosHtml = comprasActivas.length > 0
       ? `<div style="margin-top:5px;padding-top:4px;border-top:1px solid rgba(0,0,0,0.08);font-size:10px;">
           ${comprasActivas.slice(0, 4).map(ca => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
               <span style="display:inline-flex;align-items:center;gap:4px;min-width:0;">
-                <span style="width:7px;height:7px;border-radius:9999px;background:${colorHeatmapProducto(ca.pKey, ca.intensidad)};display:inline-block;flex-shrink:0;"></span>
+                <span style="width:7px;height:7px;border-radius:9999px;background:${colorFiltroActivo};display:inline-block;flex-shrink:0;"></span>
                 <span style="font-weight:700;color:#1D1D1F;">${ca.producto}</span>
               </span>
               <strong style="font-family:monospace;color:#1D1D1F;flex-shrink:0;">${ca.cantidad} u</strong>
@@ -1650,7 +1587,7 @@ function renderRadioYVecinos(ajustarVista = false) {
           Distancia: <strong>${Math.round(v.distancia_m)} m</strong><br/>
           Mes ant.: <strong>${v.compro_mes_anterior ? `Bs ${formatNum(v.monto_mes_anterior, 2)} (${v.skus_mes_anterior} SKUs)` : 'Sin compra'}</strong>
         </div>
-        ${detalleCalorHtml}
+        ${detalleProductosHtml}
       </div>
     `
     marker.bindTooltip(html, { direction: 'top', offset: [0, -6] })
@@ -1659,7 +1596,12 @@ function renderRadioYVecinos(ajustarVista = false) {
       L.DomEvent.stopPropagation(e)
     })
     marker.addTo(vecinosLayerGroup)
+    if (comproActivo) {
+      marcadoresResaltados.push(marker)
+    }
   })
+
+  marcadoresResaltados.forEach(m => m.bringToFront())
 
   // 3. Pin principal del cliente evaluado
   const targetIcon = L.divIcon({
