@@ -1350,6 +1350,7 @@
                                         <tbody class="divide-y divide-black/[0.03] bg-white font-mono tabular-nums">
                                           <template v-for="(cli, cidx) in clientesDelDiaFiltrados(g)" :key="cli.cliente_id">
                                             <tr
+                                              :data-nexo-cliente-id="cli.cliente_id"
                                               @click="toggleClienteAccordion(cli, r.ruta || cli.ruta || '')"
                                               class="hover:bg-black/[0.025] transition-colors cursor-pointer"
                                               :class="[
@@ -7324,12 +7325,52 @@ function colorScore(score) {
   return 'text-rose-600'
 }
 
+const NEXO_MATRIZ_STATE_KEY = 'nexo_matriz_ui_state_v1'
+
+function guardarEstadoMatrizNexo() {
+  if (modoActivo.value !== 'cob_core' || typeof sessionStorage === 'undefined') return
+  try {
+    sessionStorage.setItem(NEXO_MATRIZ_STATE_KEY, JSON.stringify({
+      ruta: rutaExpandida.value || null,
+      diasCobCore: diasCobCoreExpandidos.value || {},
+      clienteId: clienteExpandidoId.value || null,
+      vistaCobCore: vistaCobCore.value || 'clientes',
+      fechaCorte: store.filtrosAplicados?.fechaCorte || store.fechaCorte || null,
+    }))
+  } catch {
+    // Ignorar errores de cuota de storage
+  }
+}
+
+watch([rutaExpandida, diasCobCoreExpandidos, clienteExpandidoId, vistaCobCore], () => {
+  guardarEstadoMatrizNexo()
+}, { deep: true })
+
 onMounted(async () => {
   store.inicializarDesdeStorage(props)
   const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
-  const rutaParam = urlParams?.get('ruta') ? String(urlParams.get('ruta')).trim() : ''
-  const clienteIdParam = urlParams?.get('cliente_id') ? Number(urlParams.get('cliente_id')) : 0
-  const fechaCorteParam = urlParams?.get('fecha_corte') ? String(urlParams.get('fecha_corte')).trim() : ''
+  let rutaParam = urlParams?.get('ruta') ? String(urlParams.get('ruta')).trim() : ''
+  let clienteIdParam = urlParams?.get('cliente_id') ? Number(urlParams.get('cliente_id')) : 0
+  let fechaCorteParam = urlParams?.get('fecha_corte') ? String(urlParams.get('fecha_corte')).trim() : ''
+  let savedState = null
+
+  if (modoActivo.value === 'cob_core' && typeof sessionStorage !== 'undefined') {
+    try {
+      const raw = sessionStorage.getItem(NEXO_MATRIZ_STATE_KEY)
+      if (raw) savedState = JSON.parse(raw)
+    } catch {
+      savedState = null
+    }
+    if (!rutaParam && savedState?.ruta) {
+      rutaParam = String(savedState.ruta).trim()
+    }
+    if (!clienteIdParam && savedState?.clienteId) {
+      clienteIdParam = Number(savedState.clienteId) || 0
+    }
+    if (!fechaCorteParam && savedState?.fechaCorte) {
+      fechaCorteParam = String(savedState.fechaCorte).trim()
+    }
+  }
 
   if (fechaCorteParam) {
     store.fechaCorte = fechaCorteParam
@@ -7342,6 +7383,9 @@ onMounted(async () => {
     aplicarCanalTdbParaCobCore()
     sortKpiCol.value = 'total_sugerido'
     sortKpiDir.value = 'desc'
+    if (savedState?.vistaCobCore) {
+      vistaCobCore.value = savedState.vistaCobCore
+    }
   } else if (modoActivo.value === 'pizarra_unilever') {
     sortKpiCol.value = 'total_pizarra'
     sortKpiDir.value = 'desc'
@@ -7357,18 +7401,43 @@ onMounted(async () => {
   }
   await store.cargarCumplimiento(apiDataUrl.value)
 
-  // Si se navega desde Mapa Infaltable (PPA) con ?ruta=...&cliente_id=..., abrir ruta y cliente automáticamente
+  // Restaurar Nivel 1 (Ruta) -> Nivel 2 (Día de Visita) -> Nivel 3 (Cliente desglosado)
   if (rutaParam) {
     const rutaNorm = rutaParam.toUpperCase()
-    const filas = store.datosCumplimiento?.filas || []
+    const filas = store.datosCumplimiento?.filas || store.datosCumplimiento?.rutas || []
     const filaMatch = filas.find(f => String(f.ruta || '').trim().toUpperCase() === rutaNorm)
     const rutaFinal = filaMatch?.ruta || rutaParam
     await toggleDetalleRuta(rutaFinal)
+    await nextTick()
+
+    let diaAbrir = null
+    if (clienteIdParam > 0 && Array.isArray(gruposDiaCobCore.value)) {
+      const grp = gruposDiaCobCore.value.find(g =>
+        Array.isArray(g.clientes) && g.clientes.some(c => Number(c.cliente_id) === clienteIdParam)
+      )
+      if (grp?.dia) diaAbrir = grp.dia
+    }
+    if (!diaAbrir && savedState?.diasCobCore) {
+      const diaGuardado = Object.keys(savedState.diasCobCore).find(k => savedState.diasCobCore[k])
+      if (diaGuardado) diaAbrir = diaGuardado
+    }
+    if (diaAbrir) {
+      diasCobCoreExpandidos.value = { [diaAbrir]: true }
+      diasVisitaAvanceExpandidos.value = { [diaAbrir]: true }
+      await nextTick()
+    }
 
     if (clienteIdParam > 0 && Array.isArray(carteraClientes.value) && carteraClientes.value.length > 0) {
       const cliMatch = carteraClientes.value.find(c => Number(c.cliente_id) === clienteIdParam)
       if (cliMatch) {
         await toggleClienteAccordion(cliMatch, rutaFinal)
+        await nextTick()
+        const el = typeof document !== 'undefined'
+          ? document.querySelector(`[data-nexo-cliente-id="${clienteIdParam}"]`)
+          : null
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
       }
     }
   }
