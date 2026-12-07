@@ -779,22 +779,20 @@
                     @click="item.en_pareto ? toggleResaltarProducto(item.pKey) : null"
                     class="transition-colors border-l-[3px]"
                     :class="[
-                      item.tipo === 'habito' ? 'border-l-emerald-500' : (item.tipo === 'infaltable' ? '' : 'border-l-[#0071E3]'),
+                      item.tipo === 'habito' ? 'border-l-emerald-500' : (item.tipo === 'infaltable' ? 'border-l-orange-500' : 'border-l-[#0071E3]'),
                       item.en_pareto ? 'cursor-pointer' : '',
                       productoResaltadoKey === item.pKey ? 'bg-slate-100 ring-1 ring-inset ring-slate-300' : 'hover:bg-black/[0.025]'
                     ]"
-                    :style="item.tipo === 'infaltable' ? { borderLeftColor: colorHeatmapProducto(item.pKey) } : {}"
                   >
                     <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-top">{{ pIdx + 1 }}</td>
                     <td class="py-1.5 px-1.5 align-top">
-                      <div class="font-semibold text-[#1D1D1F] leading-snug break-words flex items-center gap-1.5">
+                      <div class="font-semibold text-[#1D1D1F] leading-snug break-words">
                         <span
-                          v-if="item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)"
-                          class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
-                          :style="{ backgroundColor: colorHeatmapProducto(item.pKey) }"
-                          title="Color de este producto en el mapa de calor"
-                        ></span>
-                        <span>{{ item.producto }}</span>
+                          :class="(item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)) ? 'border-b-[2px] pb-[1px]' : ''"
+                          :style="(item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)) ? { borderBottomColor: colorHeatmapProducto(item.pKey) } : {}"
+                        >
+                          {{ item.producto }}
+                        </span>
                       </div>
                       <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
                         <span
@@ -1366,12 +1364,16 @@ const mapaHuesProductos = computed(() => {
   return map
 })
 
+function hueHeatmapProducto(pKey) {
+  return mapaHuesProductos.value.get(pKey) ?? 24
+}
+
 function colorHeatmapProducto(pKey, intensidad = 0.72) {
-  const hue = mapaHuesProductos.value.get(pKey) ?? 24
+  const hue = hueHeatmapProducto(pKey)
   // intensidad: 0 (poca cantidad -> tonalidad clara) a 1 (alta cantidad -> tonalidad profunda y saturada)
   const t = Math.max(0, Math.min(1, Number(intensidad) || 0))
-  const lightness = Math.round(78 - t * 44) // 78% (claro) -> 34% (oscuro intenso)
-  const saturation = Math.round(78 + t * 18) // 78% -> 96%
+  const lightness = Math.round(74 - t * 38) // 74% (claro) -> 36% (oscuro intenso)
+  const saturation = Math.round(82 + t * 14) // 82% -> 96%
   return `hsl(${hue}, ${saturation}%, ${lightness}%)`
 }
 
@@ -1642,52 +1644,42 @@ function renderRadioYVecinos(ajustarVista = false) {
     comprasActivas.sort((a, b) => b.cantidad - a.cantidad)
     const compraDominante = comprasActivas[0] || null
 
-    // Dibujar halo difuso de mapa de calor para cada producto activo comprado por este vecino
+    // Dibujar manchas difusas (radial-gradient) de mapa de calor por cantidad comprada
     if (comprasActivas.length > 0) {
-      comprasActivas.forEach((ca, idxCa) => {
-        const colorHalo = colorHeatmapProducto(ca.pKey, ca.intensidad)
-        const radioHalo = Math.round(14 + ca.intensidad * 22 + idxCa * 3)
-        const halo = L.circleMarker([Number(v.latitud), Number(v.longitud)], {
-          renderer: canvasRenderer,
-          radius: radioHalo,
-          fillColor: colorHalo,
-          color: colorHalo,
-          weight: 0,
-          opacity: 0,
-          fillOpacity: 0.14 + ca.intensidad * 0.24,
-          interactive: false,
+      comprasActivas.forEach((ca) => {
+        const hue = hueHeatmapProducto(ca.pKey)
+        const t = ca.intensidad
+        const sizePx = Math.round(95 + t * 145) // 95px (baja cant.) -> 240px (alta cant.)
+        const lCore = Math.round(62 - t * 24)   // tonalidad más oscura a mayor cantidad
+        const lMid = Math.round(72 - t * 16)
+        const aCore = (0.26 + t * 0.44).toFixed(2)
+        const aMid = (0.14 + t * 0.24).toFixed(2)
+
+        const heatIcon = L.divIcon({
+          className: 'nexo-heat-blob',
+          html: `<div style="width:${sizePx}px;height:${sizePx}px;border-radius:9999px;background:radial-gradient(circle, hsla(${hue},95%,${lCore}%,${aCore}) 0%, hsla(${hue},92%,${lMid}%,${aMid}) 42%, hsla(${hue},90%,${lMid}%,0) 74%);filter:blur(7px);pointer-events:none;"></div>`,
+          iconSize: [sizePx, sizePx],
+          iconAnchor: [Math.round(sizePx / 2), Math.round(sizePx / 2)],
         })
-        halo.addTo(vecinosLayerGroup)
+
+        const heatMarker = L.marker([Number(v.latitud), Number(v.longitud)], {
+          icon: heatIcon,
+          interactive: false,
+          zIndexOffset: -200,
+        })
+        heatMarker.addTo(vecinosLayerGroup)
       })
     }
 
-    const baseColor = v.compro_mes_anterior ? colorCanal(v.canal) : '#94A3B8'
-    let fillColor = baseColor
-    let radius = v.compro_mes_anterior ? 5.5 : 3.5
-    let fillOpacity = v.compro_mes_anterior ? 0.85 : 0.4
-    let strokeColor = '#FFFFFF'
-    let weight = 1.4
-
-    if (compraDominante) {
-      fillColor = colorHeatmapProducto(compraDominante.pKey, compraDominante.intensidad)
-      radius = 5.5 + compraDominante.intensidad * 5.5
-      fillOpacity = 0.96
-      strokeColor = '#FFFFFF'
-      weight = 2
-    } else if (keysActivas.length > 0) {
-      fillOpacity = pKeyFiltro ? 0.14 : 0.35
-      radius = 3.5
-      weight = 0.6
-    }
-
+    // Punto discreto únicamente para tooltip/detalle del vecino sin tapar las manchas de calor
     const marker = L.circleMarker([Number(v.latitud), Number(v.longitud)], {
       renderer: canvasRenderer,
-      radius,
-      fillColor,
-      color: strokeColor,
-      weight,
-      opacity: (pKeyFiltro && !compraDominante) ? 0.22 : 1,
-      fillOpacity,
+      radius: compraDominante ? 3.8 : 2.8,
+      fillColor: compraDominante ? colorHeatmapProducto(compraDominante.pKey, compraDominante.intensidad) : '#94A3B8',
+      color: '#FFFFFF',
+      weight: compraDominante ? 1.2 : 0.6,
+      opacity: compraDominante ? 0.9 : (pKeyFiltro ? 0.15 : 0.4),
+      fillOpacity: compraDominante ? 0.85 : (pKeyFiltro ? 0.12 : 0.35),
     })
 
     const detalleCalorHtml = comprasActivas.length > 0
