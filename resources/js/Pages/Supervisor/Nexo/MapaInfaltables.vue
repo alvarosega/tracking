@@ -733,7 +733,7 @@
                           {{ item.producto }}
                         </span>
                         <span
-                          v-if="item.vecinos_cantidad > 0"
+                          v-if="item.tipo === 'infaltable' && item.vecinos_cantidad > 0"
                           class="ml-1 font-mono text-[9px] font-normal text-[#6E6E73]"
                           title="Unidades compradas por vecinos"
                         >({{ item.vecinos_cantidad }})</span>
