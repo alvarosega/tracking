@@ -1368,10 +1368,10 @@
                                                   </svg>
                                                 </span>
                                                 <span
-                                                  :class="cli.orden_visita ? 'font-bold text-[#1D1D1F]' : 'text-[#AEAEB2]'"
+                                                  class="font-bold text-[#1D1D1F]"
                                                   :title="cli.orden_visita ? `Orden cronológico #${cli.orden_visita}` : 'Sin orden cronológico registrado'"
                                                 >
-                                                  {{ cli.orden_visita ?? (cidx + 1) }}
+                                                  {{ cidx + 1 }}
                                                 </span>
                                               </td>
                                               <td class="py-1.5 px-2 font-bold text-[#6E6E73] whitespace-nowrap align-middle">{{ cli.cliente_id }}</td>
@@ -3768,7 +3768,7 @@
                             </span>
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[9.5px] font-mono font-bold text-[#86868B]">#{{ cli.orden_visita ?? (cidx + 1) }}</span>
+                                <span class="text-[9.5px] font-mono font-bold text-[#86868B]">#{{ cidx + 1 }}</span>
                                 <span class="text-[9.5px] font-mono font-bold text-[#6E6E73]">{{ cli.cliente_id }}</span>
                               </div>
                               <div class="text-[11.5px] font-bold text-[#1D1D1F] leading-snug break-words">{{ cli.cliente }}</div>
