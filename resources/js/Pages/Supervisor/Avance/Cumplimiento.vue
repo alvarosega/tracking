@@ -5862,7 +5862,15 @@ function productosHistorialFiltrados(clienteId) {
   }
   const col = sortProdCol.value
   const dir = sortProdDir.value === 'asc' ? 1 : -1
+  const ordenGrupoCobCore = { habito: 1, infaltable: 2, innovacion: 3, otro: 4 }
   return [...lista].sort((a, b) => {
+    if (modoActivo.value === 'cob_core') {
+      const gA = ordenGrupoCobCore[tipoProductoCobCore(a)] ?? 9
+      const gB = ordenGrupoCobCore[tipoProductoCobCore(b)] ?? 9
+      if (gA !== gB) {
+        return gA - gB
+      }
+    }
     if (col === 'producto' || col === 'codigo' || col === 'categoria' || col === 'ultima_fecha') {
       return dir * String(a[col] || '').localeCompare(String(b[col] || ''))
     }
