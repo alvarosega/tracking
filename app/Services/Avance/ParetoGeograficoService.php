@@ -392,6 +392,12 @@ class ParetoGeograficoService
                         }
 
                         if ($incluirDetalleVecinos) {
+                            $prodsCantMap = [];
+                            if ($compro) {
+                                foreach ($prodsVecino as $pkV => $pInfoV) {
+                                    $prodsCantMap[(string) $pkV] = (int) ($pInfoV['cantidad'] ?? 0);
+                                }
+                            }
                             $vecinosDetalle[] = [
                                 'cliente_id' => $candId,
                                 'cliente' => $cand['cliente'],
@@ -407,6 +413,7 @@ class ParetoGeograficoService
                                 'cantidad_mes_anterior' => (int) $totVecino['cantidad'],
                                 'skus_mes_anterior' => (int) $totVecino['skus'],
                                 'productos_keys' => $compro ? array_keys($prodsVecino) : [],
+                                'productos_cantidades' => $prodsCantMap,
                             ];
                         }
 

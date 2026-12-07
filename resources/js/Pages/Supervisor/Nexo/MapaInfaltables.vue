@@ -386,23 +386,25 @@
           {{ errorMsg }}
         </div>
 
-        <!-- Banner de Producto Resaltado (Cross-Highlight sobre vecinos) -->
+        <!-- Banner de Producto Resaltado (Mapa de Calor por Cantidad) -->
         <div
           v-if="clienteSeleccionado && productoResaltadoObj"
           class="absolute top-2.5 left-12 z-[460] max-w-[calc(100%-22rem)] px-3 py-1.5 rounded-[10px] bg-[#1D1D1F]/95 text-white shadow-md flex items-center gap-2 text-[10.5px]"
         >
-          <span class="w-2 h-2 rounded-full bg-orange-400 shrink-0"></span>
+          <span
+            class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60"
+            :style="{ backgroundColor: colorHeatmapProducto(productoResaltadoObj.pKey) }"
+          ></span>
           <div class="min-w-0 truncate">
-            <span class="font-bold text-orange-300">#{{ productoResaltadoObj.rank }}</span>
-            <span class="mx-1 font-semibold">{{ productoResaltadoObj.producto }}</span>
-            <span class="text-white/70 font-mono">({{ productoResaltadoObj.clientes_count }} vecinos · {{ formatPct(productoResaltadoObj.pct_penetracion) }})</span>
+            <span class="font-semibold">{{ productoResaltadoObj.producto }}</span>
+            <span class="text-white/70 font-mono ml-1.5">({{ productoResaltadoObj.clientes_count }} vec · intensidad por cant.)</span>
           </div>
           <button
             type="button"
             @click="productoResaltadoKey = null"
             class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[9.5px] font-bold shrink-0 cursor-pointer"
           >
-            Quitar
+            Ver todos
           </button>
         </div>
 
@@ -740,23 +742,26 @@
 
           <!-- TAB MATRIZ DE PRODUCTOS (Hábito -> Infaltable (PPA) -> Ampliación) -->
           <template v-else-if="datosAnalisis && tabAnalisis === 'pareto'">
-            <div class="px-3 py-1.5 bg-[#FAFBFD] border-b border-black/[0.05] flex items-center gap-3 text-[8.5px] font-semibold text-[#48484A] shrink-0 flex-wrap">
-              <span class="inline-flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hábito
-              </span>
-              <span class="inline-flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Infaltable (PPA)
-              </span>
-              <span class="inline-flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span> Ampliación
-              </span>
+            <div class="px-3 py-1.5 bg-[#FAFBFD] border-b border-black/[0.05] flex items-center justify-between gap-2 text-[8.5px] font-semibold text-[#48484A] shrink-0 flex-wrap">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hábito
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Infaltable (PPA)
+                </span>
+                <span class="inline-flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span> Ampliación
+                </span>
+              </div>
+              <span class="text-[8px] text-[#6E6E73] font-mono">Calor: baja → alta cant.</span>
             </div>
             <div class="flex-1 min-h-0 overflow-y-auto custom-scroll bg-white">
               <table class="w-full text-left border-collapse text-[9.5px]">
                 <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
                   <tr>
                     <th class="py-1.5 px-1.5 w-7 text-center">#</th>
-                    <th class="py-1.5 px-1.5">Producto</th>
+                    <th class="py-1.5 px-1.5">Producto · clic filtra calor</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Sugerido</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Venta Mes</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">% Av.</th>
@@ -774,14 +779,23 @@
                     @click="item.en_pareto ? toggleResaltarProducto(item.pKey) : null"
                     class="transition-colors border-l-[3px]"
                     :class="[
-                      item.tipo === 'habito' ? 'border-l-emerald-500' : (item.tipo === 'infaltable' ? 'border-l-orange-500' : 'border-l-[#0071E3]'),
+                      item.tipo === 'habito' ? 'border-l-emerald-500' : (item.tipo === 'infaltable' ? '' : 'border-l-[#0071E3]'),
                       item.en_pareto ? 'cursor-pointer' : '',
-                      productoResaltadoKey === item.pKey ? 'bg-orange-50 ring-1 ring-inset ring-orange-300' : 'hover:bg-black/[0.025]'
+                      productoResaltadoKey === item.pKey ? 'bg-slate-100 ring-1 ring-inset ring-slate-300' : 'hover:bg-black/[0.025]'
                     ]"
+                    :style="item.tipo === 'infaltable' ? { borderLeftColor: colorHeatmapProducto(item.pKey) } : {}"
                   >
                     <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-top">{{ pIdx + 1 }}</td>
                     <td class="py-1.5 px-1.5 align-top">
-                      <div class="font-semibold text-[#1D1D1F] leading-snug break-words">{{ item.producto }}</div>
+                      <div class="font-semibold text-[#1D1D1F] leading-snug break-words flex items-center gap-1.5">
+                        <span
+                          v-if="item.tipo === 'infaltable' || (item.en_pareto && productoResaltadoKey === item.pKey)"
+                          class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
+                          :style="{ backgroundColor: colorHeatmapProducto(item.pKey) }"
+                          title="Color de este producto en el mapa de calor"
+                        ></span>
+                        <span>{{ item.producto }}</span>
+                      </div>
                       <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
                         <span
                           class="px-1 py-0.2 rounded text-[7.5px] font-bold"
@@ -1329,6 +1343,38 @@ const productosMatrizCliente = computed(() => {
   return datosAnalisis.value?.productos_matriz || []
 })
 
+// Paleta de tonos HSL diferenciados por producto para el mapa de calor de Infaltables
+const HEATMAP_HUES = [24, 265, 174, 345, 215, 145, 38, 295, 195, 10, 240, 120]
+
+const mapaHuesProductos = computed(() => {
+  const map = new Map()
+  let idx = 0
+  // Asignar primero colores a los Infaltables (PPA) de la matriz del cliente
+  productosMatrizCliente.value.forEach(p => {
+    if (p.tipo === 'infaltable' && p.pKey && !map.has(p.pKey)) {
+      map.set(p.pKey, HEATMAP_HUES[idx % HEATMAP_HUES.length])
+      idx++
+    }
+  })
+  // Asignar al resto de productos presentes en matriz/pareto si se hace clic sobre ellos
+  productosMatrizCliente.value.forEach(p => {
+    if (p.pKey && !map.has(p.pKey)) {
+      map.set(p.pKey, HEATMAP_HUES[idx % HEATMAP_HUES.length])
+      idx++
+    }
+  })
+  return map
+})
+
+function colorHeatmapProducto(pKey, intensidad = 0.72) {
+  const hue = mapaHuesProductos.value.get(pKey) ?? 24
+  // intensidad: 0 (poca cantidad -> tonalidad clara) a 1 (alta cantidad -> tonalidad profunda y saturada)
+  const t = Math.max(0, Math.min(1, Number(intensidad) || 0))
+  const lightness = Math.round(78 - t * 44) // 78% (claro) -> 34% (oscuro intenso)
+  const saturation = Math.round(78 + t * 18) // 78% -> 96%
+  return `hsl(${hue}, ${saturation}%, ${lightness}%)`
+}
+
 const productoResaltadoObj = computed(() => {
   if (!productoResaltadoKey.value || !datosAnalisis.value?.pareto) return null
   return datosAnalisis.value.pareto.find(p => p.pKey === productoResaltadoKey.value) || null
@@ -1547,33 +1593,91 @@ function renderRadioYVecinos(ajustarVista = false) {
     fillOpacity: 0.08,
   }).addTo(radioLayerGroup)
 
-  // 2. Vecinos de todos los canales dentro del radio
+  // 2. Mapa de calor por producto (color por producto, tonalidad e intensidad por cantidad comprada)
   const pKeyFiltro = productoResaltadoKey.value
   const vecinos = datosAnalisis.value?.vecinos || []
+  const infaltablesKeys = productosMatrizCliente.value
+    .filter(p => p.tipo === 'infaltable' && p.pKey)
+    .map(p => p.pKey)
+  const keysActivas = pKeyFiltro ? [pKeyFiltro] : infaltablesKeys
+  const nombrePorKey = new Map()
+  productosMatrizCliente.value.forEach(p => {
+    if (p.pKey) nombrePorKey.set(p.pKey, p.producto)
+  })
+  ;(datosAnalisis.value?.pareto || []).forEach(p => {
+    if (p.pKey && !nombrePorKey.has(p.pKey)) nombrePorKey.set(p.pKey, p.producto)
+  })
+
+  // Calcular cantidad máxima comprada por producto entre los vecinos para normalizar tonalidad (0..1)
+  const maxCantPorKey = new Map()
+  vecinos.forEach(v => {
+    const cMap = v.productos_cantidades || {}
+    keysActivas.forEach(k => {
+      const c = Number(cMap[k] || (Array.isArray(v.productos_keys) && v.productos_keys.includes(k) ? 1 : 0))
+      if (c > 0) {
+        maxCantPorKey.set(k, Math.max(maxCantPorKey.get(k) || 1, c))
+      }
+    })
+  })
 
   vecinos.forEach(v => {
     if (soloVecinosCompradores.value && !v.compro_mes_anterior) return
-    const comproSku = pKeyFiltro ? (Array.isArray(v.productos_keys) && v.productos_keys.includes(pKeyFiltro)) : false
+    const cMap = v.productos_cantidades || {}
+
+    // Evaluar qué productos activos (Infaltables o SKU filtrado) compró este vecino y en qué cantidad
+    const comprasActivas = []
+    keysActivas.forEach(k => {
+      const cant = Number(cMap[k] || (Array.isArray(v.productos_keys) && v.productos_keys.includes(k) ? 1 : 0))
+      if (cant > 0) {
+        const maxC = Math.max(1, maxCantPorKey.get(k) || 1)
+        const intensidad = maxC > 1 ? Math.min(1, Math.max(0.15, cant / maxC)) : 0.7
+        comprasActivas.push({
+          pKey: k,
+          producto: nombrePorKey.get(k) || k,
+          cantidad: cant,
+          intensidad,
+        })
+      }
+    })
+    comprasActivas.sort((a, b) => b.cantidad - a.cantidad)
+    const compraDominante = comprasActivas[0] || null
+
+    // Dibujar halo difuso de mapa de calor para cada producto activo comprado por este vecino
+    if (comprasActivas.length > 0) {
+      comprasActivas.forEach((ca, idxCa) => {
+        const colorHalo = colorHeatmapProducto(ca.pKey, ca.intensidad)
+        const radioHalo = Math.round(14 + ca.intensidad * 22 + idxCa * 3)
+        const halo = L.circleMarker([Number(v.latitud), Number(v.longitud)], {
+          renderer: canvasRenderer,
+          radius: radioHalo,
+          fillColor: colorHalo,
+          color: colorHalo,
+          weight: 0,
+          opacity: 0,
+          fillOpacity: 0.14 + ca.intensidad * 0.24,
+          interactive: false,
+        })
+        halo.addTo(vecinosLayerGroup)
+      })
+    }
 
     const baseColor = v.compro_mes_anterior ? colorCanal(v.canal) : '#94A3B8'
     let fillColor = baseColor
-    let radius = v.compro_mes_anterior ? 6 : 4
-    let fillOpacity = v.compro_mes_anterior ? 0.9 : 0.45
+    let radius = v.compro_mes_anterior ? 5.5 : 3.5
+    let fillOpacity = v.compro_mes_anterior ? 0.85 : 0.4
     let strokeColor = '#FFFFFF'
-    let weight = 1.5
+    let weight = 1.4
 
-    if (pKeyFiltro) {
-      if (comproSku) {
-        fillColor = '#EA580C'
-        radius = 8.5
-        fillOpacity = 0.96
-        strokeColor = '#FFFFFF'
-        weight = 2.2
-      } else {
-        fillOpacity = 0.14
-        radius = 4
-        weight = 0.6
-      }
+    if (compraDominante) {
+      fillColor = colorHeatmapProducto(compraDominante.pKey, compraDominante.intensidad)
+      radius = 5.5 + compraDominante.intensidad * 5.5
+      fillOpacity = 0.96
+      strokeColor = '#FFFFFF'
+      weight = 2
+    } else if (keysActivas.length > 0) {
+      fillOpacity = pKeyFiltro ? 0.14 : 0.35
+      radius = 3.5
+      weight = 0.6
     }
 
     const marker = L.circleMarker([Number(v.latitud), Number(v.longitud)], {
@@ -1582,12 +1686,26 @@ function renderRadioYVecinos(ajustarVista = false) {
       fillColor,
       color: strokeColor,
       weight,
-      opacity: pKeyFiltro && !comproSku ? 0.25 : 1,
+      opacity: (pKeyFiltro && !compraDominante) ? 0.22 : 1,
       fillOpacity,
     })
 
+    const detalleCalorHtml = comprasActivas.length > 0
+      ? `<div style="margin-top:5px;padding-top:4px;border-top:1px solid rgba(0,0,0,0.08);font-size:10px;">
+          ${comprasActivas.slice(0, 4).map(ca => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
+              <span style="display:inline-flex;align-items:center;gap:4px;min-width:0;">
+                <span style="width:7px;height:7px;border-radius:9999px;background:${colorHeatmapProducto(ca.pKey, ca.intensidad)};display:inline-block;flex-shrink:0;"></span>
+                <span style="font-weight:700;color:#1D1D1F;">${ca.producto}</span>
+              </span>
+              <strong style="font-family:monospace;color:#1D1D1F;flex-shrink:0;">${ca.cantidad} u</strong>
+            </div>
+          `).join('')}
+        </div>`
+      : ''
+
     const html = `
-      <div style="font-size:11px;line-height:1.35;min-width:170px;">
+      <div style="font-size:11px;line-height:1.35;min-width:185px;">
         <div style="font-weight:800;color:#1D1D1F;">${v.cliente_id} · ${v.cliente}</div>
         <div style="color:#6E6E73;font-size:10px;margin-top:2px;">
           <span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${colorCanal(v.canal)};color:#fff;font-weight:700;margin-right:4px;">${v.canal}</span>
@@ -1597,7 +1715,7 @@ function renderRadioYVecinos(ajustarVista = false) {
           Distancia: <strong>${Math.round(v.distancia_m)} m</strong><br/>
           Mes ant.: <strong>${v.compro_mes_anterior ? `Bs ${formatNum(v.monto_mes_anterior, 2)} (${v.skus_mes_anterior} SKUs)` : 'Sin compra'}</strong>
         </div>
-        ${comproSku ? '<div style="margin-top:4px;color:#C2410C;font-weight:800;font-size:10px;">Compró el SKU resaltado</div>' : ''}
+        ${detalleCalorHtml}
       </div>
     `
     marker.bindTooltip(html, { direction: 'top', offset: [0, -6] })
