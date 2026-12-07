@@ -465,8 +465,12 @@
                     @click="toggleSortKpi('pct')"
                     class="sticky top-0 z-30 bg-[#F8F8FA] py-2.5 px-3 border-b border-black/[0.08] text-right font-mono shadow-[inset_0_-1px_0_rgba(0,0,0,0.08)] cursor-pointer hover:bg-black/[0.04] transition-colors"
                     :class="sortKpiCol === 'pct' ? 'bg-blue-50/70' : ''"
+                    :title="pctLinealEsperado > 0 ? `Colores evaluados según avance lineal esperado: ${formatPct(pctLinealEsperado)} (${diasCalendarioActivo?.transcurridos ?? 0}/${diasCalendarioActivo?.totales ?? 0} días hábiles)` : undefined"
                   >
-                    % Avance
+                    <div>% Avance</div>
+                    <div v-if="pctLinealEsperado > 0" class="text-[9px] font-normal text-[#86868B] normal-case tracking-normal">
+                      Lineal {{ formatPct(pctLinealEsperado) }}
+                    </div>
                   </th>
                   <th
                     @click="toggleSortKpi('brecha')"
@@ -598,6 +602,7 @@
                       v-if="!esCobertura"
                       class="py-2 px-3 text-right font-bold text-[12px]"
                       :class="colorAvanceKpi(r)"
+                      :title="tooltipAvanceLineal(r)"
                     >
                       {{ formatPct(r.pct) }}
                     </td>
@@ -3499,6 +3504,7 @@
                     v-if="!esCobertura"
                     class="py-2.5 px-3 text-right sticky bottom-0 z-30 bg-[#F8F8FA] font-bold text-[12px]"
                     :class="colorAvanceKpi(totalesKpi)"
+                    :title="tooltipAvanceLineal(totalesKpi)"
                   >
                     {{ formatPct(totalesKpi.pct) }}
                   </td>
@@ -7229,6 +7235,35 @@ function colorKpiResumen(kpiId, kpiObj) {
 function colorAvanceKpi(r) {
   if (!r) return 'text-[#86868B]'
   return colorKpiResumen(modoActivo.value, r)
+}
+
+const diasCalendarioActivo = computed(() => {
+  return store.datosCumplimiento?.dias_calendario || store.diasCalendario || props.dias_calendario || null
+})
+
+const pctLinealEsperado = computed(() => {
+  const d = diasCalendarioActivo.value
+  if (!d) return 0
+  if (d.pct_lineal !== undefined && d.pct_lineal !== null) return Number(d.pct_lineal)
+  const tot = Number(d.totales || 0)
+  const trans = Number(d.transcurridos || 0)
+  return tot > 0 ? Number(((trans / tot) * 100).toFixed(1)) : 0
+})
+
+function tooltipAvanceLineal(obj) {
+  if (!obj) return undefined
+  const lineal = pctLinealEsperado.value
+  const d = diasCalendarioActivo.value
+  const ritmo = obj.pct_ritmo !== undefined ? obj.pct_ritmo : obj.pct_proyeccion
+  const partes = []
+  if (lineal > 0) {
+    const diasTxt = d?.totales ? ` (${d.transcurridos ?? 0}/${d.totales} días)` : ''
+    partes.push(`Lineal esperado: ${formatPct(lineal)}${diasTxt}`)
+  }
+  if (ritmo !== undefined && ritmo !== null) {
+    partes.push(`Ritmo vs lineal: ${formatPct(ritmo)}`)
+  }
+  return partes.length > 0 ? partes.join(' · ') : undefined
 }
 
 function badgeRitmo(pctRitmo) {

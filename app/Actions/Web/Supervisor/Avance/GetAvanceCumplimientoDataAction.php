@@ -89,7 +89,7 @@ class GetAvanceCumplimientoDataAction
         $dRest = max(1, $infoDias['restantes']);
         $dTrans = max(1, $infoDias['transcurridos']);
         $dTot = max(1, $infoDias['totales']);
-        $dTransEval = max(1, $dTrans - 1);
+        $dTransEval = $dTrans;
         $dRestCuota = max(1, $dRest - 1);
 
         // Si se solicita el KPI 8 (Pizarra Unilever), delegar inmediatamente a GetAvancePizarraUnileverAction

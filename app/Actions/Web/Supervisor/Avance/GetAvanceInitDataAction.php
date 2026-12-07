@@ -171,20 +171,37 @@ class GetAvanceInitDataAction
 
         $hoy = Carbon::today();
         $esMesCerrado = ($anio < $hoy->year) || ($anio === $hoy->year && $mes < $hoy->month);
+        $esDiciembre2026 = ($mesYm === '2026-12');
 
-        $rowCal = DB::connection('supervisor')->table('dim_calendario_mensual')
-            ->where('year', $anio)
-            ->where('month', $mes)
-            ->first();
+        if ($esDiciembre2026) {
+            // Excepción operativa Diciembre 2026: se trabaja hasta el 23 de diciembre (Lun-Sáb = 20 días hábiles)
+            $inicioMesCal = Carbon::create($anio, $mes, 1);
+            $finOperativoDic = Carbon::create($anio, $mes, 23);
+            $diasTotales = 0;
+            $cursorCal = $inicioMesCal->copy();
+            while ($cursorCal->lte($finOperativoDic)) {
+                if ($cursorCal->dayOfWeek !== Carbon::SUNDAY) {
+                    $diasTotales++;
+                }
+                $cursorCal->addDay();
+            }
+            $diasTotales = max(1, $diasTotales);
+        } else {
+            $rowCal = DB::connection('supervisor')->table('dim_calendario_mensual')
+                ->where('year', $anio)
+                ->where('month', $mes)
+                ->first();
 
-        $diasTotalesRaw = $rowCal ? (int) ($rowCal->dias_habiles ?? 26) : 26;
-        // Regla de negocio estándar del módulo: restar 2 días de contingencia
-        $diasTotales = max(1, $diasTotalesRaw - 2);
+            $diasTotalesRaw = $rowCal ? (int) ($rowCal->dias_habiles ?? 26) : 26;
+            // Regla de negocio estándar del módulo: restar 2 días de contingencia
+            $diasTotales = max(1, $diasTotalesRaw - 2);
+        }
 
         $corteFiltro = $fechaCorte ?: $hoy->format('Y-m-d');
         $fInicio = "{$mesYm}-01";
+        $fechaCierreMes = $esDiciembre2026 ? "{$mesYm}-23" : "{$mesYm}-28";
 
-        if ($esMesCerrado && (!$fechaCorte || $fechaCorte >= "{$mesYm}-28")) {
+        if ($esMesCerrado && (!$fechaCorte || $fechaCorte >= $fechaCierreMes)) {
             $diasTranscurridos = $diasTotales;
             $diasRestantes = 0;
             $cerrado = true;
@@ -205,10 +222,13 @@ class GetAvanceInitDataAction
             $cerrado = $esMesCerrado && ($diasRestantes === 0);
         }
 
+        $pctLineal = $diasTotales > 0 ? round(($diasTranscurridos / $diasTotales) * 100, 1) : 0.0;
+
         return [
             'totales' => $diasTotales,
             'transcurridos' => $diasTranscurridos,
             'restantes' => $diasRestantes,
+            'pct_lineal' => $pctLineal,
             'cerrado' => $cerrado,
         ];
     }
