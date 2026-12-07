@@ -701,7 +701,7 @@
                   class="px-2 py-0.5 rounded-[6px] transition-all cursor-pointer"
                   :class="tabAnalisis === 'pareto' ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
                 >
-                  Infaltable (PPA) ({{ infaltablesCliente.length }})
+                  Productos ({{ productosMatrizCliente.length }})
                 </button>
                 <button
                   type="button"
@@ -738,60 +738,88 @@
             {{ errorAnalisis }}
           </div>
 
-          <!-- TAB INFALTABLE (PPA) -->
+          <!-- TAB MATRIZ DE PRODUCTOS (Hábito -> Infaltable (PPA) -> Ampliación) -->
           <template v-else-if="datosAnalisis && tabAnalisis === 'pareto'">
+            <div class="px-3 py-1.5 bg-[#FAFBFD] border-b border-black/[0.05] flex items-center gap-3 text-[8.5px] font-semibold text-[#48484A] shrink-0 flex-wrap">
+              <span class="inline-flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Hábito
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Infaltable (PPA)
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span> Ampliación
+              </span>
+            </div>
             <div class="flex-1 min-h-0 overflow-y-auto custom-scroll bg-white">
               <table class="w-full text-left border-collapse text-[9.5px]">
                 <thead class="bg-[#F8F8FA] text-[#6E6E73] uppercase text-[8.5px] font-bold sticky top-0 z-10 border-b border-black/[0.06]">
                   <tr>
                     <th class="py-1.5 px-1.5 w-7 text-center">#</th>
-                    <th class="py-1.5 px-1.5">Infaltable (PPA) · clic resalta mapa</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Vecinos</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Mes Ant.</th>
+                    <th class="py-1.5 px-1.5">Producto</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Sugerido</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Venta Mes</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">% Av.</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-black/[0.04]">
-                  <tr v-if="infaltablesCliente.length === 0">
-                    <td colspan="5" class="py-6 px-4 text-center text-[#6E6E73] leading-relaxed">
-                      <div class="font-bold text-emerald-700 mb-0.5">Sin Infaltable (PPA) requerido</div>
-                      <div>
-                        La cuota objetivo (Bs {{ formatNum(datosAnalisis.resumen.cuota_objetivo, 0) }}) ya está cubierta con su Hábito propio (Bs {{ formatNum(datosAnalisis.resumen.habito_bs, 0) }}).
-                      </div>
+                  <tr v-if="productosMatrizCliente.length === 0">
+                    <td colspan="5" class="py-6 px-4 text-center text-[#6E6E73]">
+                      Sin productos sugeridos ni compras registradas para este cliente.
                     </td>
                   </tr>
                   <tr
-                    v-for="item in infaltablesCliente"
-                    :key="item.pKey"
-                    @click="toggleResaltarProducto(item.pKey)"
-                    class="transition-colors cursor-pointer border-l-[3px] border-l-orange-500"
-                    :class="productoResaltadoKey === item.pKey ? 'bg-orange-50 ring-1 ring-inset ring-orange-300' : 'hover:bg-black/[0.025]'"
+                    v-for="(item, pIdx) in productosMatrizCliente"
+                    :key="`${item.pKey}-${pIdx}`"
+                    @click="item.en_pareto ? toggleResaltarProducto(item.pKey) : null"
+                    class="transition-colors border-l-[3px]"
+                    :class="[
+                      item.tipo === 'habito' ? 'border-l-emerald-500' : (item.tipo === 'infaltable' ? 'border-l-orange-500' : 'border-l-[#0071E3]'),
+                      item.en_pareto ? 'cursor-pointer' : '',
+                      productoResaltadoKey === item.pKey ? 'bg-orange-50 ring-1 ring-inset ring-orange-300' : 'hover:bg-black/[0.025]'
+                    ]"
                   >
-                    <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-top">{{ item.rank }}</td>
+                    <td class="py-1.5 px-1.5 text-center font-mono font-bold text-[#86868B] align-top">{{ pIdx + 1 }}</td>
                     <td class="py-1.5 px-1.5 align-top">
                       <div class="font-semibold text-[#1D1D1F] leading-snug break-words">{{ item.producto }}</div>
-                      <div class="flex items-center gap-1 flex-wrap mt-0.5">
+                      <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
                         <span
-                          v-for="c in (item.canales || []).slice(0, 4)"
-                          :key="c.canal"
-                          class="px-1 rounded text-[7.5px] font-bold text-white"
-                          :style="{ backgroundColor: colorCanal(c.canal) }"
+                          class="px-1 py-0.2 rounded text-[7.5px] font-bold"
+                          :class="item.tipo === 'habito'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : (item.tipo === 'infaltable'
+                              ? 'bg-orange-50 text-orange-700 border border-orange-200'
+                              : 'bg-sky-50 text-[#0071E3] border border-sky-200')"
                         >
-                          {{ c.canal }}:{{ c.clientes }}
+                          {{ item.estado }}
+                        </span>
+                        <span v-if="item.en_pareto && item.vecinos_count > 0" class="text-[8px] font-mono text-[#6E6E73]">
+                          {{ item.vecinos_count }} vec ({{ formatPct(item.pct_penetracion) }})
                         </span>
                       </div>
                     </td>
                     <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-top whitespace-nowrap">
-                      <div class="font-extrabold text-[#1D1D1F]">{{ item.clientes_count }}</div>
-                      <div class="text-[8px] font-semibold text-[#0071E3]">{{ formatPct(item.pct_penetracion) }}</div>
+                      <template v-if="item.cant_sugerida > 0">
+                        <div class="font-extrabold text-[#1D1D1F]">{{ item.cant_sugerida }} u</div>
+                        <div class="text-[8px] text-[#6E6E73]">Bs {{ formatNum(item.monto_sugerido, 0) }}</div>
+                      </template>
+                      <span v-else class="text-[#AEAEB2]">—</span>
                     </td>
                     <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-top whitespace-nowrap">
-                      <div class="font-bold text-[#1D1D1F]">{{ item.total_cantidad }} u</div>
-                      <div class="text-[8px] text-[#6E6E73]">Bs {{ formatNum(item.total_monto, 0) }}</div>
+                      <template v-if="item.cant_mtd > 0">
+                        <div class="font-bold text-emerald-700">{{ item.cant_mtd }} u</div>
+                        <div class="text-[8px] text-[#6E6E73]">Bs {{ formatNum(item.monto_mtd, 0) }}</div>
+                      </template>
+                      <span v-else class="text-[#AEAEB2]">0</span>
                     </td>
-                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums align-top whitespace-nowrap">
-                      <div class="font-bold text-orange-700">{{ item.cant_sugerida }} u</div>
-                      <div class="text-[8px] font-semibold text-[#48484A]">Bs {{ formatNum(item.monto_sugerido, 0) }}</div>
+                    <td class="py-1.5 px-1.5 text-right font-mono tabular-nums font-bold align-top whitespace-nowrap">
+                      <span
+                        v-if="item.cant_sugerida > 0"
+                        :class="item.pct_avance >= 100 ? 'text-emerald-700' : (item.pct_avance > 0 ? 'text-[#0071E3]' : 'text-[#86868B]')"
+                      >
+                        {{ Number(item.pct_avance || 0).toFixed(0) }}%
+                      </span>
+                      <span v-else class="text-[#0071E3] text-[8.5px]">+Nuevo</span>
                     </td>
                   </tr>
                 </tbody>
@@ -1292,9 +1320,13 @@ const matrizLeyenda = computed(() => {
   }
 })
 
-// ── Computeds del Pareto de Infaltable (PPA) ──
+// ── Computeds del Pareto y Matriz de Productos ──
 const infaltablesCliente = computed(() => {
   return (datosAnalisis.value?.pareto || []).filter(x => x.estado_en_pedido === 'INFALTABLE')
+})
+
+const productosMatrizCliente = computed(() => {
+  return datosAnalisis.value?.productos_matriz || []
 })
 
 const productoResaltadoObj = computed(() => {

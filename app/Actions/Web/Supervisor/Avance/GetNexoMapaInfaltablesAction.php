@@ -148,6 +148,7 @@ class GetNexoMapaInfaltablesAction
         $habitosKeys = [];
         $subtotalHabito = 0.0;
         $totalSkusHabito = 0;
+        $productosMatriz = [];
 
         if ($rutaCli !== '') {
             try {
@@ -176,21 +177,73 @@ class GetNexoMapaInfaltablesAction
 
                 foreach ($detalleCli['productos'] ?? [] as $prod) {
                     $cantSug = (int) ($prod['cant_sugerida'] ?? 0);
+                    $cantMtd = (int) ($prod['total_cantidad_mes_actual'] ?? 0);
+                    $montoMtd = round((float) ($prod['total_bs_mes_actual'] ?? 0.0), 2);
                     $esPareto = (bool) ($prod['es_core_pareto'] ?? false);
-                    if ($cantSug > 0 && !$esPareto) {
-                        $pNom = trim((string) ($prod['producto'] ?? ''));
-                        $pk = $pNom !== '' ? mb_strtoupper($pNom) : mb_strtoupper(trim((string) ($prod['codigo'] ?? '')));
-                        if ($pk !== '') {
-                            $montoSug = round((float) ($prod['monto_sugerido'] ?? 0.0), 2);
-                            $habitosKeys[$pk] = [
-                                'cant_sugerida' => $cantSug,
-                                'monto_sugerido' => $montoSug,
-                            ];
-                            $subtotalHabito = round($subtotalHabito + $montoSug, 2);
-                            $totalSkusHabito++;
+                    $pNom = trim((string) ($prod['producto'] ?? ''));
+                    $pk = $pNom !== '' ? mb_strtoupper($pNom) : mb_strtoupper(trim((string) ($prod['codigo'] ?? '')));
+                    $montoSug = round((float) ($prod['monto_sugerido'] ?? 0.0), 2);
+
+                    if ($cantSug > 0 && !$esPareto && $pk !== '') {
+                        $habitosKeys[$pk] = [
+                            'cant_sugerida' => $cantSug,
+                            'monto_sugerido' => $montoSug,
+                        ];
+                        $subtotalHabito = round($subtotalHabito + $montoSug, 2);
+                        $totalSkusHabito++;
+                    }
+
+                    if ($cantSug > 0 || $cantMtd > 0) {
+                        if ($cantSug > 0) {
+                            $tipo = $esPareto ? 'infaltable' : 'habito';
+                            $estado = $esPareto ? 'Infaltable (PPA)' : 'Hábito de compra';
+                            $ordenGrupo = $esPareto ? 2 : 1;
+                            $pctAvance = $montoSug > 0.0
+                                ? round((min($montoMtd, $montoSug) / $montoSug) * 100.0, 1)
+                                : ($cantSug > 0 ? round(($cantMtd / $cantSug) * 100.0, 1) : 0.0);
+                        } else {
+                            $tipo = 'ampliacion';
+                            $estado = 'Ampliación de Portafolio';
+                            $ordenGrupo = 3;
+                            $pctAvance = 0.0;
                         }
+
+                        $paretoRef = ($pk !== '' && isset($paretoRes['pareto'][$pk])) ? $paretoRes['pareto'][$pk] : null;
+                        $productosMatriz[] = [
+                            '_orden' => $ordenGrupo,
+                            'pKey' => $pk,
+                            'producto' => $pNom !== '' ? $pNom : (string) ($prod['codigo'] ?? ''),
+                            'tipo' => $tipo,
+                            'estado' => $estado,
+                            'cant_sugerida' => $cantSug,
+                            'monto_sugerido' => $montoSug,
+                            'cant_mtd' => $cantMtd,
+                            'monto_mtd' => $montoMtd,
+                            'pct_avance' => $pctAvance,
+                            'en_pareto' => $paretoRef !== null,
+                            'vecinos_count' => $paretoRef ? (int) ($paretoRef['clientes_count'] ?? 0) : 0,
+                            'pct_penetracion' => $paretoRef ? (float) ($paretoRef['pct_penetracion'] ?? 0.0) : 0.0,
+                        ];
                     }
                 }
+
+                usort($productosMatriz, static function (array $a, array $b): int {
+                    if ($a['_orden'] !== $b['_orden']) {
+                        return $a['_orden'] <=> $b['_orden'];
+                    }
+                    if ($a['monto_sugerido'] !== $b['monto_sugerido']) {
+                        return $b['monto_sugerido'] <=> $a['monto_sugerido'];
+                    }
+                    if ($a['monto_mtd'] !== $b['monto_mtd']) {
+                        return $b['monto_mtd'] <=> $a['monto_mtd'];
+                    }
+                    return strnatcasecmp($a['producto'], $b['producto']);
+                });
+
+                $productosMatriz = array_map(static function (array $item): array {
+                    unset($item['_orden']);
+                    return $item;
+                }, $productosMatriz);
             } catch (\Throwable) {
                 // Fallback seguro si no existe metadata de ruta
             }
@@ -300,6 +353,7 @@ class GetNexoMapaInfaltablesAction
             'canales_resumen' => $paretoRes['canales_resumen'],
             'vecinos' => $paretoRes['vecinos'],
             'pareto' => $paretoListado,
+            'productos_matriz' => $productosMatriz,
         ];
     }
 
