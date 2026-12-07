@@ -4922,6 +4922,16 @@
   </SupervisorLayout>
 </template>
 
+<script>
+// Caché en memoria a nivel de módulo SPA: sobrevive entre navegaciones Inertia (ej. Matriz <-> Mapa)
+// para evitar recargas redundantes mientras no cambien los filtros o se pulse "Consultar".
+const cumplimientoMemoriaCache = {
+  keyCumplimiento: null,
+  desglosePorClave: {},
+  detalleClientePorClave: {},
+}
+</script>
+
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import axios from 'axios'
@@ -5909,7 +5919,15 @@ async function toggleClienteAccordion(cliente, ruta) {
     sortProdDir.value = 'desc'
   }
 
+  const kpiCliCache = modoActivo.value !== 'resumen' ? modoActivo.value : (store.kpiActivo || 'vol_general')
+  const fCorteCliCache = store.filtrosAplicados?.fechaCorte || store.fechaCorte || ''
+  const claveDetalleCli = `${kpiCliCache}|${ruta || ''}|${cliente.cliente_id}|${fCorteCliCache}`
+
   if (detalleClienteFechasMap[cliente.cliente_id]) {
+    return
+  }
+  if (cumplimientoMemoriaCache.detalleClientePorClave[claveDetalleCli]) {
+    detalleClienteFechasMap[cliente.cliente_id] = cumplimientoMemoriaCache.detalleClientePorClave[claveDetalleCli]
     return
   }
 
@@ -5936,6 +5954,7 @@ async function toggleClienteAccordion(cliente, ruta) {
       dia_visita: cliente.dia_visita || cliente.dia || ''
     })
     detalleClienteFechasMap[cliente.cliente_id] = res.data
+    cumplimientoMemoriaCache.detalleClientePorClave[claveDetalleCli] = res.data
   } catch (err) {
     console.error('Error al cargar detalle fechas cliente:', err)
   } finally {
@@ -7016,6 +7035,11 @@ function cambiarModo(modo) {
 
 async function ejecutarConsulta() {
   store.aplicarFiltros()
+  // Limpiar caché en memoria porque el usuario solicitó una consulta fresca explícita
+  cumplimientoMemoriaCache.keyCumplimiento = null
+  cumplimientoMemoriaCache.desglosePorClave = {}
+  cumplimientoMemoriaCache.detalleClientePorClave = {}
+
   if (modoActivo.value === 'resumen') {
     store.vistaCumplimiento = 'resumen'
   } else {
@@ -7023,12 +7047,13 @@ async function ejecutarConsulta() {
     store.kpiActivo = modoActivo.value
   }
   await store.cargarCumplimiento(apiDataUrl.value)
+  cumplimientoMemoriaCache.keyCumplimiento = `${modoActivo.value}|${store.fechaCorte || ''}|${(store.canalesSeleccionados || []).join(',')}|${(store.rutasSeleccionadas || []).join(',')}`
 
   // Si hay una ruta o vendedor expandido, recargar su desglose con las nuevas fechas/filtros aplicados
   if (rutaExpandida.value) {
-    await cargarDesgloseClientes({ ruta: rutaExpandida.value, modo_agrupacion: 'ruta' })
+    await cargarDesgloseClientes({ ruta: rutaExpandida.value, modo_agrupacion: 'ruta' }, true)
   } else if (vendedorExpandido.value) {
-    await cargarDesgloseClientes({ vendedor: vendedorExpandido.value, modo_agrupacion: 'vendedor' })
+    await cargarDesgloseClientes({ vendedor: vendedorExpandido.value, modo_agrupacion: 'vendedor' }, true)
   }
 }
 
@@ -7038,11 +7063,16 @@ function labelMesHistorico(idx, total) {
   return `L${k}M`
 }
 
-async function cargarDesgloseClientes(paramsExtra = {}) {
-  cargandoClientes.value = true
-  carteraClientes.value = []
-  diasRuta.value = []
-  itemsVolumenRuta.value = []
+async function cargarDesgloseClientes(paramsExtra = {}, forceReload = false) {
+  const kpiParaDetalle = modoActivo.value !== 'resumen' ? modoActivo.value : (store.kpiActivo || 'vol_general')
+  const fCorte = store.filtrosAplicados?.fechaCorte || store.fechaCorte
+  let fInicio = store.filtrosAplicados?.fechaInicio || store.fechaInicio
+  if (fCorte && (!fInicio || fInicio.slice(0, 7) !== fCorte.slice(0, 7))) {
+    fInicio = `${fCorte.slice(0, 7)}-01`
+  }
+  const claveDesglose = `${kpiParaDetalle}|${paramsExtra.modo_agrupacion || 'ruta'}|${paramsExtra.ruta || paramsExtra.vendedor || ''}|${fCorte || ''}|${store.omitirUnitarios3m ? 1 : 0}|${Number(store.mesesHistorico) || 3}|${Number(store.frecuenciaMinima) || 1}|${Number(store.cantidadMinima) || 1}`
+  const datosCacheados = !forceReload ? cumplimientoMemoriaCache.desglosePorClave[claveDesglose] : null
+
   subDiaExpandidoKey.value = null
   productoVolExpandidoKey.value = null
   subProdExpandidoKey.value = null
@@ -7051,33 +7081,38 @@ async function cargarDesgloseClientes(paramsExtra = {}) {
   busquedaSubProdVolumen.value = ''
   for (const k in detalleClienteFechasMap) delete detalleClienteFechasMap[k]
 
-  try {
-    const kpiParaDetalle = modoActivo.value !== 'resumen' ? modoActivo.value : (store.kpiActivo || 'vol_general')
-    const fCorte = store.filtrosAplicados?.fechaCorte || store.fechaCorte
-    let fInicio = store.filtrosAplicados?.fechaInicio || store.fechaInicio
-    if (fCorte && (!fInicio || fInicio.slice(0, 7) !== fCorte.slice(0, 7))) {
-      fInicio = `${fCorte.slice(0, 7)}-01`
-    }
+  if (!datosCacheados) {
+    cargandoClientes.value = true
+    carteraClientes.value = []
+    diasRuta.value = []
+    itemsVolumenRuta.value = []
+  }
 
-    const res = await axios.post(`${apiBaseNormalized.value}/clientes-ruta`, {
-      ruta: paramsExtra.ruta || '',
-      vendedor: paramsExtra.vendedor || null,
-      modo_agrupacion: paramsExtra.modo_agrupacion || 'ruta',
-      kpi: kpiParaDetalle,
-      fecha_inicio: fInicio,
-      fecha_corte: fCorte,
-      omitir_unitarios_3m: Boolean(store.omitirUnitarios3m),
-      meses_historico: Number(store.mesesHistorico) || 3,
-      frecuencia_minima: Number(store.frecuenciaMinima) || 1,
-      cantidad_minima: Number(store.cantidadMinima) || 1
-    })
-    carteraClientes.value = res.data?.clientes || []
-    canalRutaActual.value = res.data?.canal || ''
-    reglaCoberturaRuta.value = res.data?.regla_cobertura || null
-    diasRuta.value = res.data?.por_dia || []
-    itemsVolumenRuta.value = res.data?.items_volumen || []
-    mesesCerradosRuta.value = res.data?.meses_cerrados || mesesCerradosGlobal.value || []
-    totales3mRuta.value = res.data?.totales_3m_ruta || {}
+  try {
+    let dataRes = datosCacheados
+    if (!dataRes) {
+      const res = await axios.post(`${apiBaseNormalized.value}/clientes-ruta`, {
+        ruta: paramsExtra.ruta || '',
+        vendedor: paramsExtra.vendedor || null,
+        modo_agrupacion: paramsExtra.modo_agrupacion || 'ruta',
+        kpi: kpiParaDetalle,
+        fecha_inicio: fInicio,
+        fecha_corte: fCorte,
+        omitir_unitarios_3m: Boolean(store.omitirUnitarios3m),
+        meses_historico: Number(store.mesesHistorico) || 3,
+        frecuencia_minima: Number(store.frecuenciaMinima) || 1,
+        cantidad_minima: Number(store.cantidadMinima) || 1
+      })
+      dataRes = res.data || {}
+      cumplimientoMemoriaCache.desglosePorClave[claveDesglose] = dataRes
+    }
+    carteraClientes.value = dataRes?.clientes || []
+    canalRutaActual.value = dataRes?.canal || ''
+    reglaCoberturaRuta.value = dataRes?.regla_cobertura || null
+    diasRuta.value = dataRes?.por_dia || []
+    itemsVolumenRuta.value = dataRes?.items_volumen || []
+    mesesCerradosRuta.value = dataRes?.meses_cerrados || mesesCerradosGlobal.value || []
+    totales3mRuta.value = dataRes?.totales_3m_ruta || {}
     diaSeleccionadoInline.value = null
     clienteExpandidoId.value = null
 
@@ -7399,7 +7434,17 @@ onMounted(async () => {
     store.vistaCumplimiento = 'kpi'
     store.kpiActivo = modoActivo.value
   }
-  await store.cargarCumplimiento(apiDataUrl.value)
+  const keyCumplimientoActual = `${modoActivo.value}|${store.fechaCorte || ''}|${(store.canalesSeleccionados || []).join(',')}|${(store.rutasSeleccionadas || []).join(',')}`
+  const yaCargadoEnMemoria = Boolean(
+    store.datosCumplimiento &&
+    cumplimientoMemoriaCache.keyCumplimiento === keyCumplimientoActual
+  )
+  if (!yaCargadoEnMemoria) {
+    await store.cargarCumplimiento(apiDataUrl.value)
+    cumplimientoMemoriaCache.keyCumplimiento = keyCumplimientoActual
+    cumplimientoMemoriaCache.desglosePorClave = {}
+    cumplimientoMemoriaCache.detalleClientePorClave = {}
+  }
 
   // Restaurar Nivel 1 (Ruta) -> Nivel 2 (Día de Visita) -> Nivel 3 (Cliente desglosado)
   if (rutaParam) {
