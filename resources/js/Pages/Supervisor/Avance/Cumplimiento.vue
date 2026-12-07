@@ -360,10 +360,7 @@
         class="flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
         :class="alturaContenedorTabla"
       >
-        <div
-          class="flex-1 min-h-0 overflow-auto custom-scroll relative"
-          :class="modoActivo === 'cob_core' ? 'hidden md:block' : ''"
-        >
+        <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table
             class="w-full text-left border-separate border-spacing-0 text-[11px]"
             :class="modoActivo === 'cob_core' ? 'table-fixed min-w-[820px]' : ''"
@@ -1556,7 +1553,7 @@
                                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                                                                   </svg>
                                                                 </div>
-                                                                <div class="hidden sm:inline-flex items-center gap-3 normal-case font-medium text-[9px] text-[#48484A] shrink-0">
+                                                                <div class="inline-flex items-center gap-3 normal-case font-medium text-[9px] text-[#48484A] shrink-0">
                                                                   <span class="inline-flex items-center gap-1">
                                                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                                     <span class="border-b-[1.5px] border-emerald-500/60 pb-0.2">Hábito de compra</span>
@@ -3531,8 +3528,8 @@
           </table>
         </div>
 
-        <!-- VISTA MÓVIL HÍBRIDA (< md): COBERTURAS CORE (5 NIVELES EN TARJETAS ACORDEÓN) -->
-        <div v-if="modoActivo === 'cob_core'" class="md:hidden p-2 space-y-2.5 bg-[#F8F8FA]/60">
+        <!-- VISTA MÓVIL HÍBRIDA (< md): deshabilitada para mantener la vista web exacta en responsive -->
+        <div v-if="false" class="md:hidden p-2 space-y-2.5 bg-[#F8F8FA]/60">
           <!-- Tarjeta Consolidada de Totales -->
           <div v-if="totalesKpi" class="rounded-[12px] bg-[#1D1D1F] text-white p-3 shadow-sm space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -4155,8 +4152,8 @@
         class="flex flex-col rounded-[16px] apple-glass-card overflow-hidden border border-white/80 shadow-[0_12px_36px_-6px_rgba(15,23,42,0.06)]"
         :class="alturaContenedorTabla"
       >
-        <!-- Tabla con Scroll (Desktop/Tablet >= md) -->
-        <div class="hidden md:block flex-1 min-h-0 overflow-auto custom-scroll relative">
+        <!-- Tabla con Scroll (idéntica en Web y Móvil) -->
+        <div class="flex-1 min-h-0 overflow-auto custom-scroll relative">
           <table class="w-full text-left border-separate border-spacing-0 text-[11px]">
             <thead class="text-[#1D1D1F] font-bold text-[10px] uppercase tracking-tight">
               <tr>
@@ -4615,8 +4612,8 @@
           </table>
         </div>
 
-        <!-- VISTA MÓVIL HÍBRIDA (< md): PIZARRA UNILEVER (TARJETAS ACORDEÓN) -->
-        <div class="md:hidden p-2 space-y-2.5 bg-[#F8F8FA]/60">
+        <!-- VISTA MÓVIL HÍBRIDA (< md): deshabilitada para mantener la vista web exacta en responsive -->
+        <div v-if="false" class="md:hidden p-2 space-y-2.5 bg-[#F8F8FA]/60">
           <!-- Tarjeta Consolidada Pizarra -->
           <div class="rounded-[12px] bg-[#1D1D1F] text-white p-3 shadow-sm space-y-2">
             <div class="flex items-center justify-between gap-2">
@@ -4958,7 +4955,7 @@ const store = useAvanceStore()
 const esModoFijo = computed(() => Boolean(props.modoFijo))
 const apiBaseNormalized = computed(() => String(props.apiBase || '/supervisor/avance/cumplimiento').replace(/\/$/, ''))
 const apiDataUrl = computed(() => `${apiBaseNormalized.value}/data`)
-const alturaContenedorTabla = computed(() => esModoFijo.value ? 'md:h-[calc(100dvh-5.75rem)]' : 'md:h-[calc(100dvh-9.25rem)]')
+const alturaContenedorTabla = computed(() => esModoFijo.value ? 'h-[calc(100dvh-5.75rem)]' : 'h-[calc(100dvh-9.25rem)]')
 
 // KPIs visibles en la vista (se quitan Seda y Clinical de la vista pero se mantiene su lógica intacta)
 const kpisVisibleIds = ['vol_general', 'cob_general', 'cob_core', 'pizarra_unilever']
