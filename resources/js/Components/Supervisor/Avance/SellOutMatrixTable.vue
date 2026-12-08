@@ -32,7 +32,7 @@
       <table class="w-full text-left border-separate border-spacing-0 text-[11.5px]">
         <thead>
           <tr class="bg-[#F8F8FA] text-[#6E6E73] text-[10px] font-bold uppercase tracking-wider">
-            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[300px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
+            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[340px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
               Sell Out / Cluster / Ruta / Cliente
             </th>
             <th
@@ -454,6 +454,14 @@
                                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                 </svg>
                               </button>
+                              <span
+                                v-if="cli.estado"
+                                class="px-1.5 py-0.2 rounded text-[8.5px] font-bold uppercase tracking-tight shrink-0 border"
+                                :class="claseEstadoCliente(cli.estado)"
+                                :title="`Estado en padrón: ${cli.estado}`"
+                              >
+                                {{ cli.estado }}
+                              </span>
                             </div>
                             <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
                               {{ Number(cli.share_pct || 0).toFixed(1) }}%
@@ -597,9 +605,23 @@ function copiarListaClientes(cluster, ruta) {
   const lista = clientesFiltradosDeRuta(cluster, ruta)
   if (!lista.length) return
   const texto = lista
-    .map((c) => (c.cliente_id > 0 ? `${c.cliente_id}\t${c.cliente}` : String(c.cliente || '')))
+    .map((c) => {
+      const est = c.estado ? `\t${c.estado}` : ''
+      return c.cliente_id > 0 ? `${c.cliente_id}\t${c.cliente}${est}` : `${String(c.cliente || '')}${est}`
+    })
     .join('\n')
   escribirPortapapeles(texto, `ruta-${key}`)
+}
+
+function claseEstadoCliente(estado) {
+  const e = String(estado || '').trim().toUpperCase()
+  if (e === 'ACTIVO' || e === 'ACTIVA' || e === 'VIGENTE') {
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+  }
+  if (e === 'INACTIVO' || e === 'INACTIVA' || e === 'BAJA' || e === 'ANULADO') {
+    return 'bg-rose-50 text-rose-700 border-rose-200/80'
+  }
+  return 'bg-amber-50 text-amber-700 border-amber-200/80'
 }
 
 function copiarClientesRuta(cluster, ruta) {

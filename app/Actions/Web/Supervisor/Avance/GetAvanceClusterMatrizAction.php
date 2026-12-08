@@ -223,16 +223,56 @@ class GetAvanceClusterMatrizAction
         $totalRtTy = (float) $metricasRuta['total_ty'];
         $totalRtLy = (float) $metricasRuta['total_ly'];
 
+        // Consultar estado del cliente en pan_ruteo (priorizando coincidencia con la ruta actual y estado activo)
+        $estadosPorCliente = [];
+        $clientIds = array_values(array_unique(array_filter(
+            array_map(static fn (array $info): int => (int) ($info['cliente_id'] ?? 0), $nombresCliente),
+            static fn (int $id): bool => $id > 0
+        )));
+
+        if (!empty($clientIds)) {
+            $rutaUpper = mb_strtoupper($rutaClean);
+            $prioridadPorCliente = [];
+
+            foreach (array_chunk($clientIds, 1000) as $chunkIds) {
+                $filasRuteo = DB::connection('supervisor')->table('pan_ruteo')
+                    ->whereIn('cliente_id', $chunkIds)
+                    ->select(['cliente_id', 'ruta', 'estado'])
+                    ->get();
+
+                foreach ($filasRuteo as $fr) {
+                    $cid = (int) ($fr->cliente_id ?? 0);
+                    if ($cid <= 0) {
+                        continue;
+                    }
+                    $estRaw = trim((string) ($fr->estado ?? ''));
+                    $estUpper = mb_strtoupper($estRaw);
+                    $rutaRowUpper = mb_strtoupper(trim((string) ($fr->ruta ?? '')));
+
+                    $esMismaRuta = $rutaRowUpper !== '' && $rutaRowUpper === $rutaUpper;
+                    $esActivo = in_array($estUpper, ['ACTIVO', 'ACTIVA', 'VIGENTE'], true);
+
+                    $prio = ($esMismaRuta ? 4 : 0) + ($esActivo ? 2 : 0) + ($estRaw !== '' ? 1 : 0);
+                    if (!isset($prioridadPorCliente[$cid]) || $prio > $prioridadPorCliente[$cid]) {
+                        $prioridadPorCliente[$cid] = $prio;
+                        $estadosPorCliente[$cid] = $estRaw;
+                    }
+                }
+            }
+        }
+
         $clientes = [];
         foreach ($fechasPorCliente as $cKey => $fechasCli) {
             $metricasCli = $this->calcMetricasNodo($fechasCli, $mesesMeta, 2);
             $shareCli = $totalRtTy > 0 ? round(($metricasCli['total_ty'] / $totalRtTy) * 100.0, 1) : 0.0;
             $shareCliLy = $totalRtLy > 0 ? round(($metricasCli['total_ly'] / $totalRtLy) * 100.0, 1) : 0.0;
+            $cid = (int) $nombresCliente[$cKey]['cliente_id'];
 
             $clientes[] = array_merge([
                 'cliente_key' => $cKey,
-                'cliente_id' => $nombresCliente[$cKey]['cliente_id'],
+                'cliente_id' => $cid,
                 'cliente' => $nombresCliente[$cKey]['cliente'],
+                'estado' => $cid > 0 ? ($estadosPorCliente[$cid] ?? null) : null,
                 'share_pct' => $shareCli,
                 'share_ly_pct' => $shareCliLy,
             ], $metricasCli);
