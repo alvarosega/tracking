@@ -1195,8 +1195,8 @@
                 <!-- Escala Térmica Continua del Mapa de Calor -->
                 <div class="space-y-1 pb-1.5 border-b border-black/[0.06]">
                   <div
-                    class="h-2.5 w-full rounded-full border border-black/10"
-                    style="background: linear-gradient(to right, #2563EB 0%, #06B6D4 22%, #22C55E 45%, #FACC15 68%, #F97316 85%, #DC2626 100%);"
+                    class="h-2.5 w-full rounded-full border border-black/15"
+                    style="background: linear-gradient(to right, #1D4ED8 0%, #06B6D4 20%, #16A34A 40%, #FACC15 62%, #F97316 80%, #EF4444 92%, #991B1B 100%);"
                   ></div>
                   <div class="flex items-center justify-between text-[9px] font-semibold text-[#86868B]">
                     <span>Menor intensidad</span>
@@ -1721,14 +1721,15 @@ const mapaCapas = ref({
   puntos: false,
 });
 
-// Gradiente térmico clásico de mapa de calor (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo)
+// Gradiente térmico clásico de alto contraste (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo -> Carmesí)
 const GRADIENTE_TERMICO_CLASICO = {
-  0.12: '#2563EB',
-  0.32: '#06B6D4',
-  0.52: '#22C55E',
-  0.72: '#FACC15',
-  0.88: '#F97316',
-  1.00: '#DC2626',
+  0.08: '#1D4ED8',
+  0.24: '#06B6D4',
+  0.44: '#16A34A',
+  0.64: '#FACC15',
+  0.82: '#F97316',
+  0.95: '#EF4444',
+  1.00: '#991B1B',
 };
 
 const menuCapasAbierto = ref(false);
@@ -1752,9 +1753,9 @@ const CONFIG_HEATMAPS = {
           getIntensity: c => {
             const v = Number(c.unidades || 0);
             if (v <= 0) return 0;
-            if (v > 100) return Math.min(0.85 + ((v - 100) / 250) * 0.15, 1.0);
-            if (v >= 30) return 0.50 + ((v - 30) / 70) * 0.30;
-            return 0.18 + (v / 30) * 0.28;
+            if (v > 100) return Math.min(1.05 + ((v - 100) / 220) * 0.35, 1.4);
+            if (v >= 30) return 0.52 + ((v - 30) / 70) * 0.28;
+            return 0.12 + (v / 30) * 0.18;
           },
         };
       }
@@ -1771,9 +1772,9 @@ const CONFIG_HEATMAPS = {
           getIntensity: c => {
             const v = Number(c.cajas || 0);
             if (v <= 0) return 0;
-            if (v > 5) return Math.min(0.85 + ((v - 5) / 10) * 0.15, 1.0);
-            if (v >= 1.5) return 0.50 + ((v - 1.5) / 3.5) * 0.30;
-            return 0.18 + (v / 1.5) * 0.28;
+            if (v > 5) return Math.min(1.05 + ((v - 5) / 10) * 0.35, 1.4);
+            if (v >= 1.5) return 0.52 + ((v - 1.5) / 3.5) * 0.28;
+            return 0.12 + (v / 1.5) * 0.18;
           },
         };
       }
@@ -1789,9 +1790,9 @@ const CONFIG_HEATMAPS = {
         getIntensity: c => {
           const v = Number(c.venta_mtd || 0);
           if (v <= 0) return 0;
-          if (v > 1000) return Math.min(0.85 + ((v - 1000) / 2500) * 0.15, 1.0);
-          if (v >= 500) return 0.50 + ((v - 500) / 500) * 0.30;
-          return 0.18 + (v / 500) * 0.28;
+          if (v > 1000) return Math.min(1.05 + ((v - 1000) / 2000) * 0.35, 1.4);
+          if (v >= 500) return 0.52 + ((v - 500) / 500) * 0.28;
+          return 0.12 + (v / 500) * 0.18;
         },
       };
     },
@@ -1808,7 +1809,14 @@ const CONFIG_HEATMAPS = {
         { key: 'frec_1', label: 'Ocasional (1 factura)', color: '#06B6D4', test: c => (c.facturas_efectivas || 0) === 1 },
         { key: 'frec_0', label: 'Sin facturas (0)', color: '#94A3B8', test: c => (c.facturas_efectivas || 0) <= 0 },
       ],
-      getIntensity: c => (c.facturas_efectivas || 0) <= 0 ? 0 : Math.min(Math.max((c.facturas_efectivas || 0) / 4, 0.25), 1.0),
+      getIntensity: c => {
+        const v = Number(c.facturas_efectivas || 0);
+        if (v <= 0) return 0;
+        if (v >= 4) return 1.35;
+        if (v === 3) return 0.90;
+        if (v === 2) return 0.55;
+        return 0.20;
+      },
     }),
   },
   penetracion: {
@@ -2478,7 +2486,7 @@ function inicializarMapa() {
   mapaInstancia.on('zoomend', () => {
     const canvasHeat = document.querySelectorAll('.leaflet-heatmap-layer');
     canvasHeat.forEach(c => {
-      c.style.opacity = '0.85';
+      c.style.opacity = '0.94';
     });
   });
 
@@ -2593,7 +2601,7 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
 
     // Agregar punto ponderado a la capa térmica unificada (clientes con intensidad 0 no generan calor)
     if (calorActivo && (info.intensity || 0) > 0) {
-      const peso = Math.max(0.12, Math.min(1.0, info.intensity));
+      const peso = Math.max(0.10, Math.min(1.4, info.intensity));
       puntosCalor.push([lat, lon, peso]);
     }
 
@@ -2616,14 +2624,14 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
   // Orden inverso para apilar los marcadores de mayor valor encima
   const opcionesOrdenadas = [...(cfg?.opciones || [])].reverse();
 
-  // Capa térmica única con espectro continuo clásico (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo)
+  // Capa térmica única con espectro continuo clásico de alto contraste
   if (calorActivo && typeof L.heatLayer === 'function' && puntosCalor.length > 0) {
     const heatLayer = L.heatLayer(puntosCalor, {
-      radius: 28,
-      blur: 22,
+      radius: 24,
+      blur: 17,
       maxZoom: 15,
-      max: 1.0,
-      minOpacity: 0.30,
+      max: 1.4,
+      minOpacity: 0.08,
       gradient: GRADIENTE_TERMICO_CLASICO,
     }).addTo(mapaInstancia);
 
@@ -2632,7 +2640,7 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     nextTick(() => {
       const canvasHeat = document.querySelectorAll('.leaflet-heatmap-layer');
       canvasHeat.forEach(c => {
-        c.style.opacity = '0.84';
+        c.style.opacity = '0.94';
       });
     });
   }
