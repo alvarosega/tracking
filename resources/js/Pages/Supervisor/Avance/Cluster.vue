@@ -325,7 +325,7 @@
               </thead>
 
               <tbody class="divide-y divide-black/[0.05] bg-white/80 font-mono tabular-nums">
-                <!-- Fila 1: Sell Out TY (Con botón para desplegar subnivel por Cluster) -->
+                <!-- ── FILA 1: SELL OUT TY (Desplegable por Cluster) ── -->
                 <tr
                   @click="clusterGrafico = null"
                   class="hover:bg-blue-50/25 transition-colors cursor-pointer"
@@ -339,13 +339,13 @@
                       <button
                         v-if="clusters.length > 0"
                         type="button"
-                        @click.stop="clustersExpandidos = !clustersExpandidos"
+                        @click.stop="tyExpandido = !tyExpandido"
                         class="w-5 h-5 rounded hover:bg-black/[0.06] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
-                        :title="clustersExpandidos ? 'Ocultar desglose por cluster' : 'Desplegar desglose por cluster'"
+                        :title="tyExpandido ? 'Colapsar clusters de Sell Out TY' : 'Desplegar clusters de Sell Out TY'"
                       >
                         <svg
                           class="w-3.5 h-3.5 transition-transform duration-150"
-                          :class="clustersExpandidos ? 'rotate-90 text-[#0071E3]' : ''"
+                          :class="tyExpandido ? 'rotate-90 text-[#0071E3]' : ''"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -367,150 +367,172 @@
                     :key="'ty-' + m.key"
                     @mouseenter="hoverMesIdx = idx"
                     @mouseleave="hoverMesIdx = null"
-                    class="py-2.5 px-3 text-right font-bold text-[#1D1D1F] whitespace-nowrap transition-colors"
+                    class="py-2.5 px-3 text-right whitespace-nowrap transition-colors"
                     :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                    :title="tooltipCeldaTotal(m)"
                   >
-                    {{ formatNum(valorMesDe(sellOut, m.key).ty) }}
+                    <div class="inline-flex items-baseline justify-end gap-1.5">
+                      <span class="font-bold text-[#1D1D1F]">{{ formatNum(valorMesDe(sellOut, m.key).ty) }}</span>
+                      <span class="text-[9.5px] font-bold" :class="colorVariacion(valorMesDe(sellOut, m.key).crec_pct)">
+                        {{ formatPct(valorMesDe(sellOut, m.key).crec_pct) }}
+                      </span>
+                    </div>
                   </td>
-                  <td class="py-2.5 px-4 text-right font-bold text-[#1D1D1F] bg-[#F8F8FA] border-l border-black/[0.08] whitespace-nowrap">
-                    {{ formatNum(sellOut.total_ty) }}
+                  <td class="py-2.5 px-4 text-right bg-[#F8F8FA] border-l border-black/[0.08] whitespace-nowrap">
+                    <div class="inline-flex items-baseline justify-end gap-1.5">
+                      <span class="font-bold text-[#1D1D1F]">{{ formatNum(sellOut.total_ty) }}</span>
+                      <span class="text-[10px] font-bold" :class="colorVariacion(sellOut.crec_total_pct)">
+                        {{ formatPct(sellOut.crec_total_pct) }}
+                      </span>
+                    </div>
                   </td>
                 </tr>
 
-                <!-- Fila 2: Sell Out LY -->
-                <tr class="hover:bg-blue-50/25 transition-colors">
-                  <td class="sticky left-0 z-10 bg-white py-2 px-4 pl-9 font-sans font-semibold text-[#6E6E73] border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap">
-                    Sell Out LY
-                  </td>
-                  <td
-                    v-for="(m, idx) in meses"
-                    :key="'ly-' + m.key"
-                    @mouseenter="hoverMesIdx = idx"
-                    @mouseleave="hoverMesIdx = null"
-                    class="py-2 px-3 text-right text-[#6E6E73] whitespace-nowrap transition-colors"
-                    :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
-                  >
-                    {{ formatNum(valorMesDe(sellOut, m.key).ly) }}
-                  </td>
-                  <td class="py-2 px-4 text-right font-semibold text-[#6E6E73] bg-[#F8F8FA] border-l border-black/[0.08] whitespace-nowrap">
-                    {{ formatNum(sellOut.total_ly) }}
-                  </td>
-                </tr>
-
-                <!-- Fila 3: Diferencia -->
-                <tr class="hover:bg-blue-50/25 transition-colors">
-                  <td class="sticky left-0 z-10 bg-white py-2 px-4 pl-9 font-sans font-semibold text-[#6E6E73] border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap">
-                    Diferencia ({{ unidad }})
-                  </td>
-                  <td
-                    v-for="(m, idx) in meses"
-                    :key="'dif-' + m.key"
-                    @mouseenter="hoverMesIdx = idx"
-                    @mouseleave="hoverMesIdx = null"
-                    class="py-2 px-3 text-right font-semibold whitespace-nowrap transition-colors"
-                    :class="[colorVariacion(valorMesDe(sellOut, m.key).dif), hoverMesIdx === idx ? 'bg-blue-50/40' : '']"
-                  >
-                    {{ formatDif(valorMesDe(sellOut, m.key).dif) }}
-                  </td>
-                  <td
-                    class="py-2 px-4 text-right font-bold bg-[#F8F8FA] border-l border-black/[0.08] whitespace-nowrap"
-                    :class="colorVariacion(sellOut.dif_total)"
-                  >
-                    {{ formatDif(sellOut.dif_total) }}
-                  </td>
-                </tr>
-
-                <!-- Fila 4: Crecimiento % -->
-                <tr class="bg-[#FAFAFC] hover:bg-blue-50/25 transition-colors">
-                  <td class="sticky left-0 z-10 bg-[#FAFAFC] py-2 px-4 pl-9 font-sans font-bold text-[#1D1D1F] border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap">
-                    Crecimiento vs LY
-                  </td>
-                  <td
-                    v-for="(m, idx) in meses"
-                    :key="'crec-' + m.key"
-                    @mouseenter="hoverMesIdx = idx"
-                    @mouseleave="hoverMesIdx = null"
-                    class="py-2 px-3 text-right font-bold whitespace-nowrap transition-colors"
-                    :class="[colorVariacion(valorMesDe(sellOut, m.key).crec_pct), hoverMesIdx === idx ? 'bg-blue-50/40' : '']"
-                  >
-                    {{ formatPct(valorMesDe(sellOut, m.key).crec_pct) }}
-                  </td>
-                  <td
-                    class="py-2 px-4 text-right font-bold bg-[#F2F2F5] border-l border-black/[0.08] whitespace-nowrap"
-                    :class="colorVariacion(sellOut.crec_total_pct)"
-                  >
-                    {{ formatPct(sellOut.crec_total_pct) }}
-                  </td>
-                </tr>
-
-                <!-- ── SUBNIVEL POR CLUSTER (Desplegable) ── -->
-                <template v-if="clustersExpandidos && clusters.length > 0">
-                  <tr class="bg-[#F5F5F7]/80">
-                    <td
-                      :colspan="meses.length + 2"
-                      class="sticky left-0 z-10 py-1.5 px-4 text-[9.5px] font-sans font-bold uppercase tracking-wider text-[#6E6E73]"
-                    >
-                      Desglose por Cluster (clic en una fila para ver su tendencia en el gráfico)
-                    </td>
-                  </tr>
-
+                <!-- Subnivel Clusters dentro de Sell Out TY -->
+                <template v-if="tyExpandido && clusters.length > 0">
                   <tr
                     v-for="cl in clusters"
-                    :key="cl.cluster"
+                    :key="'ty-cl-' + cl.cluster"
                     @click="seleccionarClusterGrafico(cl.cluster)"
-                    class="hover:bg-blue-50/30 transition-colors cursor-pointer"
-                    :class="clusterGrafico === cl.cluster ? 'bg-blue-50/50' : ''"
+                    class="bg-[#FAFAFC]/70 hover:bg-blue-50/35 transition-colors cursor-pointer"
+                    :class="clusterGrafico === cl.cluster ? 'bg-blue-50/55' : ''"
                   >
                     <td
-                      class="sticky left-0 z-10 py-2 pl-7 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap"
-                      :class="clusterGrafico === cl.cluster ? 'bg-[#EDF5FF]' : 'bg-white'"
+                      class="sticky left-0 z-10 py-1.5 pl-9 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap"
+                      :class="clusterGrafico === cl.cluster ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
                     >
                       <div class="flex items-center justify-between gap-2">
                         <span
-                          class="font-semibold text-[11px]"
-                          :class="clusterGrafico === cl.cluster ? 'text-[#0071E3] font-bold' : 'text-[#1D1D1F]'"
+                          class="text-[11px]"
+                          :class="clusterGrafico === cl.cluster ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-medium'"
                         >
                           {{ cl.cluster }}
                         </span>
-                        <span class="text-[9.5px] font-mono text-[#86868B]">
+                        <span class="text-[9px] font-mono text-[#86868B]">
                           {{ Number(cl.share_pct || 0).toFixed(1) }}%
                         </span>
                       </div>
                     </td>
-
                     <td
                       v-for="(m, idx) in meses"
-                      :key="cl.cluster + '-' + m.key"
+                      :key="'ty-' + cl.cluster + '-' + m.key"
                       @mouseenter="hoverMesIdx = idx"
                       @mouseleave="hoverMesIdx = null"
                       class="py-1.5 px-3 text-right whitespace-nowrap transition-colors"
                       :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
                       :title="tooltipCeldaCluster(cl, m)"
                     >
-                      <div class="font-semibold text-[#1D1D1F] leading-tight">
-                        {{ formatNum(valorMesDe(cl, m.key).ty) }}
-                      </div>
-                      <div
-                        class="text-[9.5px] font-semibold leading-tight"
-                        :class="colorVariacion(valorMesDe(cl, m.key).crec_pct)"
-                      >
-                        {{ formatPct(valorMesDe(cl, m.key).crec_pct) }}
+                      <div class="inline-flex items-baseline justify-end gap-1.5">
+                        <span class="text-[#1D1D1F] font-medium">{{ formatNum(valorMesDe(cl, m.key).ty) }}</span>
+                        <span class="text-[9.5px] font-semibold" :class="colorVariacion(valorMesDe(cl, m.key).crec_pct)">
+                          {{ formatPct(valorMesDe(cl, m.key).crec_pct) }}
+                        </span>
                       </div>
                     </td>
-
                     <td
-                      class="py-1.5 px-4 text-right bg-[#F8F8FA] border-l border-black/[0.08] whitespace-nowrap"
-                      :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)} | Dif: ${formatDif(cl.dif_total)}`"
+                      class="py-1.5 px-4 text-right bg-[#F5F5F7]/70 border-l border-black/[0.08] whitespace-nowrap"
+                      :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
                     >
-                      <div class="font-bold text-[#1D1D1F] leading-tight">
-                        {{ formatNum(cl.total_ty) }}
+                      <div class="inline-flex items-baseline justify-end gap-1.5">
+                        <span class="font-semibold text-[#1D1D1F]">{{ formatNum(cl.total_ty) }}</span>
+                        <span class="text-[9.5px] font-bold" :class="colorVariacion(cl.crec_total_pct)">
+                          {{ formatPct(cl.crec_total_pct) }}
+                        </span>
                       </div>
-                      <div
-                        class="text-[9.5px] font-bold leading-tight"
-                        :class="colorVariacion(cl.crec_total_pct)"
+                    </td>
+                  </tr>
+                </template>
+
+                <!-- ── FILA 2: SELL OUT LY (Desplegable por Cluster) ── -->
+                <tr
+                  @click="clusterGrafico = null"
+                  class="hover:bg-blue-50/25 transition-colors cursor-pointer"
+                >
+                  <td class="sticky left-0 z-10 bg-white py-2.5 px-3 font-sans font-bold text-[#6E6E73] border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap">
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        v-if="clusters.length > 0"
+                        type="button"
+                        @click.stop="lyExpandido = !lyExpandido"
+                        class="w-5 h-5 rounded hover:bg-black/[0.06] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                        :title="lyExpandido ? 'Colapsar clusters de Sell Out LY' : 'Desplegar clusters de Sell Out LY'"
                       >
-                        {{ formatPct(cl.crec_total_pct) }}
+                        <svg
+                          class="w-3.5 h-3.5 transition-transform duration-150"
+                          :class="lyExpandido ? 'rotate-90 text-[#0071E3]' : ''"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                      <span>Sell Out LY</span>
+                      <span
+                        v-if="clusters.length > 0"
+                        class="text-[9px] font-mono font-semibold text-[#86868B] bg-black/[0.04] px-1.5 py-0.2 rounded"
+                      >
+                        {{ clusters.length }}
+                      </span>
+                    </div>
+                  </td>
+                  <td
+                    v-for="(m, idx) in meses"
+                    :key="'ly-' + m.key"
+                    @mouseenter="hoverMesIdx = idx"
+                    @mouseleave="hoverMesIdx = null"
+                    class="py-2.5 px-3 text-right font-semibold text-[#6E6E73] whitespace-nowrap transition-colors"
+                    :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                    :title="tooltipCeldaTotal(m)"
+                  >
+                    {{ formatNum(valorMesDe(sellOut, m.key).ly) }}
+                  </td>
+                  <td class="py-2.5 px-4 text-right font-bold text-[#6E6E73] bg-[#F8F8FA] border-l border-black/[0.08] whitespace-nowrap">
+                    {{ formatNum(sellOut.total_ly) }}
+                  </td>
+                </tr>
+
+                <!-- Subnivel Clusters dentro de Sell Out LY -->
+                <template v-if="lyExpandido && clusters.length > 0">
+                  <tr
+                    v-for="cl in clusters"
+                    :key="'ly-cl-' + cl.cluster"
+                    @click="seleccionarClusterGrafico(cl.cluster)"
+                    class="bg-[#FAFAFC]/70 hover:bg-blue-50/35 transition-colors cursor-pointer"
+                    :class="clusterGrafico === cl.cluster ? 'bg-blue-50/55' : ''"
+                  >
+                    <td
+                      class="sticky left-0 z-10 py-1.5 pl-9 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap"
+                      :class="clusterGrafico === cl.cluster ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span
+                          class="text-[11px]"
+                          :class="clusterGrafico === cl.cluster ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73] font-medium'"
+                        >
+                          {{ cl.cluster }}
+                        </span>
+                        <span class="text-[9px] font-mono text-[#86868B]">
+                          {{ shareClusterLy(cl).toFixed(1) }}%
+                        </span>
                       </div>
+                    </td>
+                    <td
+                      v-for="(m, idx) in meses"
+                      :key="'ly-' + cl.cluster + '-' + m.key"
+                      @mouseenter="hoverMesIdx = idx"
+                      @mouseleave="hoverMesIdx = null"
+                      class="py-1.5 px-3 text-right text-[#6E6E73] whitespace-nowrap transition-colors"
+                      :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                      :title="tooltipCeldaCluster(cl, m)"
+                    >
+                      {{ formatNum(valorMesDe(cl, m.key).ly) }}
+                    </td>
+                    <td
+                      class="py-1.5 px-4 text-right font-semibold text-[#6E6E73] bg-[#F5F5F7]/70 border-l border-black/[0.08] whitespace-nowrap"
+                      :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
+                    >
+                      {{ formatNum(cl.total_ly) }}
                     </td>
                   </tr>
                 </template>
@@ -560,7 +582,8 @@ const sellOut = ref(null)
 const clusters = ref([])
 const unidad = ref('Bs')
 
-const clustersExpandidos = ref(true)
+const tyExpandido = ref(true)
+const lyExpandido = ref(false)
 const clusterGrafico = ref(null)
 
 const svgContainerRef = ref(null)
@@ -621,9 +644,20 @@ function valorMesDe(nodo, key) {
   return nodo?.valores_mes?.[key] || { ty: 0, ly: 0, dif: 0, crec_pct: 0 }
 }
 
+function tooltipCeldaTotal(m) {
+  const v = valorMesDe(sellOut.value, m.key)
+  return `${m.etiqueta} | TY: ${unidad.value} ${formatNum(v.ty)} | LY: ${unidad.value} ${formatNum(v.ly)} | Crec: ${formatPct(v.crec_pct)}`
+}
+
 function tooltipCeldaCluster(cl, m) {
   const v = valorMesDe(cl, m.key)
-  return `${cl.cluster} · ${m.etiqueta} | TY: ${unidad.value} ${formatNum(v.ty)} | LY: ${unidad.value} ${formatNum(v.ly)} | Dif: ${formatDif(v.dif)} (${formatPct(v.crec_pct)})`
+  return `${cl.cluster} · ${m.etiqueta} | TY: ${unidad.value} ${formatNum(v.ty)} | LY: ${unidad.value} ${formatNum(v.ly)} | Crec: ${formatPct(v.crec_pct)}`
+}
+
+function shareClusterLy(cl) {
+  const totLy = Number(sellOut.value?.total_ly || 0)
+  if (totLy <= 0) return 0
+  return (Number(cl?.total_ly || 0) / totLy) * 100
 }
 
 function obtenerXMes(idx) {
