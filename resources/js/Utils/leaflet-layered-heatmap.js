@@ -164,10 +164,56 @@ export const ThermalFieldHeatmapLayer = L.Layer.extend({
     this._redraw();
   },
 
-  _renderizarCampo(puntos, radius, lut, esGris = false) {
+  _fusionarPuntosPorCelda(puntos, cellSize, esGris = false) {
+    const w = this._canvas.width;
+    const h = this._canvas.height;
+    const pad = Math.max(48, cellSize * 3);
+    const grid = new Map();
+
+    for (let i = 0; i < puntos.length; i++) {
+      const p = puntos[i];
+      const pt = this._map.latLngToContainerPoint([p[0], p[1]]);
+      if (pt.x < -pad || pt.y < -pad || pt.x > w + pad || pt.y > h + pad) continue;
+
+      const gx = Math.floor(pt.x / cellSize);
+      const gy = Math.floor(pt.y / cellSize);
+      const key = `${gx}_${gy}`;
+      const temp = esGris ? 0.86 : Math.max(0.08, Math.min(1.0, p[2] || 0.2));
+
+      const cell = grid.get(key);
+      if (cell) {
+        // Ponderar centroide por temperatura para mantener el foco en el punto más caliente
+        const peso = Math.max(0.15, temp);
+        const nuevoPeso = cell.peso + peso;
+        cell.x = (cell.x * cell.peso + pt.x * peso) / nuevoPeso;
+        cell.y = (cell.y * cell.peso + pt.y * peso) / nuevoPeso;
+        cell.peso = nuevoPeso;
+        cell.count += 1;
+        // Conservar el rango máximo del grupo (puntos iguales se fusionan manteniendo su color)
+        if (temp > cell.temp) {
+          cell.temp = temp;
+        }
+      } else {
+        grid.set(key, {
+          x: pt.x,
+          y: pt.y,
+          temp,
+          peso: Math.max(0.15, temp),
+          count: 1,
+        });
+      }
+    }
+
+    return Array.from(grid.values());
+  },
+
+  _renderizarCampo(puntos, radius, cellSize, lut, esGris = false) {
     const w = this._canvas.width;
     const h = this._canvas.height;
     const bCtx = this._bufCtx;
+
+    const fusionados = this._fusionarPuntosPorCelda(puntos, cellSize, esGris);
+    if (fusionados.length === 0) return;
 
     bCtx.globalCompositeOperation = 'source-over';
     bCtx.fillStyle = 'rgb(0,0,0)';
@@ -176,21 +222,17 @@ export const ThermalFieldHeatmapLayer = L.Layer.extend({
     // MAX-blending nativo en Canvas 2D: conserva contornos térmicos sin saturar rangos bajos
     bCtx.globalCompositeOperation = 'lighten';
 
-    const r = Math.max(14, Math.round(radius));
-    let dibujados = 0;
+    const baseR = Math.max(16, Math.round(radius));
 
-    for (let i = 0; i < puntos.length; i++) {
-      const p = puntos[i];
-      const pt = this._map.latLngToContainerPoint([p[0], p[1]]);
-      if (pt.x < -r || pt.y < -r || pt.x > w + r || pt.y > h + r) continue;
-
-      const peak = esGris ? 220 : Math.round(Math.max(0.08, Math.min(1.0, p[2] || 0.2)) * 255);
+    for (let i = 0; i < fusionados.length; i++) {
+      const f = fusionados[i];
+      // Al fusionarse varios puntos cercanos, el radio crece suavemente para formar una zona unificada
+      const factorFusion = 1 + Math.min(0.45, Math.log2(f.count) * 0.14);
+      const r = Math.round(baseR * factorFusion);
+      const peak = esGris ? 220 : Math.round(f.temp * 255);
       const stamp = this._getStamp(r, peak);
-      bCtx.drawImage(stamp, pt.x - r, pt.y - r);
-      dibujados++;
+      bCtx.drawImage(stamp, f.x - r, f.y - r);
     }
-
-    if (dibujados === 0) return;
 
     const img = bCtx.getImageData(0, 0, w, h);
     const data = img.data;
@@ -220,16 +262,19 @@ export const ThermalFieldHeatmapLayer = L.Layer.extend({
     if (w === 0 || h === 0) return;
 
     const zoom = this._map.getZoom();
-    const zoomFactor = Math.max(0.75, Math.min(1.6, 0.85 + (zoom - 12) * 0.14));
+    // Al alejar el zoom (zoom bajo), la celda de fusión y el radio crecen para fundir zonas cercanas;
+    // al acercar (zoom alto), se separan para mostrar cada cliente con precisión.
+    const cellSize = zoom <= 11 ? 24 : zoom <= 12 ? 20 : zoom <= 13 ? 16 : zoom <= 14 ? 12 : zoom <= 15 ? 8 : 5;
+    const zoomFactor = zoom <= 11 ? 1.25 : zoom <= 12 ? 1.15 : zoom <= 13 ? 1.05 : zoom <= 14 ? 0.95 : zoom <= 15 ? 0.85 : 0.75;
 
     // 1. Base gris difusa para clientes con 0 Bs (Sin Venta)
     if (this._puntosCero && this._puntosCero.length > 0) {
-      this._renderizarCampo(this._puntosCero, this.options.zeroRadius * zoomFactor, this._lutGris, true);
+      this._renderizarCampo(this._puntosCero, this.options.zeroRadius * zoomFactor, cellSize, this._lutGris, true);
     }
 
     // 2. Campo térmico continuo (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo) encima
     if (this._puntosTermicos && this._puntosTermicos.length > 0) {
-      this._renderizarCampo(this._puntosTermicos, this.options.radius * zoomFactor, this._lutTermica, false);
+      this._renderizarCampo(this._puntosTermicos, this.options.radius * zoomFactor, cellSize, this._lutTermica, false);
     }
   },
 
