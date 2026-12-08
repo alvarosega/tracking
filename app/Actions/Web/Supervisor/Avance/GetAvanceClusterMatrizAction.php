@@ -25,27 +25,13 @@ class GetAvanceClusterMatrizAction
 
     /**
      * Genera la matriz mensual unificada de Sell Out (TY vs LY) con jerarquía:
-     * Sell Out -> Cluster -> Ruta -> Grupo de Subcliente (tipo_negocio).
+     * Sell Out -> Cluster -> Ruta (los clientes de cada ruta se cargan bajo demanda).
      */
     public function execute(
         ?string $fechaInicio = null,
         ?string $fechaCorte = null,
     ): array {
-        if ($fechaInicio && $fechaCorte) {
-            $fIni = Carbon::parse($fechaInicio);
-            $fCorte = Carbon::parse($fechaCorte);
-        } else {
-            $catalogo = $this->catalogoAction->execute();
-            $dMax = $catalogo['max_fecha'] ? Carbon::parse($catalogo['max_fecha']) : Carbon::today();
-            $dDefIni = $catalogo['fecha_inicio_default'] ? Carbon::parse($catalogo['fecha_inicio_default']) : $dMax->copy()->startOfYear();
-
-            $fIni = $fechaInicio ? Carbon::parse($fechaInicio) : $dDefIni;
-            $fCorte = $fechaCorte ? Carbon::parse($fechaCorte) : $dMax;
-        }
-
-        if ($fIni->greaterThan($fCorte)) {
-            [$fIni, $fCorte] = [$fCorte, $fIni];
-        }
+        [$fIni, $fCorte] = $this->resolverRangoFechas($fechaInicio, $fechaCorte);
 
         $mesesMeta = $this->generarMesesRango($fIni, $fCorte);
         if (empty($mesesMeta)) {
@@ -76,7 +62,6 @@ class GetAvanceClusterMatrizAction
             ->select([
                 DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
                 DB::raw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta"),
-                DB::raw("COALESCE(NULLIF(TRIM(tipo_negocio), ''), 'SIN SUBCLIENTE') as subcliente"),
                 DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
                 'monto_final as valor',
             ]);
@@ -86,29 +71,25 @@ class GetAvanceClusterMatrizAction
             ->select([
                 'cluster',
                 'ruta',
-                'subcliente',
                 'fecha_norm',
                 DB::raw('SUM(valor) as valor'),
             ])
-            ->groupBy('cluster', 'ruta', 'subcliente', 'fecha_norm')
+            ->groupBy('cluster', 'ruta', 'fecha_norm')
             ->get();
 
         $fechasEmpresa = [];
         $fechasPorCluster = [];
         $fechasPorClusterRuta = [];
-        $fechasPorClusterRutaSub = [];
 
         foreach ($rawRows as $r) {
             $cl = (string) ($r->cluster ?: 'SIN CLUSTER');
             $rt = (string) ($r->ruta ?: 'SIN RUTA');
-            $sc = (string) ($r->subcliente ?: 'SIN SUBCLIENTE');
             $fVal = substr((string) $r->fecha_norm, 0, 10);
             $vVal = (float) ($r->valor ?? 0.0);
 
             $fechasEmpresa[$fVal] = ($fechasEmpresa[$fVal] ?? 0.0) + $vVal;
             $fechasPorCluster[$cl][$fVal] = ($fechasPorCluster[$cl][$fVal] ?? 0.0) + $vVal;
             $fechasPorClusterRuta[$cl][$rt][$fVal] = ($fechasPorClusterRuta[$cl][$rt][$fVal] ?? 0.0) + $vVal;
-            $fechasPorClusterRutaSub[$cl][$rt][$sc][$fVal] = ($fechasPorClusterRutaSub[$cl][$rt][$sc][$fVal] ?? 0.0) + $vVal;
         }
 
         $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2);
@@ -133,26 +114,10 @@ class GetAvanceClusterMatrizAction
                 $shareRt = $totalClTy > 0 ? round(($totalRtTy / $totalClTy) * 100.0, 1) : 0.0;
                 $shareRtLy = $totalClLy > 0 ? round(($totalRtLy / $totalClLy) * 100.0, 1) : 0.0;
 
-                $subNodes = [];
-                foreach ($fechasPorClusterRutaSub[$cl][$rt] ?? [] as $sc => $fechasSc) {
-                    $metricasSc = $this->calcMetricasNodo($fechasSc, $mesesMeta, 2);
-                    $shareSc = $totalRtTy > 0 ? round(($metricasSc['total_ty'] / $totalRtTy) * 100.0, 1) : 0.0;
-                    $shareScLy = $totalRtLy > 0 ? round(($metricasSc['total_ly'] / $totalRtLy) * 100.0, 1) : 0.0;
-
-                    $subNodes[] = array_merge([
-                        'subcliente' => $sc,
-                        'share_pct' => $shareSc,
-                        'share_ly_pct' => $shareScLy,
-                    ], $metricasSc);
-                }
-
-                usort($subNodes, fn ($a, $b) => $b['total_ty'] <=> $a['total_ty']);
-
                 $rutasNodes[] = array_merge([
                     'ruta' => $rt,
                     'share_pct' => $shareRt,
                     'share_ly_pct' => $shareRtLy,
-                    'subclientes' => $subNodes,
                 ], $metricasRt);
             }
 
@@ -174,6 +139,138 @@ class GetAvanceClusterMatrizAction
             'fecha_inicio' => $fIni->format('Y-m-d'),
             'fecha_corte' => $fCorte->format('Y-m-d'),
         ];
+    }
+
+    /**
+     * Genera el desglose mensual TY vs LY por cliente para un cluster y ruta específicos.
+     */
+    public function executeClientesRuta(
+        string $cluster,
+        string $ruta,
+        ?string $fechaInicio = null,
+        ?string $fechaCorte = null,
+    ): array {
+        $clusterClean = trim($cluster);
+        $rutaClean = trim($ruta);
+
+        [$fIni, $fCorte] = $this->resolverRangoFechas($fechaInicio, $fechaCorte);
+        $mesesMeta = $this->generarMesesRango($fIni, $fCorte);
+
+        if ($clusterClean === '' || $rutaClean === '' || empty($mesesMeta)) {
+            return [
+                'cluster' => $clusterClean,
+                'ruta' => $rutaClean,
+                'clientes' => [],
+            ];
+        }
+
+        $minTy = min(array_column($mesesMeta, 'ty_ini'));
+        $maxTy = max(array_column($mesesMeta, 'ty_fin'));
+        $minLy = min(array_column($mesesMeta, 'ly_ini'));
+        $maxLy = max(array_column($mesesMeta, 'ly_fin_full'));
+
+        $baseQuery = DB::connection('supervisor')->table('fact_ventas')
+            ->where(function ($q): void {
+                $q->whereNull('revertida')->orWhereRaw("LOWER(TRIM(revertida)) != 'si'");
+            })
+            ->where('monto_final', '>', 0)
+            ->where(function ($q) use ($minTy, $maxTy, $minLy, $maxLy): void {
+                $q->whereBetween('fecha_norm', [$minTy, $maxTy])
+                  ->orWhereBetween('fecha_norm', [$minLy, $maxLy]);
+            })
+            ->whereRaw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') = ?", [$clusterClean])
+            ->whereRaw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') = ?", [$rutaClean])
+            ->select([
+                DB::raw('COALESCE(cliente_id, 0) as cliente_id'),
+                DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N') as cliente"),
+                DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
+                'monto_final as valor',
+            ]);
+
+        $rawRows = DB::connection('supervisor')->query()
+            ->fromSub($baseQuery, 'sub')
+            ->select([
+                'cliente_id',
+                DB::raw('MAX(cliente) as cliente'),
+                'fecha_norm',
+                DB::raw('SUM(valor) as valor'),
+            ])
+            ->groupBy('cliente_id', 'fecha_norm')
+            ->get();
+
+        $fechasPorCliente = [];
+        $nombresCliente = [];
+        $fechasRuta = [];
+
+        foreach ($rawRows as $r) {
+            $cid = (int) ($r->cliente_id ?? 0);
+            $cKey = $cid > 0 ? "id_{$cid}" : 'nm_' . strtoupper(trim((string) ($r->cliente ?? 'CLIENTE S/N')));
+            $fVal = substr((string) $r->fecha_norm, 0, 10);
+            $vVal = (float) ($r->valor ?? 0.0);
+
+            if (!isset($nombresCliente[$cKey]) || trim((string) $r->cliente) !== '') {
+                $nombresCliente[$cKey] = [
+                    'cliente_id' => $cid,
+                    'cliente' => trim((string) ($r->cliente ?: 'CLIENTE S/N')),
+                ];
+            }
+
+            $fechasPorCliente[$cKey][$fVal] = ($fechasPorCliente[$cKey][$fVal] ?? 0.0) + $vVal;
+            $fechasRuta[$fVal] = ($fechasRuta[$fVal] ?? 0.0) + $vVal;
+        }
+
+        $metricasRuta = $this->calcMetricasNodo($fechasRuta, $mesesMeta, 2);
+        $totalRtTy = (float) $metricasRuta['total_ty'];
+        $totalRtLy = (float) $metricasRuta['total_ly'];
+
+        $clientes = [];
+        foreach ($fechasPorCliente as $cKey => $fechasCli) {
+            $metricasCli = $this->calcMetricasNodo($fechasCli, $mesesMeta, 2);
+            $shareCli = $totalRtTy > 0 ? round(($metricasCli['total_ty'] / $totalRtTy) * 100.0, 1) : 0.0;
+            $shareCliLy = $totalRtLy > 0 ? round(($metricasCli['total_ly'] / $totalRtLy) * 100.0, 1) : 0.0;
+
+            $clientes[] = array_merge([
+                'cliente_key' => $cKey,
+                'cliente_id' => $nombresCliente[$cKey]['cliente_id'],
+                'cliente' => $nombresCliente[$cKey]['cliente'],
+                'share_pct' => $shareCli,
+                'share_ly_pct' => $shareCliLy,
+            ], $metricasCli);
+        }
+
+        usort($clientes, fn ($a, $b) => $b['total_ty'] <=> $a['total_ty'] ?: $b['total_ly'] <=> $a['total_ly']);
+
+        return [
+            'cluster' => $clusterClean,
+            'ruta' => $rutaClean,
+            'clientes' => $clientes,
+        ];
+    }
+
+    /**
+     * Resuelve el rango [fIni, fCorte] normalizado.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function resolverRangoFechas(?string $fechaInicio, ?string $fechaCorte): array
+    {
+        if ($fechaInicio && $fechaCorte) {
+            $fIni = Carbon::parse($fechaInicio);
+            $fCorte = Carbon::parse($fechaCorte);
+        } else {
+            $catalogo = $this->catalogoAction->execute();
+            $dMax = $catalogo['max_fecha'] ? Carbon::parse($catalogo['max_fecha']) : Carbon::today();
+            $dDefIni = $catalogo['fecha_inicio_default'] ? Carbon::parse($catalogo['fecha_inicio_default']) : $dMax->copy()->startOfYear();
+
+            $fIni = $fechaInicio ? Carbon::parse($fechaInicio) : $dDefIni;
+            $fCorte = $fechaCorte ? Carbon::parse($fechaCorte) : $dMax;
+        }
+
+        if ($fIni->greaterThan($fCorte)) {
+            [$fIni, $fCorte] = [$fCorte, $fIni];
+        }
+
+        return [$fIni, $fCorte];
     }
 
     /**

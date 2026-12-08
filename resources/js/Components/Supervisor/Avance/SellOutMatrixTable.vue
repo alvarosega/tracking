@@ -32,8 +32,8 @@
       <table class="w-full text-left border-separate border-spacing-0 text-[11.5px]">
         <thead>
           <tr class="bg-[#F8F8FA] text-[#6E6E73] text-[10px] font-bold uppercase tracking-wider">
-            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[260px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
-              Sell Out / Cluster / Ruta / Subcliente
+            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[265px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
+              Sell Out / Cluster / Ruta / Cliente
             </th>
             <th
               v-for="(m, idx) in meses"
@@ -266,13 +266,22 @@
                       <div class="flex items-center justify-between gap-2 pl-2 border-l border-black/[0.1]">
                         <div class="flex items-center gap-1 min-w-0">
                           <button
-                            v-if="rt.subclientes?.length"
                             type="button"
-                            @click.stop="toggleRuta(cl.cluster, rt.ruta)"
+                            @click.stop="onToggleRuta(cl.cluster, rt.ruta)"
                             class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
-                            :title="estaRutaExpandida(cl.cluster, rt.ruta) ? 'Ocultar grupos de subcliente' : 'Desplegar grupos de subcliente'"
+                            :title="estaRutaExpandida(cl.cluster, rt.ruta) ? 'Ocultar clientes' : 'Desplegar clientes'"
                           >
                             <svg
+                              v-if="estaCargandoRuta(cl.cluster, rt.ruta)"
+                              class="w-3 h-3 animate-spin text-[#0071E3]"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                            >
+                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                            </svg>
+                            <svg
+                              v-else
                               class="w-3 h-3 transition-transform duration-150"
                               :class="estaRutaExpandida(cl.cluster, rt.ruta) ? 'rotate-90 text-[#0071E3]' : ''"
                               fill="none"
@@ -282,15 +291,17 @@
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                             </svg>
                           </button>
-                          <span v-else class="w-4 h-4 shrink-0"></span>
                           <span
                             class="text-[11px] truncate"
                             :class="esRutaActiva(cl.cluster, rt.ruta) ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-medium'"
                           >
                             {{ rt.ruta }}
                           </span>
-                          <span v-if="rt.subclientes?.length" class="text-[8.5px] font-mono text-[#AEAEB2]">
-                            ({{ rt.subclientes.length }})
+                          <span
+                            v-if="clientesDeRuta(cl.cluster, rt.ruta).length > 0"
+                            class="text-[8.5px] font-mono text-[#AEAEB2]"
+                          >
+                            ({{ clientesDeRuta(cl.cluster, rt.ruta).length }})
                           </span>
                         </div>
                         <span class="text-[9px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro del cluster">
@@ -348,81 +359,125 @@
                   </tr>
 
                   <!-- ══════════════════════════════════════════════════════════ -->
-                  <!-- NIVEL 3: GRUPOS DE SUBCLIENTE DENTRO DE LA RUTA            -->
+                  <!-- NIVEL 3: CLIENTES DENTRO DE LA RUTA (Carga bajo demanda)   -->
                   <!-- ══════════════════════════════════════════════════════════ -->
-                  <template v-if="estaRutaExpandida(cl.cluster, rt.ruta) && rt.subclientes?.length">
-                    <tr
-                      v-for="sc in rt.subclientes"
-                      :key="'sc-' + cl.cluster + '-' + rt.ruta + '-' + sc.subcliente"
-                      @click="onClickSubcliente(cl.cluster, rt.ruta, sc.subcliente)"
-                      class="transition-colors cursor-pointer group"
-                      :class="esSubclienteActivo(cl.cluster, rt.ruta, sc.subcliente) ? 'bg-blue-50/45' : 'bg-[#FCFDFE] hover:bg-blue-50/20'"
-                    >
+                  <template v-if="estaRutaExpandida(cl.cluster, rt.ruta)">
+                    <!-- Cargando clientes -->
+                    <tr v-if="estaCargandoRuta(cl.cluster, rt.ruta)" class="bg-[#FCFDFE]">
                       <td
-                        class="sticky left-0 z-20 py-1.5 pl-16 pr-3.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.02)] whitespace-nowrap transition-colors"
-                        :class="esSubclienteActivo(cl.cluster, rt.ruta, sc.subcliente) ? 'bg-[#EDF5FF]' : 'bg-[#FCFDFE] group-hover:bg-[#F9FBFF]'"
+                        :colspan="meses.length + 2"
+                        class="sticky left-0 z-20 py-2.5 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]"
                       >
-                        <div class="flex items-center justify-between gap-2 pl-2.5 border-l border-dashed border-black/[0.12]">
-                          <span
-                            class="text-[10.5px] truncate max-w-[145px]"
-                            :class="esSubclienteActivo(cl.cluster, rt.ruta, sc.subcliente) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
-                            :title="sc.subcliente"
-                          >
-                            {{ sc.subcliente }}
-                          </span>
-                          <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
-                            {{ Number(sc.share_pct || 0).toFixed(1) }}%
-                          </span>
-                        </div>
-                      </td>
-
-                      <td
-                        v-for="(m, idx) in meses"
-                        :key="'sc-' + cl.cluster + '-' + rt.ruta + '-' + sc.subcliente + '-' + m.key"
-                        @mouseenter="$emit('update:hoverMesIdx', idx)"
-                        @mouseleave="$emit('update:hoverMesIdx', null)"
-                        class="py-1.5 px-3 text-right text-[10.5px] whitespace-nowrap transition-colors"
-                        :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
-                        :title="tooltipNodo(sc, `${cl.cluster} · ${rt.ruta} · ${sc.subcliente}`, m)"
-                      >
-                        <div class="inline-flex flex-col items-end">
-                          <div class="inline-flex items-center justify-end gap-1.5">
-                            <span class="text-[#3A3A3C]">{{ formatNum(valorMesDe(sc, m.key).ty) }}</span>
-                            <span
-                              class="min-w-[44px] text-right text-[9px] font-semibold"
-                              :class="colorVariacion(valorMesDe(sc, m.key).crec_pct)"
-                            >
-                              {{ formatPct(valorMesDe(sc, m.key).crec_pct) }}
-                            </span>
-                          </div>
-                          <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
-                            <span>{{ formatNum(valorMesDe(sc, m.key).ly) }}</span>
-                            <span class="min-w-[44px]"></span>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td
-                        class="sticky right-0 z-20 py-1.5 px-4 text-right text-[10.5px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)]"
-                        :class="esSubclienteActivo(cl.cluster, rt.ruta, sc.subcliente) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                      >
-                        <div class="inline-flex flex-col items-end">
-                          <div class="inline-flex items-center justify-end gap-1.5">
-                            <span class="font-medium text-[#3A3A3C]">{{ formatNum(sc.total_ty) }}</span>
-                            <span
-                              class="min-w-[46px] text-right text-[9px] font-bold"
-                              :class="colorVariacion(sc.crec_total_pct)"
-                            >
-                              {{ formatPct(sc.crec_total_pct) }}
-                            </span>
-                          </div>
-                          <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
-                            <span>{{ formatNum(sc.total_ly) }}</span>
-                            <span class="min-w-[46px]"></span>
-                          </div>
+                        <div class="inline-flex items-center gap-2">
+                          <span class="w-3 h-3 border-2 border-[#0071E3] border-t-transparent rounded-full animate-spin"></span>
+                          <span>Cargando clientes de {{ rt.ruta }}...</span>
                         </div>
                       </td>
                     </tr>
+
+                    <!-- Buscador rápido inline cuando la ruta tiene más de 10 clientes -->
+                    <tr
+                      v-else-if="clientesDeRuta(cl.cluster, rt.ruta).length > 10"
+                      class="bg-[#F8F9FB]"
+                    >
+                      <td
+                        class="sticky left-0 z-20 bg-[#F8F9FB] py-1.5 pl-16 pr-3.5 font-sans border-r border-black/[0.07]"
+                      >
+                        <input
+                          :value="filtroClienteRuta(cl.cluster, rt.ruta)"
+                          @input="setFiltroClienteRuta(cl.cluster, rt.ruta, $event.target.value)"
+                          @click.stop
+                          type="text"
+                          placeholder="Filtrar cliente..."
+                          class="w-full px-2 py-1 text-[10.5px] bg-white border border-black/[0.08] rounded-[6px] focus:outline-none focus:border-[#0071E3] text-[#1D1D1F] placeholder-[#AEAEB2]"
+                        />
+                      </td>
+                      <td :colspan="meses.length + 1" class="bg-[#F8F9FB] px-3 py-1.5 font-sans text-[10px] text-[#86868B]">
+                        {{ clientesFiltradosDeRuta(cl.cluster, rt.ruta).length }} de {{ clientesDeRuta(cl.cluster, rt.ruta).length }} clientes
+                      </td>
+                    </tr>
+
+                    <!-- Filas de clientes -->
+                    <template v-if="!estaCargandoRuta(cl.cluster, rt.ruta)">
+                      <tr
+                        v-for="cli in clientesFiltradosDeRuta(cl.cluster, rt.ruta)"
+                        :key="'cli-' + cl.cluster + '-' + rt.ruta + '-' + cli.cliente_key"
+                        @click="onClickCliente(cl.cluster, rt.ruta, cli)"
+                        class="transition-colors cursor-pointer group"
+                        :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-blue-50/45' : 'bg-[#FCFDFE] hover:bg-blue-50/20'"
+                      >
+                        <td
+                          class="sticky left-0 z-20 py-1.5 pl-16 pr-3.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.02)] whitespace-nowrap transition-colors"
+                          :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FCFDFE] group-hover:bg-[#F9FBFF]'"
+                        >
+                          <div class="flex items-center justify-between gap-2 pl-2.5 border-l border-dashed border-black/[0.12]">
+                            <span
+                              class="text-[10.5px] truncate max-w-[165px]"
+                              :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
+                              :title="cli.cliente_id > 0 ? `${cli.cliente} (ID ${cli.cliente_id})` : cli.cliente"
+                            >
+                              {{ cli.cliente }}
+                            </span>
+                            <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
+                              {{ Number(cli.share_pct || 0).toFixed(1) }}%
+                            </span>
+                          </div>
+                        </td>
+
+                        <td
+                          v-for="(m, idx) in meses"
+                          :key="'cli-' + cli.cliente_key + '-' + m.key"
+                          @mouseenter="$emit('update:hoverMesIdx', idx)"
+                          @mouseleave="$emit('update:hoverMesIdx', null)"
+                          class="py-1.5 px-3 text-right text-[10.5px] whitespace-nowrap transition-colors"
+                          :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                          :title="tooltipNodo(cli, `${cl.cluster} · ${rt.ruta} · ${cli.cliente}`, m)"
+                        >
+                          <div class="inline-flex flex-col items-end">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                              <span class="text-[#3A3A3C]">{{ formatNum(valorMesDe(cli, m.key).ty) }}</span>
+                              <span
+                                class="min-w-[44px] text-right text-[9px] font-semibold"
+                                :class="colorVariacion(valorMesDe(cli, m.key).crec_pct)"
+                              >
+                                {{ formatPct(valorMesDe(cli, m.key).crec_pct) }}
+                              </span>
+                            </div>
+                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
+                              <span>{{ formatNum(valorMesDe(cli, m.key).ly) }}</span>
+                              <span class="min-w-[44px]"></span>
+                            </div>
+                          </div>
+                        </td>
+
+                        <td
+                          class="sticky right-0 z-20 py-1.5 px-4 text-right text-[10.5px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)]"
+                          :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
+                        >
+                          <div class="inline-flex flex-col items-end">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                              <span class="font-medium text-[#3A3A3C]">{{ formatNum(cli.total_ty) }}</span>
+                              <span
+                                class="min-w-[46px] text-right text-[9px] font-bold"
+                                :class="colorVariacion(cli.crec_total_pct)"
+                              >
+                                {{ formatPct(cli.crec_total_pct) }}
+                              </span>
+                            </div>
+                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
+                              <span>{{ formatNum(cli.total_ly) }}</span>
+                              <span class="min-w-[46px]"></span>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+
+                      <tr v-if="clientesFiltradosDeRuta(cl.cluster, rt.ruta).length === 0" class="bg-[#FCFDFE]">
+                        <td :colspan="meses.length + 2" class="py-2 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]">
+                          Sin clientes coincidentes en esta ruta.
+                        </td>
+                      </tr>
+                    </template>
                   </template>
                 </template>
               </template>
@@ -441,6 +496,8 @@ const props = defineProps({
   meses: { type: Array, default: () => [] },
   sellOut: { type: Object, required: true },
   clusters: { type: Array, default: () => [] },
+  clientesPorRuta: { type: Object, default: () => ({}) },
+  cargandoClientesRuta: { type: Object, default: () => ({}) },
   unidad: { type: String, default: 'Bs' },
   fechaInicio: { type: String, default: '' },
   fechaCorte: { type: String, default: '' },
@@ -448,11 +505,12 @@ const props = defineProps({
   hoverMesIdx: { type: Number, default: null },
 })
 
-const emit = defineEmits(['seleccionar', 'update:hoverMesIdx'])
+const emit = defineEmits(['seleccionar', 'update:hoverMesIdx', 'cargar-clientes'])
 
 const sellOutExpandido = ref(true)
 const clustersExpandidos = ref({})
 const rutasExpandidas = ref({})
+const filtrosClientePorRuta = ref({})
 
 const todoExpandido = computed(() => {
   if (!sellOutExpandido.value) return false
@@ -485,16 +543,54 @@ function estaClusterExpandido(cluster) {
   return Boolean(clustersExpandidos.value[cluster])
 }
 
-function toggleRuta(cluster, ruta) {
-  const key = `${cluster}::${ruta}`
+function claveRuta(cluster, ruta) {
+  return `${cluster}::${ruta}`
+}
+
+function onToggleRuta(cluster, ruta) {
+  const key = claveRuta(cluster, ruta)
+  const abrir = !rutasExpandidas.value[key]
   rutasExpandidas.value = {
     ...rutasExpandidas.value,
-    [key]: !rutasExpandidas.value[key],
+    [key]: abrir,
+  }
+  if (abrir && !props.clientesPorRuta[key] && !props.cargandoClientesRuta[key]) {
+    emit('cargar-clientes', { cluster, ruta })
   }
 }
 
 function estaRutaExpandida(cluster, ruta) {
-  return Boolean(rutasExpandidas.value[`${cluster}::${ruta}`])
+  return Boolean(rutasExpandidas.value[claveRuta(cluster, ruta)])
+}
+
+function estaCargandoRuta(cluster, ruta) {
+  return Boolean(props.cargandoClientesRuta[claveRuta(cluster, ruta)])
+}
+
+function clientesDeRuta(cluster, ruta) {
+  return props.clientesPorRuta[claveRuta(cluster, ruta)] || []
+}
+
+function filtroClienteRuta(cluster, ruta) {
+  return filtrosClientePorRuta.value[claveRuta(cluster, ruta)] || ''
+}
+
+function setFiltroClienteRuta(cluster, ruta, val) {
+  filtrosClientePorRuta.value = {
+    ...filtrosClientePorRuta.value,
+    [claveRuta(cluster, ruta)]: val,
+  }
+}
+
+function clientesFiltradosDeRuta(cluster, ruta) {
+  const lista = clientesDeRuta(cluster, ruta)
+  const q = filtroClienteRuta(cluster, ruta).trim().toLowerCase()
+  if (!q) return lista
+  return lista.filter((c) => {
+    const nombre = String(c.cliente || '').toLowerCase()
+    const idStr = String(c.cliente_id || '')
+    return nombre.includes(q) || idStr.includes(q)
+  })
 }
 
 function onClickCluster(cluster) {
@@ -513,11 +609,16 @@ function onClickRuta(cluster, ruta) {
   }
 }
 
-function onClickSubcliente(cluster, ruta, subcliente) {
-  if (esSubclienteActivo(cluster, ruta, subcliente)) {
+function onClickCliente(cluster, ruta, cli) {
+  if (esClienteActivo(cluster, ruta, cli.cliente_key)) {
     emit('seleccionar', { cluster, ruta })
   } else {
-    emit('seleccionar', { cluster, ruta, subcliente })
+    emit('seleccionar', {
+      cluster,
+      ruta,
+      clienteKey: cli.cliente_key,
+      clienteLabel: cli.cliente,
+    })
   }
 }
 
@@ -526,14 +627,14 @@ function esClusterActivo(cluster) {
 }
 
 function esRutaActiva(cluster, ruta) {
-  return Boolean(props.seleccion?.cluster === cluster && props.seleccion?.ruta === ruta && !props.seleccion?.subcliente)
+  return Boolean(props.seleccion?.cluster === cluster && props.seleccion?.ruta === ruta && !props.seleccion?.clienteKey)
 }
 
-function esSubclienteActivo(cluster, ruta, subcliente) {
+function esClienteActivo(cluster, ruta, clienteKey) {
   return Boolean(
     props.seleccion?.cluster === cluster &&
     props.seleccion?.ruta === ruta &&
-    props.seleccion?.subcliente === subcliente
+    props.seleccion?.clienteKey === clienteKey
   )
 }
 

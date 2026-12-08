@@ -464,6 +464,26 @@ class SupervisorAvanceController extends Controller
     }
 
     /**
+     * Devuelve el desglose mensual TY vs LY por cliente para una ruta y cluster específicos.
+     */
+    public function clusterClientes(Request $request, GetAvanceClusterMatrizAction $action): JsonResponse
+    {
+        $cluster = (string) $request->input('cluster', '');
+        $ruta = (string) $request->input('ruta', '');
+        $fechaInicio = $request->input('fecha_inicio') ? (string) $request->input('fecha_inicio') : null;
+        $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
+
+        $data = $action->executeClientesRuta(
+            cluster: $cluster,
+            ruta: $ruta,
+            fechaInicio: $fechaInicio,
+            fechaCorte: $fechaCorte,
+        );
+
+        return response()->json($data);
+    }
+
+    /**
      * Devuelve el catálogo de filtros disponible para Cluster vs LY.
      */
     public function clusterCatalogo(GetAvanceClusterCatalogoAction $action): JsonResponse

@@ -36,18 +36,18 @@
               type="button"
               @click="$emit('seleccionar', { cluster: seleccion.cluster, ruta: seleccion.ruta })"
               class="font-bold uppercase tracking-wider transition-colors cursor-pointer"
-              :class="!seleccion.subcliente ? 'text-[#0071E3]' : 'text-[#86868B] hover:text-[#0071E3]'"
+              :class="!seleccion.clienteKey ? 'text-[#0071E3]' : 'text-[#86868B] hover:text-[#0071E3]'"
             >
               {{ seleccion.ruta }}
             </button>
           </template>
 
-          <template v-if="seleccion?.subcliente">
+          <template v-if="seleccion?.clienteKey">
             <svg class="w-3 h-3 text-[#C7C7CC]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
             </svg>
-            <span class="font-bold uppercase tracking-wider text-[#0071E3]">
-              {{ seleccion.subcliente }}
+            <span class="font-bold uppercase tracking-wider text-[#0071E3] truncate max-w-[240px]" :title="seleccion.clienteLabel">
+              {{ seleccion.clienteLabel }}
             </span>
           </template>
         </div>

@@ -86,6 +86,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::middleware('module.access:avance,cluster')->group(function () {
             Route::get('/cluster', [SupervisorAvanceController::class, 'cluster'])->name('cluster');
             Route::post('/cluster/matriz', [SupervisorAvanceController::class, 'clusterMatriz'])->name('cluster.matriz');
+            Route::post('/cluster/clientes', [SupervisorAvanceController::class, 'clusterClientes'])->name('cluster.clientes');
             Route::get('/cluster/catalogo', [SupervisorAvanceController::class, 'clusterCatalogo'])->name('cluster.catalogo');
         });
 

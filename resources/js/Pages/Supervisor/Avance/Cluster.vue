@@ -115,12 +115,15 @@
           :meses="meses"
           :sell-out="sellOut"
           :clusters="clusters"
+          :clientes-por-ruta="clientesPorRuta"
+          :cargando-clientes-ruta="cargandoClientesRuta"
           :unidad="unidad"
           :fecha-inicio="fechaInicioAplicada"
           :fecha-corte="fechaCorteAplicada"
           :seleccion="seleccionGrafico"
           v-model:hoverMesIdx="hoverMesIdx"
           @seleccionar="seleccionGrafico = $event"
+          @cargar-clientes="cargarClientesRuta"
         />
       </template>
 
@@ -164,6 +167,8 @@ const errorMensaje = ref('')
 const meses = ref([])
 const sellOut = ref(null)
 const clusters = ref([])
+const clientesPorRuta = ref({})
+const cargandoClientesRuta = ref({})
 const unidad = ref('Bs')
 
 const seleccionGrafico = ref(null)
@@ -173,6 +178,8 @@ async function ejecutarConsulta() {
   cargando.value = true
   errorMensaje.value = ''
   hoverMesIdx.value = null
+  clientesPorRuta.value = {}
+  cargandoClientesRuta.value = {}
 
   try {
     const { data } = await axios.post('/supervisor/avance/cluster/matriz', {
@@ -195,10 +202,7 @@ async function ejecutarConsulta() {
         const rtFound = (clFound.rutas || []).find((r) => r.ruta === seleccionGrafico.value.ruta)
         if (!rtFound) {
           seleccionGrafico.value = { cluster: clFound.cluster }
-        } else if (
-          seleccionGrafico.value.subcliente &&
-          !(rtFound.subclientes || []).some((s) => s.subcliente === seleccionGrafico.value.subcliente)
-        ) {
+        } else if (seleccionGrafico.value.clienteKey) {
           seleccionGrafico.value = { cluster: clFound.cluster, ruta: rtFound.ruta }
         }
       }
@@ -210,6 +214,29 @@ async function ejecutarConsulta() {
   }
 }
 
+async function cargarClientesRuta({ cluster, ruta }) {
+  const key = `${cluster}::${ruta}`
+  if (clientesPorRuta.value[key] || cargandoClientesRuta.value[key]) return
+
+  cargandoClientesRuta.value = { ...cargandoClientesRuta.value, [key]: true }
+  try {
+    const { data } = await axios.post('/supervisor/avance/cluster/clientes', {
+      cluster,
+      ruta,
+      fecha_inicio: fechaInicioAplicada.value || fechaInicio.value || null,
+      fecha_corte: fechaCorteAplicada.value || fechaCorte.value || null,
+    })
+    clientesPorRuta.value = {
+      ...clientesPorRuta.value,
+      [key]: Array.isArray(data?.clientes) ? data.clientes : [],
+    }
+  } catch {
+    clientesPorRuta.value = { ...clientesPorRuta.value, [key]: [] }
+  } finally {
+    cargandoClientesRuta.value = { ...cargandoClientesRuta.value, [key]: false }
+  }
+}
+
 const serieActivaGrafico = computed(() => {
   if (seleccionGrafico.value) {
     const clFound = clusters.value.find((c) => c.cluster === seleccionGrafico.value.cluster)
@@ -217,9 +244,10 @@ const serieActivaGrafico = computed(() => {
       if (seleccionGrafico.value.ruta) {
         const rtFound = (clFound.rutas || []).find((r) => r.ruta === seleccionGrafico.value.ruta)
         if (rtFound) {
-          if (seleccionGrafico.value.subcliente) {
-            const scFound = (rtFound.subclientes || []).find((s) => s.subcliente === seleccionGrafico.value.subcliente)
-            if (scFound) return scFound
+          if (seleccionGrafico.value.clienteKey) {
+            const listaCli = clientesPorRuta.value[`${clFound.cluster}::${rtFound.ruta}`] || []
+            const cliFound = listaCli.find((c) => c.cliente_key === seleccionGrafico.value.clienteKey)
+            if (cliFound) return cliFound
           }
           return rtFound
         }
