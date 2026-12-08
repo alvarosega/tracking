@@ -15,12 +15,16 @@ class GetAvanceClusterMatrizAction
         9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dic',
     ];
 
+    private const ORDEN_ESTANDAR_CLUSTERS = [
+        'TDB', 'MZO', 'MAY', 'MICROMERCADO', 'FARMACIAS', 'OTROS', 'PROVINCIA',
+    ];
+
     public function __construct(
         private readonly GetAvanceClusterCatalogoAction $catalogoAction,
     ) {}
 
     /**
-     * Genera la matriz mensual de Sell Out (TY vs LY) para el rango [fechaInicio .. fechaCorte].
+     * Genera la matriz mensual de Sell Out (TY vs LY) y su subnivel por cluster para [fechaInicio .. fechaCorte].
      */
     public function execute(
         ?string $fechaInicio = null,
@@ -47,6 +51,7 @@ class GetAvanceClusterMatrizAction
             return [
                 'meses' => [],
                 'sell_out' => null,
+                'clusters' => [],
                 'unidad' => 'Bs',
                 'fecha_inicio' => $fIni->format('Y-m-d'),
                 'fecha_corte' => $fCorte->format('Y-m-d'),
@@ -58,7 +63,7 @@ class GetAvanceClusterMatrizAction
         $minLy = min(array_column($mesesMeta, 'ly_ini'));
         $maxLy = max(array_column($mesesMeta, 'ly_fin_full'));
 
-        $rawRows = DB::connection('supervisor')->table('fact_ventas')
+        $baseQuery = DB::connection('supervisor')->table('fact_ventas')
             ->where(function ($q): void {
                 $q->whereNull('revertida')->orWhereRaw("LOWER(TRIM(revertida)) != 'si'");
             })
@@ -68,23 +73,53 @@ class GetAvanceClusterMatrizAction
                   ->orWhereBetween('fecha_norm', [$minLy, $maxLy]);
             })
             ->select([
+                DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
                 DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
-                DB::raw('SUM(monto_final) as valor'),
+                'monto_final as valor',
+            ]);
+
+        $rawRows = DB::connection('supervisor')->query()
+            ->fromSub($baseQuery, 'sub')
+            ->select([
+                'cluster',
+                'fecha_norm',
+                DB::raw('SUM(valor) as valor'),
             ])
-            ->groupBy('fecha_norm')
+            ->groupBy('cluster', 'fecha_norm')
             ->get();
 
         $fechasEmpresa = [];
+        $fechasPorCluster = [];
+
         foreach ($rawRows as $r) {
+            $cl = (string) ($r->cluster ?: 'SIN CLUSTER');
             $fVal = substr((string) $r->fecha_norm, 0, 10);
-            $fechasEmpresa[$fVal] = ($fechasEmpresa[$fVal] ?? 0.0) + (float) ($r->valor ?? 0.0);
+            $vVal = (float) ($r->valor ?? 0.0);
+
+            $fechasEmpresa[$fVal] = ($fechasEmpresa[$fVal] ?? 0.0) + $vVal;
+            $fechasPorCluster[$cl][$fVal] = ($fechasPorCluster[$cl][$fVal] ?? 0.0) + $vVal;
         }
 
         $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2);
+        $totalGeneralTy = (float) $sellOut['total_ty'];
+
+        $nombresOrdenados = $this->ordenarClusters(array_keys($fechasPorCluster));
+        $clusters = [];
+
+        foreach ($nombresOrdenados as $cl) {
+            $metricas = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2);
+            $share = $totalGeneralTy > 0 ? round(($metricas['total_ty'] / $totalGeneralTy) * 100.0, 1) : 0.0;
+
+            $clusters[] = array_merge([
+                'cluster' => $cl,
+                'share_pct' => $share,
+            ], $metricas);
+        }
 
         return [
             'meses' => $mesesMeta,
             'sell_out' => $sellOut,
+            'clusters' => $clusters,
             'unidad' => 'Bs',
             'fecha_inicio' => $fIni->format('Y-m-d'),
             'fecha_corte' => $fCorte->format('Y-m-d'),
@@ -203,5 +238,25 @@ class GetAvanceClusterMatrizAction
             'dif_total' => round($difTotal, $decimales),
             'crec_total_pct' => round($crecTotalPct, 1),
         ];
+    }
+
+    /**
+     * Ordena los clusters según el estándar comercial conocido.
+     */
+    private function ordenarClusters(array $clusters): array
+    {
+        $ordenados = [];
+        foreach (self::ORDEN_ESTANDAR_CLUSTERS as $c) {
+            if (in_array($c, $clusters, true)) {
+                $ordenados[] = $c;
+            }
+        }
+        sort($clusters);
+        foreach ($clusters as $c) {
+            if (!in_array($c, $ordenados, true)) {
+                $ordenados[] = $c;
+            }
+        }
+        return $ordenados;
     }
 }
