@@ -1362,10 +1362,10 @@ import ClienteFotosModal from '@/Pages/Supervisor/Preventas/ClienteFotosModal.vu
 import { useAvanceStore } from '@/Stores/avanceStore';
 import { mapsConfig } from '@/Config/maps.js';
 
-// Leaflet & Mapa de Calor Térmico Real (Campo MAX Gaussiano)
+// Leaflet & Superficie Térmica Continua IDW
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { createThermalFieldHeatmap } from '@/Utils/leaflet-layered-heatmap.js';
+import { createThermalSurfaceHeatmap } from '@/Utils/leaflet-layered-heatmap.js';
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
@@ -2587,9 +2587,27 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
   const puntosActivos = Boolean(mapaCapas.value.puntos);
   const cfg = configCriterioActual.value;
 
-  // Separar puntos en 0 (base gris) y puntos con venta (campo térmico MAX con contornos continuos)
-  const puntosTermicos = [];
-  const puntosCero = [];
+  // Construir mapa de niveles normalizados [0..1] y colores exactos en orden ascendente (ej. Gris -> Azul -> Verde -> Naranja -> Rojo)
+  const opcionesOrdenadas = [...(cfg?.opciones || [])].reverse();
+  const totalNiveles = opcionesOrdenadas.length;
+  const nivelPorKey = {};
+  const importanciaPorKey = {};
+  const coloresOrdenados = [];
+
+  opcionesOrdenadas.forEach((op, idx) => {
+    coloresOrdenados.push(op.color);
+    const nivel = totalNiveles > 1 ? idx / (totalNiveles - 1) : 1.0;
+    nivelPorKey[op.key] = nivel;
+    // Importancia progresiva: en zonas mixtas al alejar zoom, los rangos superiores destacan sobre el gris,
+    // pero en puntos aislados o del mismo rango el factor se cancela y conserva exactamente su único color.
+    importanciaPorKey[op.key] = Math.pow(1.48, idx);
+  });
+
+  const primeraEsCero = totalNiveles > 0 && (
+    opcionesOrdenadas[0].key.endsWith('_cero') || opcionesOrdenadas[0].key.endsWith('_0')
+  );
+
+  const puntosSuperficie = [];
   const markersPorCategoria = {};
   if (cfg?.opciones) {
     cfg.opciones.forEach(op => {
@@ -2609,12 +2627,12 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     if (!permiso) continue;
 
     if (calorActivo) {
-      const intensidad = Number(info.intensity || 0);
-      if (intensidad > 0) {
-        puntosTermicos.push([lat, lon, Math.max(0.14, Math.min(1.0, intensidad))]);
-      } else {
-        puntosCero.push([lat, lon]);
-      }
+      puntosSuperficie.push({
+        lat,
+        lng: lon,
+        level: nivelPorKey[info.key] ?? 0,
+        importance: importanciaPorKey[info.key] ?? 1.0,
+      });
     }
 
     if (puntosActivos) {
@@ -2633,12 +2651,12 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     }
   }
 
-  const opcionesOrdenadas = [...(cfg?.opciones || [])].reverse();
-
-  if (calorActivo && (puntosTermicos.length > 0 || puntosCero.length > 0)) {
-    const heatLayer = createThermalFieldHeatmap(puntosTermicos, puntosCero, {
-      radius: 40,
-      zeroRadius: 30,
+  if (calorActivo && puntosSuperficie.length > 0) {
+    const heatLayer = createThermalSurfaceHeatmap(puntosSuperficie, coloresOrdenados, {
+      step: 4,
+      maxOpacity: 0.82,
+      zeroOpacity: 0.56,
+      tieneBaseCero: primeraEsCero,
     }).addTo(mapaInstancia);
     capasTermicas.push(heatLayer);
   }
