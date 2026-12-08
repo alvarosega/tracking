@@ -448,26 +448,16 @@ class SupervisorAvanceController extends Controller
     }
 
     /**
-     * Devuelve la matriz comparativa de ventas por cluster vs LY y desglose multinivel.
+     * Devuelve la matriz mensual de Sell Out vs LY para el rango seleccionado.
      */
     public function clusterMatriz(Request $request, GetAvanceClusterMatrizAction $action): JsonResponse
     {
         $fechaInicio = $request->input('fecha_inicio') ? (string) $request->input('fecha_inicio') : null;
         $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
-        $canales = (array) $request->input('canales', []);
-        $rutas = (array) $request->input('rutas', []);
-        $clusters = (array) $request->input('clusters', []);
-        $metrica = (string) $request->input('metrica', 'monto');
-        $agrupacion = (string) $request->input('agrupacion', 'cluster_jerarquia');
 
         $data = $action->execute(
             fechaInicio: $fechaInicio,
             fechaCorte: $fechaCorte,
-            canales: $canales,
-            rutas: $rutas,
-            clusters: $clusters,
-            metrica: $metrica,
-            agrupacion: $agrupacion
         );
 
         return response()->json($data);
