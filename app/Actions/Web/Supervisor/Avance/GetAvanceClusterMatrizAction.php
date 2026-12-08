@@ -24,7 +24,7 @@ class GetAvanceClusterMatrizAction
     ) {}
 
     /**
-     * Genera la matriz mensual de Sell Out (TY vs LY) y su subnivel por cluster para [fechaInicio .. fechaCorte].
+     * Genera la matriz mensual de Sell Out (TY vs LY) con subniveles por cluster y ruta.
      */
     public function execute(
         ?string $fechaInicio = null,
@@ -74,6 +74,7 @@ class GetAvanceClusterMatrizAction
             })
             ->select([
                 DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
+                DB::raw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta"),
                 DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
                 'monto_final as valor',
             ]);
@@ -82,22 +83,26 @@ class GetAvanceClusterMatrizAction
             ->fromSub($baseQuery, 'sub')
             ->select([
                 'cluster',
+                'ruta',
                 'fecha_norm',
                 DB::raw('SUM(valor) as valor'),
             ])
-            ->groupBy('cluster', 'fecha_norm')
+            ->groupBy('cluster', 'ruta', 'fecha_norm')
             ->get();
 
         $fechasEmpresa = [];
         $fechasPorCluster = [];
+        $fechasPorClusterRuta = [];
 
         foreach ($rawRows as $r) {
             $cl = (string) ($r->cluster ?: 'SIN CLUSTER');
+            $rt = (string) ($r->ruta ?: 'SIN RUTA');
             $fVal = substr((string) $r->fecha_norm, 0, 10);
             $vVal = (float) ($r->valor ?? 0.0);
 
             $fechasEmpresa[$fVal] = ($fechasEmpresa[$fVal] ?? 0.0) + $vVal;
             $fechasPorCluster[$cl][$fVal] = ($fechasPorCluster[$cl][$fVal] ?? 0.0) + $vVal;
+            $fechasPorClusterRuta[$cl][$rt][$fVal] = ($fechasPorClusterRuta[$cl][$rt][$fVal] ?? 0.0) + $vVal;
         }
 
         $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2);
@@ -107,13 +112,28 @@ class GetAvanceClusterMatrizAction
         $clusters = [];
 
         foreach ($nombresOrdenados as $cl) {
-            $metricas = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2);
-            $share = $totalGeneralTy > 0 ? round(($metricas['total_ty'] / $totalGeneralTy) * 100.0, 1) : 0.0;
+            $metricasCl = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2);
+            $totalClTy = (float) $metricasCl['total_ty'];
+            $shareCl = $totalGeneralTy > 0 ? round(($totalClTy / $totalGeneralTy) * 100.0, 1) : 0.0;
+
+            $rutasNodes = [];
+            foreach ($fechasPorClusterRuta[$cl] ?? [] as $rt => $fechasRt) {
+                $metricasRt = $this->calcMetricasNodo($fechasRt, $mesesMeta, 2);
+                $shareRt = $totalClTy > 0 ? round(($metricasRt['total_ty'] / $totalClTy) * 100.0, 1) : 0.0;
+
+                $rutasNodes[] = array_merge([
+                    'ruta' => $rt,
+                    'share_pct' => $shareRt,
+                ], $metricasRt);
+            }
+
+            usort($rutasNodes, fn ($a, $b) => $b['total_ty'] <=> $a['total_ty']);
 
             $clusters[] = array_merge([
                 'cluster' => $cl,
-                'share_pct' => $share,
-            ], $metricas);
+                'share_pct' => $shareCl,
+                'rutas' => $rutasNodes,
+            ], $metricasCl);
         }
 
         return [

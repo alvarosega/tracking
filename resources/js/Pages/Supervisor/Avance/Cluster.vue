@@ -107,9 +107,9 @@
                 {{ etiquetaSerieActiva }}
               </span>
               <button
-                v-if="clusterGrafico"
+                v-if="seleccionGrafico"
                 type="button"
-                @click="clusterGrafico = null"
+                @click="seleccionGrafico = null"
                 class="text-[10px] font-semibold text-[#6E6E73] hover:text-[#1D1D1F] underline cursor-pointer"
               >
                 Ver Total
@@ -325,15 +325,15 @@
               </thead>
 
               <tbody class="divide-y divide-black/[0.05] bg-white/80 font-mono tabular-nums">
-                <!-- ── FILA 1: SELL OUT TY (Desplegable por Cluster) ── -->
+                <!-- ── FILA 1: SELL OUT TY (Desplegable por Cluster -> Rutas) ── -->
                 <tr
-                  @click="clusterGrafico = null"
+                  @click="seleccionGrafico = null"
                   class="hover:bg-blue-50/25 transition-colors cursor-pointer"
-                  :class="clusterGrafico === null ? 'bg-blue-50/20' : ''"
+                  :class="seleccionGrafico === null ? 'bg-blue-50/20' : ''"
                 >
                   <td
                     class="sticky left-0 z-10 py-2.5 px-3 font-sans font-bold text-[#1D1D1F] border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap"
-                    :class="clusterGrafico === null ? 'bg-[#F5F9FF]' : 'bg-white'"
+                    :class="seleccionGrafico === null ? 'bg-[#F5F9FF]' : 'bg-white'"
                   >
                     <div class="flex items-center gap-1.5">
                       <button
@@ -388,64 +388,145 @@
                   </td>
                 </tr>
 
-                <!-- Subnivel Clusters dentro de Sell Out TY -->
+                <!-- Subnivel Clusters -> Rutas dentro de Sell Out TY -->
                 <template v-if="tyExpandido && clusters.length > 0">
-                  <tr
-                    v-for="cl in clusters"
-                    :key="'ty-cl-' + cl.cluster"
-                    @click="seleccionarClusterGrafico(cl.cluster)"
-                    class="bg-[#FAFAFC]/70 hover:bg-blue-50/35 transition-colors cursor-pointer"
-                    :class="clusterGrafico === cl.cluster ? 'bg-blue-50/55' : ''"
-                  >
-                    <td
-                      class="sticky left-0 z-10 py-1.5 pl-9 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap"
-                      :class="clusterGrafico === cl.cluster ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
+                  <template v-for="cl in clusters" :key="'ty-cl-' + cl.cluster">
+                    <tr
+                      @click="seleccionarClusterGrafico(cl.cluster)"
+                      class="bg-[#FAFAFC]/70 hover:bg-blue-50/35 transition-colors cursor-pointer"
+                      :class="esClusterSeleccionado(cl.cluster) ? 'bg-blue-50/55' : ''"
                     >
-                      <div class="flex items-center justify-between gap-2">
-                        <span
-                          class="text-[11px]"
-                          :class="clusterGrafico === cl.cluster ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-medium'"
+                      <td
+                        class="sticky left-0 z-10 py-1.5 pl-7 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap"
+                        :class="esClusterSeleccionado(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
+                      >
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1">
+                            <button
+                              v-if="cl.rutas && cl.rutas.length > 0"
+                              type="button"
+                              @click.stop="toggleClusterRutas('ty', cl.cluster)"
+                              class="w-4 h-4 rounded hover:bg-black/[0.06] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                              :title="estaClusterExpandido('ty', cl.cluster) ? 'Ocultar rutas' : 'Ver rutas'"
+                            >
+                              <svg
+                                class="w-3 h-3 transition-transform duration-150"
+                                :class="estaClusterExpandido('ty', cl.cluster) ? 'rotate-90 text-[#0071E3]' : ''"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                              </svg>
+                            </button>
+                            <span v-else class="w-4 h-4 shrink-0"></span>
+                            <span
+                              class="text-[11px]"
+                              :class="esClusterSeleccionado(cl.cluster) ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-semibold'"
+                            >
+                              {{ cl.cluster }}
+                            </span>
+                            <span
+                              v-if="cl.rutas && cl.rutas.length > 0"
+                              class="text-[8.5px] font-mono text-[#86868B]"
+                            >
+                              ({{ cl.rutas.length }})
+                            </span>
+                          </div>
+                          <span class="text-[9px] font-mono text-[#86868B]">
+                            {{ Number(cl.share_pct || 0).toFixed(1) }}%
+                          </span>
+                        </div>
+                      </td>
+                      <td
+                        v-for="(m, idx) in meses"
+                        :key="'ty-' + cl.cluster + '-' + m.key"
+                        @mouseenter="hoverMesIdx = idx"
+                        @mouseleave="hoverMesIdx = null"
+                        class="py-1.5 px-3 text-right whitespace-nowrap transition-colors"
+                        :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                        :title="tooltipCeldaCluster(cl, m)"
+                      >
+                        <div class="inline-flex items-baseline justify-end gap-1.5">
+                          <span class="text-[#1D1D1F] font-semibold">{{ formatNum(valorMesDe(cl, m.key).ty) }}</span>
+                          <span class="text-[9.5px] font-semibold" :class="colorVariacion(valorMesDe(cl, m.key).crec_pct)">
+                            {{ formatPct(valorMesDe(cl, m.key).crec_pct) }}
+                          </span>
+                        </div>
+                      </td>
+                      <td
+                        class="py-1.5 px-4 text-right bg-[#F5F5F7]/70 border-l border-black/[0.08] whitespace-nowrap"
+                        :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
+                      >
+                        <div class="inline-flex items-baseline justify-end gap-1.5">
+                          <span class="font-semibold text-[#1D1D1F]">{{ formatNum(cl.total_ty) }}</span>
+                          <span class="text-[9.5px] font-bold" :class="colorVariacion(cl.crec_total_pct)">
+                            {{ formatPct(cl.crec_total_pct) }}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- Subnivel Rutas dentro del Cluster (TY) -->
+                    <template v-if="estaClusterExpandido('ty', cl.cluster) && cl.rutas && cl.rutas.length > 0">
+                      <tr
+                        v-for="rt in cl.rutas"
+                        :key="'ty-rt-' + cl.cluster + '-' + rt.ruta"
+                        @click="seleccionarRutaGrafico(cl.cluster, rt.ruta)"
+                        class="bg-white/60 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                        :class="esRutaSeleccionada(cl.cluster, rt.ruta) ? 'bg-blue-50/50' : ''"
+                      >
+                        <td
+                          class="sticky left-0 z-10 py-1.5 pl-14 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.03)] whitespace-nowrap"
+                          :class="esRutaSeleccionada(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-white'"
                         >
-                          {{ cl.cluster }}
-                        </span>
-                        <span class="text-[9px] font-mono text-[#86868B]">
-                          {{ Number(cl.share_pct || 0).toFixed(1) }}%
-                        </span>
-                      </div>
-                    </td>
-                    <td
-                      v-for="(m, idx) in meses"
-                      :key="'ty-' + cl.cluster + '-' + m.key"
-                      @mouseenter="hoverMesIdx = idx"
-                      @mouseleave="hoverMesIdx = null"
-                      class="py-1.5 px-3 text-right whitespace-nowrap transition-colors"
-                      :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
-                      :title="tooltipCeldaCluster(cl, m)"
-                    >
-                      <div class="inline-flex items-baseline justify-end gap-1.5">
-                        <span class="text-[#1D1D1F] font-medium">{{ formatNum(valorMesDe(cl, m.key).ty) }}</span>
-                        <span class="text-[9.5px] font-semibold" :class="colorVariacion(valorMesDe(cl, m.key).crec_pct)">
-                          {{ formatPct(valorMesDe(cl, m.key).crec_pct) }}
-                        </span>
-                      </div>
-                    </td>
-                    <td
-                      class="py-1.5 px-4 text-right bg-[#F5F5F7]/70 border-l border-black/[0.08] whitespace-nowrap"
-                      :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
-                    >
-                      <div class="inline-flex items-baseline justify-end gap-1.5">
-                        <span class="font-semibold text-[#1D1D1F]">{{ formatNum(cl.total_ty) }}</span>
-                        <span class="text-[9.5px] font-bold" :class="colorVariacion(cl.crec_total_pct)">
-                          {{ formatPct(cl.crec_total_pct) }}
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
+                          <div class="flex items-center justify-between gap-2">
+                            <span
+                              class="text-[10.5px]"
+                              :class="esRutaSeleccionada(cl.cluster, rt.ruta) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73] font-medium'"
+                            >
+                              {{ rt.ruta }}
+                            </span>
+                            <span class="text-[8.5px] font-mono text-[#AEAEB2]">
+                              {{ Number(rt.share_pct || 0).toFixed(1) }}%
+                            </span>
+                          </div>
+                        </td>
+                        <td
+                          v-for="(m, idx) in meses"
+                          :key="'ty-' + cl.cluster + '-' + rt.ruta + '-' + m.key"
+                          @mouseenter="hoverMesIdx = idx"
+                          @mouseleave="hoverMesIdx = null"
+                          class="py-1.5 px-3 text-right text-[11px] whitespace-nowrap transition-colors"
+                          :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                          :title="tooltipCeldaRuta(cl.cluster, rt, m)"
+                        >
+                          <div class="inline-flex items-baseline justify-end gap-1.5">
+                            <span class="text-[#3A3A3C]">{{ formatNum(valorMesDe(rt, m.key).ty) }}</span>
+                            <span class="text-[9px] font-semibold" :class="colorVariacion(valorMesDe(rt, m.key).crec_pct)">
+                              {{ formatPct(valorMesDe(rt, m.key).crec_pct) }}
+                            </span>
+                          </div>
+                        </td>
+                        <td
+                          class="py-1.5 px-4 text-right text-[11px] bg-[#F8F8FA]/70 border-l border-black/[0.08] whitespace-nowrap"
+                          :title="`TY: ${unidad} ${formatNum(rt.total_ty)} | LY: ${unidad} ${formatNum(rt.total_ly)}`"
+                        >
+                          <div class="inline-flex items-baseline justify-end gap-1.5">
+                            <span class="font-medium text-[#1D1D1F]">{{ formatNum(rt.total_ty) }}</span>
+                            <span class="text-[9px] font-bold" :class="colorVariacion(rt.crec_total_pct)">
+                              {{ formatPct(rt.crec_total_pct) }}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </template>
                 </template>
 
-                <!-- ── FILA 2: SELL OUT LY (Desplegable por Cluster) ── -->
+                <!-- ── FILA 2: SELL OUT LY (Desplegable por Cluster -> Rutas) ── -->
                 <tr
-                  @click="clusterGrafico = null"
+                  @click="seleccionGrafico = null"
                   class="hover:bg-blue-50/25 transition-colors cursor-pointer"
                 >
                   <td class="sticky left-0 z-10 bg-white py-2.5 px-3 font-sans font-bold text-[#6E6E73] border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.05)] whitespace-nowrap">
@@ -492,49 +573,120 @@
                   </td>
                 </tr>
 
-                <!-- Subnivel Clusters dentro de Sell Out LY -->
+                <!-- Subnivel Clusters -> Rutas dentro de Sell Out LY -->
                 <template v-if="lyExpandido && clusters.length > 0">
-                  <tr
-                    v-for="cl in clusters"
-                    :key="'ly-cl-' + cl.cluster"
-                    @click="seleccionarClusterGrafico(cl.cluster)"
-                    class="bg-[#FAFAFC]/70 hover:bg-blue-50/35 transition-colors cursor-pointer"
-                    :class="clusterGrafico === cl.cluster ? 'bg-blue-50/55' : ''"
-                  >
-                    <td
-                      class="sticky left-0 z-10 py-1.5 pl-9 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap"
-                      :class="clusterGrafico === cl.cluster ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
+                  <template v-for="cl in clusters" :key="'ly-cl-' + cl.cluster">
+                    <tr
+                      @click="seleccionarClusterGrafico(cl.cluster)"
+                      class="bg-[#FAFAFC]/70 hover:bg-blue-50/35 transition-colors cursor-pointer"
+                      :class="esClusterSeleccionado(cl.cluster) ? 'bg-blue-50/55' : ''"
                     >
-                      <div class="flex items-center justify-between gap-2">
-                        <span
-                          class="text-[11px]"
-                          :class="clusterGrafico === cl.cluster ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73] font-medium'"
+                      <td
+                        class="sticky left-0 z-10 py-1.5 pl-7 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap"
+                        :class="esClusterSeleccionado(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
+                      >
+                        <div class="flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-1">
+                            <button
+                              v-if="cl.rutas && cl.rutas.length > 0"
+                              type="button"
+                              @click.stop="toggleClusterRutas('ly', cl.cluster)"
+                              class="w-4 h-4 rounded hover:bg-black/[0.06] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                              :title="estaClusterExpandido('ly', cl.cluster) ? 'Ocultar rutas' : 'Ver rutas'"
+                            >
+                              <svg
+                                class="w-3 h-3 transition-transform duration-150"
+                                :class="estaClusterExpandido('ly', cl.cluster) ? 'rotate-90 text-[#0071E3]' : ''"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                              >
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                              </svg>
+                            </button>
+                            <span v-else class="w-4 h-4 shrink-0"></span>
+                            <span
+                              class="text-[11px]"
+                              :class="esClusterSeleccionado(cl.cluster) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73] font-semibold'"
+                            >
+                              {{ cl.cluster }}
+                            </span>
+                            <span
+                              v-if="cl.rutas && cl.rutas.length > 0"
+                              class="text-[8.5px] font-mono text-[#86868B]"
+                            >
+                              ({{ cl.rutas.length }})
+                            </span>
+                          </div>
+                          <span class="text-[9px] font-mono text-[#86868B]">
+                            {{ shareClusterLy(cl).toFixed(1) }}%
+                          </span>
+                        </div>
+                      </td>
+                      <td
+                        v-for="(m, idx) in meses"
+                        :key="'ly-' + cl.cluster + '-' + m.key"
+                        @mouseenter="hoverMesIdx = idx"
+                        @mouseleave="hoverMesIdx = null"
+                        class="py-1.5 px-3 text-right text-[#6E6E73] whitespace-nowrap transition-colors"
+                        :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                        :title="tooltipCeldaCluster(cl, m)"
+                      >
+                        {{ formatNum(valorMesDe(cl, m.key).ly) }}
+                      </td>
+                      <td
+                        class="py-1.5 px-4 text-right font-semibold text-[#6E6E73] bg-[#F5F5F7]/70 border-l border-black/[0.08] whitespace-nowrap"
+                        :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
+                      >
+                        {{ formatNum(cl.total_ly) }}
+                      </td>
+                    </tr>
+
+                    <!-- Subnivel Rutas dentro del Cluster (LY) -->
+                    <template v-if="estaClusterExpandido('ly', cl.cluster) && cl.rutas && cl.rutas.length > 0">
+                      <tr
+                        v-for="rt in cl.rutas"
+                        :key="'ly-rt-' + cl.cluster + '-' + rt.ruta"
+                        @click="seleccionarRutaGrafico(cl.cluster, rt.ruta)"
+                        class="bg-white/60 hover:bg-blue-50/30 transition-colors cursor-pointer"
+                        :class="esRutaSeleccionada(cl.cluster, rt.ruta) ? 'bg-blue-50/50' : ''"
+                      >
+                        <td
+                          class="sticky left-0 z-10 py-1.5 pl-14 pr-3 font-sans border-r border-black/[0.06] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.03)] whitespace-nowrap"
+                          :class="esRutaSeleccionada(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-white'"
                         >
-                          {{ cl.cluster }}
-                        </span>
-                        <span class="text-[9px] font-mono text-[#86868B]">
-                          {{ shareClusterLy(cl).toFixed(1) }}%
-                        </span>
-                      </div>
-                    </td>
-                    <td
-                      v-for="(m, idx) in meses"
-                      :key="'ly-' + cl.cluster + '-' + m.key"
-                      @mouseenter="hoverMesIdx = idx"
-                      @mouseleave="hoverMesIdx = null"
-                      class="py-1.5 px-3 text-right text-[#6E6E73] whitespace-nowrap transition-colors"
-                      :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
-                      :title="tooltipCeldaCluster(cl, m)"
-                    >
-                      {{ formatNum(valorMesDe(cl, m.key).ly) }}
-                    </td>
-                    <td
-                      class="py-1.5 px-4 text-right font-semibold text-[#6E6E73] bg-[#F5F5F7]/70 border-l border-black/[0.08] whitespace-nowrap"
-                      :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
-                    >
-                      {{ formatNum(cl.total_ly) }}
-                    </td>
-                  </tr>
+                          <div class="flex items-center justify-between gap-2">
+                            <span
+                              class="text-[10.5px]"
+                              :class="esRutaSeleccionada(cl.cluster, rt.ruta) ? 'text-[#0071E3] font-bold' : 'text-[#86868B] font-medium'"
+                            >
+                              {{ rt.ruta }}
+                            </span>
+                            <span class="text-[8.5px] font-mono text-[#AEAEB2]">
+                              {{ shareRutaLy(cl, rt).toFixed(1) }}%
+                            </span>
+                          </div>
+                        </td>
+                        <td
+                          v-for="(m, idx) in meses"
+                          :key="'ly-' + cl.cluster + '-' + rt.ruta + '-' + m.key"
+                          @mouseenter="hoverMesIdx = idx"
+                          @mouseleave="hoverMesIdx = null"
+                          class="py-1.5 px-3 text-right text-[11px] text-[#86868B] whitespace-nowrap transition-colors"
+                          :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
+                          :title="tooltipCeldaRuta(cl.cluster, rt, m)"
+                        >
+                          {{ formatNum(valorMesDe(rt, m.key).ly) }}
+                        </td>
+                        <td
+                          class="py-1.5 px-4 text-right text-[11px] font-medium text-[#6E6E73] bg-[#F8F8FA]/70 border-l border-black/[0.08] whitespace-nowrap"
+                          :title="`TY: ${unidad} ${formatNum(rt.total_ty)} | LY: ${unidad} ${formatNum(rt.total_ly)}`"
+                        >
+                          {{ formatNum(rt.total_ly) }}
+                        </td>
+                      </tr>
+                    </template>
+                  </template>
                 </template>
               </tbody>
             </table>
@@ -584,7 +736,8 @@ const unidad = ref('Bs')
 
 const tyExpandido = ref(true)
 const lyExpandido = ref(false)
-const clusterGrafico = ref(null)
+const clustersExpandidosRutas = ref({})
+const seleccionGrafico = ref(null) // null | { cluster: string, ruta?: string }
 
 const svgContainerRef = ref(null)
 const hoverMesIdx = ref(null)
@@ -614,8 +767,13 @@ async function ejecutarConsulta() {
     fechaInicioAplicada.value = data?.fecha_inicio || fechaInicio.value
     fechaCorteAplicada.value = data?.fecha_corte || fechaCorte.value
 
-    if (clusterGrafico.value && !clusters.value.some((c) => c.cluster === clusterGrafico.value)) {
-      clusterGrafico.value = null
+    if (seleccionGrafico.value) {
+      const clFound = clusters.value.find((c) => c.cluster === seleccionGrafico.value.cluster)
+      if (!clFound) {
+        seleccionGrafico.value = null
+      } else if (seleccionGrafico.value.ruta && !(clFound.rutas || []).some((r) => r.ruta === seleccionGrafico.value.ruta)) {
+        seleccionGrafico.value = { cluster: clFound.cluster }
+      }
     }
   } catch (err) {
     errorMensaje.value = err?.response?.data?.message || 'Error al consultar los datos de Sell Out.'
@@ -624,20 +782,62 @@ async function ejecutarConsulta() {
   }
 }
 
-function seleccionarClusterGrafico(nombre) {
-  clusterGrafico.value = clusterGrafico.value === nombre ? null : nombre
+function toggleClusterRutas(bloque, cluster) {
+  const key = `${bloque}::${cluster}`
+  clustersExpandidosRutas.value = {
+    ...clustersExpandidosRutas.value,
+    [key]: !clustersExpandidosRutas.value[key],
+  }
+}
+
+function estaClusterExpandido(bloque, cluster) {
+  return Boolean(clustersExpandidosRutas.value[`${bloque}::${cluster}`])
+}
+
+function seleccionarClusterGrafico(cluster) {
+  if (seleccionGrafico.value && seleccionGrafico.value.cluster === cluster && !seleccionGrafico.value.ruta) {
+    seleccionGrafico.value = null
+  } else {
+    seleccionGrafico.value = { cluster }
+  }
+}
+
+function seleccionarRutaGrafico(cluster, ruta) {
+  if (seleccionGrafico.value && seleccionGrafico.value.cluster === cluster && seleccionGrafico.value.ruta === ruta) {
+    seleccionGrafico.value = null
+  } else {
+    seleccionGrafico.value = { cluster, ruta }
+  }
+}
+
+function esClusterSeleccionado(cluster) {
+  return Boolean(seleccionGrafico.value && seleccionGrafico.value.cluster === cluster && !seleccionGrafico.value.ruta)
+}
+
+function esRutaSeleccionada(cluster, ruta) {
+  return Boolean(seleccionGrafico.value && seleccionGrafico.value.cluster === cluster && seleccionGrafico.value.ruta === ruta)
 }
 
 const serieActivaGrafico = computed(() => {
-  if (clusterGrafico.value) {
-    const found = clusters.value.find((c) => c.cluster === clusterGrafico.value)
-    if (found) return found
+  if (seleccionGrafico.value) {
+    const clFound = clusters.value.find((c) => c.cluster === seleccionGrafico.value.cluster)
+    if (clFound) {
+      if (seleccionGrafico.value.ruta) {
+        const rtFound = (clFound.rutas || []).find((r) => r.ruta === seleccionGrafico.value.ruta)
+        if (rtFound) return rtFound
+      }
+      return clFound
+    }
   }
   return sellOut.value
 })
 
 const etiquetaSerieActiva = computed(() => {
-  return clusterGrafico.value ? `Cluster: ${clusterGrafico.value}` : 'Total Sell Out'
+  if (!seleccionGrafico.value) return 'Total Sell Out'
+  if (seleccionGrafico.value.ruta) {
+    return `${seleccionGrafico.value.cluster} · ${seleccionGrafico.value.ruta}`
+  }
+  return `Cluster: ${seleccionGrafico.value.cluster}`
 })
 
 function valorMesDe(nodo, key) {
@@ -654,10 +854,21 @@ function tooltipCeldaCluster(cl, m) {
   return `${cl.cluster} · ${m.etiqueta} | TY: ${unidad.value} ${formatNum(v.ty)} | LY: ${unidad.value} ${formatNum(v.ly)} | Crec: ${formatPct(v.crec_pct)}`
 }
 
+function tooltipCeldaRuta(clusterNombre, rt, m) {
+  const v = valorMesDe(rt, m.key)
+  return `${clusterNombre} · ${rt.ruta} · ${m.etiqueta} | TY: ${unidad.value} ${formatNum(v.ty)} | LY: ${unidad.value} ${formatNum(v.ly)} | Crec: ${formatPct(v.crec_pct)}`
+}
+
 function shareClusterLy(cl) {
   const totLy = Number(sellOut.value?.total_ly || 0)
   if (totLy <= 0) return 0
   return (Number(cl?.total_ly || 0) / totLy) * 100
+}
+
+function shareRutaLy(cl, rt) {
+  const totClLy = Number(cl?.total_ly || 0)
+  if (totClLy <= 0) return 0
+  return (Number(rt?.total_ly || 0) / totClLy) * 100
 }
 
 function obtenerXMes(idx) {
