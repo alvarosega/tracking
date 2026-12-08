@@ -1,55 +1,97 @@
 import L from 'leaflet';
 
 /**
- * Convierte un color HEX (#RRGGBB) a [r, g, b].
+ * Construye una tabla de búsqueda (LUT de 256 entradas RGBA) para el espectro térmico clásico:
+ * Transparente -> Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo -> Carmesí.
  */
-function parseHexRgb(hex) {
-  let clean = String(hex || '#94A3B8').replace('#', '').trim();
-  if (clean.length === 3) {
-    clean = clean.split('').map(c => c + c).join('');
-  }
-  const num = parseInt(clean, 16);
-  if (Number.isNaN(num)) return [148, 163, 184];
-  return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+function crearLutTermica() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 1;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0.00, 'rgba(37, 99, 235, 0)');
+  grad.addColorStop(0.14, 'rgba(37, 99, 235, 0.72)');   // Azul (Bajo: 1 - 150 Bs)
+  grad.addColorStop(0.32, 'rgba(6, 182, 212, 0.80)');   // Cian
+  grad.addColorStop(0.50, 'rgba(22, 163, 74, 0.86)');   // Verde (Medio-Bajo: 151 - 499 Bs)
+  grad.addColorStop(0.66, 'rgba(250, 204, 21, 0.90)');  // Amarillo
+  grad.addColorStop(0.80, 'rgba(249, 115, 22, 0.93)');  // Naranja (Medio-Alto: 500 - 1.000 Bs)
+  grad.addColorStop(0.93, 'rgba(239, 68, 68, 0.96)');   // Rojo (Alto: > 1.000 Bs)
+  grad.addColorStop(1.00, 'rgba(185, 28, 28, 0.98)');   // Carmesí núcleo
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 1);
+  return ctx.getImageData(0, 0, 256, 1).data;
 }
 
 /**
- * Crea un sello radial Gaussiano suave para fundir puntos del mismo rango en una nube térmica continua.
+ * Construye una LUT gris suave para los clientes con valor 0 (Sin Venta).
  */
-function crearSelloRadial(radius) {
+function crearLutGris() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 1;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0.00, 'rgba(148, 163, 184, 0)');
+  grad.addColorStop(0.25, 'rgba(148, 163, 184, 0.34)');
+  grad.addColorStop(0.65, 'rgba(100, 116, 139, 0.52)');
+  grad.addColorStop(1.00, 'rgba(71, 85, 105, 0.64)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 1);
+  return ctx.getImageData(0, 0, 256, 1).data;
+}
+
+/**
+ * Crea un sello Gaussiano en escala de grises (RGB = 0..255 en negro/blanco) con pico `peak` (0..255).
+ * Al dibujarse con `globalCompositeOperation = 'lighten'`, cada píxel toma el MÁXIMO (no la suma),
+ * evitando que varios puntos azules se sumen y se vuelvan rojos, pero conservando contornos térmicos reales.
+ */
+function crearSelloGaussiano(radius, peak255) {
   const size = Math.ceil(radius * 2);
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const grad = ctx.createRadialGradient(radius, radius, 0, radius, radius, radius);
-  grad.addColorStop(0.0, 'rgba(0, 0, 0, 0.72)');
-  grad.addColorStop(0.35, 'rgba(0, 0, 0, 0.48)');
-  grad.addColorStop(0.70, 'rgba(0, 0, 0, 0.16)');
-  grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
-  ctx.fillStyle = grad;
+
+  // Fondo negro (valor 0 para lighten)
+  ctx.fillStyle = 'rgb(0,0,0)';
   ctx.fillRect(0, 0, size, size);
+
+  const grad = ctx.createRadialGradient(radius, radius, 0, radius, radius, radius);
+  const stops = [0.0, 0.18, 0.36, 0.54, 0.72, 0.88, 1.0];
+  for (const s of stops) {
+    // Decaimiento Gaussiano suave e^(-3.2 * s^2)
+    const g = s === 1.0 ? 0 : Math.round(peak255 * Math.exp(-3.2 * s * s));
+    grad.addColorStop(s, `rgb(${g},${g},${g})`);
+  }
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(radius, radius, radius, 0, Math.PI * 2);
+  ctx.fill();
   return canvas;
 }
 
 /**
- * Capa de Mapa de Calor por Rangos Coherentes para Leaflet.
+ * Mapa de Calor Térmico Real (Campo MAX Gaussiano) para Leaflet.
  *
- * Cada rango (ej. Gris -> Azul -> Verde -> Naranja -> Rojo) se funde en su propia nube térmica
- * continua sin que la acumulación de puntos de un rango bajo mute artificialmente a un rango superior.
- * Luego se componen en estricto orden de abajo hacia arriba (menor a mayor valor).
+ * - Dibuja los puntos en 0 (Sin Venta) como una base difusa gris suave.
+ * - Dibuja todos los puntos con venta (> 0) en un campo térmico continuo usando `lighten` (MAX),
+ *   de modo que cada punto caliente forma contornos orgánicos (Rojo -> Naranja -> Amarillo -> Verde -> Azul)
+ *   pero los puntos de un rango bajo NUNCA se suman para volverse rojos.
  */
-export const LayeredHeatmapLayer = L.Layer.extend({
-  initialize(capas = [], options = {}) {
-    this._capas = capas; // [{ color, opacity, radius, points: [[lat, lng], ...] }]
-    L.setOptions(this, options);
+export const ThermalFieldHeatmapLayer = L.Layer.extend({
+  initialize(puntosTermicos = [], puntosCero = [], options = {}) {
+    this._puntosTermicos = puntosTermicos; // [[lat, lng, temp01], ...]
+    this._puntosCero = puntosCero;         // [[lat, lng], ...]
+    L.setOptions(this, {
+      radius: 38,
+      zeroRadius: 28,
+      ...options,
+    });
     this._stampCache = {};
-  },
-
-  setCapas(capas) {
-    this._capas = capas || [];
-    this._redraw();
-    return this;
+    this._lutTermica = crearLutTermica();
+    this._lutGris = crearLutGris();
   },
 
   onAdd(map) {
@@ -76,7 +118,7 @@ export const LayeredHeatmapLayer = L.Layer.extend({
   },
 
   _initCanvas() {
-    const canvas = L.DomUtil.create('canvas', 'leaflet-layered-heatmap leaflet-layer');
+    const canvas = L.DomUtil.create('canvas', 'leaflet-thermal-heatmap leaflet-layer');
     const originProp = L.DomUtil.testProp(['transformOrigin', 'WebkitTransformOrigin', 'msTransformOrigin']);
     if (originProp) {
       canvas.style[originProp] = '50% 50%';
@@ -90,18 +132,21 @@ export const LayeredHeatmapLayer = L.Layer.extend({
     this._canvas = canvas;
     this._ctx = canvas.getContext('2d');
 
-    this._offscreen = document.createElement('canvas');
-    this._offscreen.width = size.x;
-    this._offscreen.height = size.y;
-    this._offCtx = this._offscreen.getContext('2d', { willReadFrequently: true });
+    this._buf = document.createElement('canvas');
+    this._buf.width = size.x;
+    this._buf.height = size.y;
+    this._bufCtx = this._buf.getContext('2d', { willReadFrequently: true });
   },
 
-  _getStamp(radius) {
-    const r = Math.max(8, Math.round(radius));
-    if (!this._stampCache[r]) {
-      this._stampCache[r] = crearSelloRadial(r);
+  _getStamp(radius, peak255) {
+    // Cuantizar peak en pasos de 8 para reutilizar sellos en caché y mantener 60fps
+    const qPeak = Math.max(8, Math.min(255, Math.round(peak255 / 8) * 8));
+    const r = Math.max(12, Math.round(radius));
+    const key = `${r}_${qPeak}`;
+    if (!this._stampCache[key]) {
+      this._stampCache[key] = crearSelloGaussiano(r, qPeak);
     }
-    return this._stampCache[r];
+    return this._stampCache[key];
   },
 
   _reset() {
@@ -113,66 +158,78 @@ export const LayeredHeatmapLayer = L.Layer.extend({
     if (this._canvas.width !== size.x || this._canvas.height !== size.y) {
       this._canvas.width = size.x;
       this._canvas.height = size.y;
-      this._offscreen.width = size.x;
-      this._offscreen.height = size.y;
+      this._buf.width = size.x;
+      this._buf.height = size.y;
     }
     this._redraw();
   },
 
+  _renderizarCampo(puntos, radius, lut, esGris = false) {
+    const w = this._canvas.width;
+    const h = this._canvas.height;
+    const bCtx = this._bufCtx;
+
+    bCtx.globalCompositeOperation = 'source-over';
+    bCtx.fillStyle = 'rgb(0,0,0)';
+    bCtx.fillRect(0, 0, w, h);
+
+    // MAX-blending nativo en Canvas 2D: conserva contornos térmicos sin saturar rangos bajos
+    bCtx.globalCompositeOperation = 'lighten';
+
+    const r = Math.max(14, Math.round(radius));
+    let dibujados = 0;
+
+    for (let i = 0; i < puntos.length; i++) {
+      const p = puntos[i];
+      const pt = this._map.latLngToContainerPoint([p[0], p[1]]);
+      if (pt.x < -r || pt.y < -r || pt.x > w + r || pt.y > h + r) continue;
+
+      const peak = esGris ? 220 : Math.round(Math.max(0.08, Math.min(1.0, p[2] || 0.2)) * 255);
+      const stamp = this._getStamp(r, peak);
+      bCtx.drawImage(stamp, pt.x - r, pt.y - r);
+      dibujados++;
+    }
+
+    if (dibujados === 0) return;
+
+    const img = bCtx.getImageData(0, 0, w, h);
+    const data = img.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const temp = data[i]; // R = G = B = temperatura máxima en este píxel (0..255)
+      if (temp > 5) {
+        const idx = temp * 4;
+        data[i] = lut[idx];
+        data[i + 1] = lut[idx + 1];
+        data[i + 2] = lut[idx + 2];
+        data[i + 3] = lut[idx + 3];
+      } else {
+        data[i + 3] = 0;
+      }
+    }
+    bCtx.putImageData(img, 0, 0);
+
+    this._ctx.drawImage(this._buf, 0, 0);
+  },
+
   _redraw() {
-    if (!this._map || !this._ctx || !this._offCtx) return;
+    if (!this._map || !this._ctx || !this._bufCtx) return;
 
     const w = this._canvas.width;
     const h = this._canvas.height;
     this._ctx.clearRect(0, 0, w, h);
-
-    if (w === 0 || h === 0 || !this._capas.length) return;
+    if (w === 0 || h === 0) return;
 
     const zoom = this._map.getZoom();
-    // Escala suave del radio según zoom para mantener nubes continuas al alejar y precisas al acercar
-    const zoomFactor = Math.max(0.7, Math.min(1.45, 0.75 + (zoom - 11) * 0.12));
+    const zoomFactor = Math.max(0.75, Math.min(1.6, 0.85 + (zoom - 12) * 0.14));
 
-    for (const capa of this._capas) {
-      const pts = capa.points;
-      if (!pts || pts.length === 0) continue;
+    // 1. Base gris difusa para clientes con 0 Bs (Sin Venta)
+    if (this._puntosCero && this._puntosCero.length > 0) {
+      this._renderizarCampo(this._puntosCero, this.options.zeroRadius * zoomFactor, this._lutGris, true);
+    }
 
-      const baseRadius = (capa.radius || 28) * zoomFactor;
-      const r = Math.max(12, Math.round(baseRadius));
-      const stamp = this._getStamp(r);
-      const [cr, cg, cb] = parseHexRgb(capa.color);
-      const maxOpacity = Math.max(0.15, Math.min(0.95, capa.opacity ?? 0.80));
-
-      this._offCtx.clearRect(0, 0, w, h);
-
-      let dibujados = 0;
-      for (let i = 0; i < pts.length; i++) {
-        const pt = this._map.latLngToContainerPoint(pts[i]);
-        if (pt.x < -r || pt.y < -r || pt.x > w + r || pt.y > h + r) continue;
-        this._offCtx.drawImage(stamp, pt.x - r, pt.y - r);
-        dibujados++;
-      }
-
-      if (dibujados === 0) continue;
-
-      // Colorear la nube de este rango preservando bordes suaves difuminados
-      const img = this._offCtx.getImageData(0, 0, w, h);
-      const data = img.data;
-      for (let i = 0; i < data.length; i += 4) {
-        const a = data[i + 3];
-        if (a > 0) {
-          // Curva gamma suave para que las nubes se vean cálidas, definidas y sin bordes cortados
-          const norm = a / 255;
-          const boosted = Math.min(1, Math.pow(norm, 0.72));
-          data[i] = cr;
-          data[i + 1] = cg;
-          data[i + 2] = cb;
-          data[i + 3] = Math.round(boosted * 255 * maxOpacity);
-        }
-      }
-      this._offCtx.putImageData(img, 0, 0);
-
-      // Superponer esta capa sobre las inferiores (Gris -> Azul -> Verde -> Naranja -> Rojo)
-      this._ctx.drawImage(this._offscreen, 0, 0);
+    // 2. Campo térmico continuo (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo) encima
+    if (this._puntosTermicos && this._puntosTermicos.length > 0) {
+      this._renderizarCampo(this._puntosTermicos, this.options.radius * zoomFactor, this._lutTermica, false);
     }
   },
 
@@ -183,6 +240,6 @@ export const LayeredHeatmapLayer = L.Layer.extend({
   },
 });
 
-export function createLayeredHeatmap(capas, options) {
-  return new LayeredHeatmapLayer(capas, options);
+export function createThermalFieldHeatmap(puntosTermicos, puntosCero, options) {
+  return new ThermalFieldHeatmapLayer(puntosTermicos, puntosCero, options);
 }

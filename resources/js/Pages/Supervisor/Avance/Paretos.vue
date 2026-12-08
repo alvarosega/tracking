@@ -1362,10 +1362,10 @@ import ClienteFotosModal from '@/Pages/Supervisor/Preventas/ClienteFotosModal.vu
 import { useAvanceStore } from '@/Stores/avanceStore';
 import { mapsConfig } from '@/Config/maps.js';
 
-// Leaflet & Mapa de Calor por Capas Coherentes
+// Leaflet & Mapa de Calor Térmico Real (Campo MAX Gaussiano)
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { createLayeredHeatmap } from '@/Utils/leaflet-layered-heatmap.js';
+import { createThermalFieldHeatmap } from '@/Utils/leaflet-layered-heatmap.js';
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
@@ -1797,10 +1797,10 @@ const CONFIG_HEATMAPS = {
         getIntensity: c => {
           const v = Number(c.venta_mtd || 0);
           if (v <= 0) return 0;
-          if (v > 1000) return Math.min(0.88 + ((v - 1000) / 2500) * 0.12, 1.0);
-          if (v >= 500) return 0.64 + ((v - 500) / 500) * 0.20;
-          if (v > 150) return 0.40 + ((v - 150) / 350) * 0.20;
-          return 0.16 + (v / 150) * 0.18;
+          if (v > 1000) return Math.min(0.93 + ((v - 1000) / 2500) * 0.07, 1.0);
+          if (v >= 500) return 0.76 + ((v - 500) / 500) * 0.10;
+          if (v > 150) return 0.48 + ((v - 150) / 350) * 0.12;
+          return 0.18 + (v / 150) * 0.14;
         },
       };
     },
@@ -2587,12 +2587,12 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
   const puntosActivos = Boolean(mapaCapas.value.puntos);
   const cfg = configCriterioActual.value;
 
-  // Agrupar puntos por categoría exacta de la leyenda (de menor a mayor rango)
-  const ptsPorCategoria = {};
+  // Separar puntos en 0 (base gris) y puntos con venta (campo térmico MAX con contornos continuos)
+  const puntosTermicos = [];
+  const puntosCero = [];
   const markersPorCategoria = {};
   if (cfg?.opciones) {
     cfg.opciones.forEach(op => {
-      ptsPorCategoria[op.key] = [];
       markersPorCategoria[op.key] = [];
     });
   }
@@ -2609,10 +2609,12 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     if (!permiso) continue;
 
     if (calorActivo) {
-      if (!ptsPorCategoria[info.key]) {
-        ptsPorCategoria[info.key] = [];
+      const intensidad = Number(info.intensity || 0);
+      if (intensidad > 0) {
+        puntosTermicos.push([lat, lon, Math.max(0.14, Math.min(1.0, intensidad))]);
+      } else {
+        puntosCero.push([lat, lon]);
       }
-      ptsPorCategoria[info.key].push([lat, lon]);
     }
 
     if (puntosActivos) {
@@ -2631,35 +2633,14 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     }
   }
 
-  // Orden estricto de abajo hacia arriba:
-  // Sin Venta (Gris) -> Bajo (Azul) -> Medio-Bajo (Verde) -> Medio-Alto (Naranja) -> Alto (Rojo)
   const opcionesOrdenadas = [...(cfg?.opciones || [])].reverse();
 
-  if (calorActivo && opcionesOrdenadas.length > 0) {
-    const totalNiveles = opcionesOrdenadas.length;
-    const capasConfig = [];
-
-    opcionesOrdenadas.forEach((op, idx) => {
-      const permiso = capasRangosActivas.value[op.key] !== false;
-      const pts = ptsPorCategoria[op.key] || [];
-      if (!permiso || pts.length === 0) return;
-
-      const esBaseCero = idx === 0 && (op.key.endsWith('_cero') || op.key.endsWith('_0'));
-      const factorNivel = totalNiveles > 1 ? idx / (totalNiveles - 1) : 1;
-
-      capasConfig.push({
-        color: op.color,
-        points: pts,
-        // Base gris ligeramente más amplia y suave; rangos superiores más definidos y nítidos encima
-        radius: esBaseCero ? 26 : Math.round(28 + factorNivel * 6),
-        opacity: esBaseCero ? 0.58 : (0.72 + factorNivel * 0.20),
-      });
-    });
-
-    if (capasConfig.length > 0) {
-      const heatLayer = createLayeredHeatmap(capasConfig).addTo(mapaInstancia);
-      capasTermicas.push(heatLayer);
-    }
+  if (calorActivo && (puntosTermicos.length > 0 || puntosCero.length > 0)) {
+    const heatLayer = createThermalFieldHeatmap(puntosTermicos, puntosCero, {
+      radius: 40,
+      zeroRadius: 30,
+    }).addTo(mapaInstancia);
+    capasTermicas.push(heatLayer);
   }
 
   if (puntosActivos) {
