@@ -1192,6 +1192,18 @@
 
               <!-- Contenido Desplegado de la Leyenda -->
               <div v-show="!leyendaCalorColapsada" class="p-2.5 space-y-2">
+                <!-- Escala Térmica Continua del Mapa de Calor -->
+                <div class="space-y-1 pb-1.5 border-b border-black/[0.06]">
+                  <div
+                    class="h-2.5 w-full rounded-full border border-black/10"
+                    style="background: linear-gradient(to right, #2563EB 0%, #06B6D4 22%, #22C55E 45%, #FACC15 68%, #F97316 85%, #DC2626 100%);"
+                  ></div>
+                  <div class="flex items-center justify-between text-[9px] font-semibold text-[#86868B]">
+                    <span>Menor intensidad</span>
+                    <span>Mayor intensidad</span>
+                  </div>
+                </div>
+
                 <div class="space-y-1">
                   <div
                     v-for="op in configCriterioActual.opciones"
@@ -1706,8 +1718,18 @@ const subMetricaConsistencia = ref('6m');
 
 const mapaCapas = ref({
   calor: true,
-  puntos: true,
+  puntos: false,
 });
+
+// Gradiente térmico clásico de mapa de calor (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo)
+const GRADIENTE_TERMICO_CLASICO = {
+  0.12: '#2563EB',
+  0.32: '#06B6D4',
+  0.52: '#22C55E',
+  0.72: '#FACC15',
+  0.88: '#F97316',
+  1.00: '#DC2626',
+};
 
 const menuCapasAbierto = ref(false);
 const refMenuCapas = ref(null);
@@ -1722,12 +1744,18 @@ const CONFIG_HEATMAPS = {
           titulo: 'Volumen Facturado (Unidades Físicas)',
           prefijoBoton: 'Volumen (U.)',
           opciones: [
-            { key: 'vol_u_alto', label: 'Alto (> 100 u.)', color: '#FF0000', test: c => (c.unidades || 0) > 100 },
-            { key: 'vol_u_medio', label: 'Medio (30 a 100 u.)', color: '#FF9900', test: c => (c.unidades || 0) >= 30 && (c.unidades || 0) <= 100 },
-            { key: 'vol_u_bajo', label: 'Bajo (1 a 29 u.)', color: '#0066FF', test: c => (c.unidades || 0) > 0 && (c.unidades || 0) < 30 },
+            { key: 'vol_u_alto', label: 'Alto (> 100 u.)', color: '#DC2626', test: c => (c.unidades || 0) > 100 },
+            { key: 'vol_u_medio', label: 'Medio (30 a 100 u.)', color: '#F97316', test: c => (c.unidades || 0) >= 30 && (c.unidades || 0) <= 100 },
+            { key: 'vol_u_bajo', label: 'Bajo (1 a 29 u.)', color: '#22C55E', test: c => (c.unidades || 0) > 0 && (c.unidades || 0) < 30 },
             { key: 'vol_u_cero', label: 'Sin Venta (0 u.)', color: '#94A3B8', test: c => (c.unidades || 0) <= 0 },
           ],
-          getIntensity: c => (c.unidades || 0) <= 0 ? 0.60 : Math.min(Math.max((c.unidades || 0) / 150, 0.40), 1.0),
+          getIntensity: c => {
+            const v = Number(c.unidades || 0);
+            if (v <= 0) return 0;
+            if (v > 100) return Math.min(0.85 + ((v - 100) / 250) * 0.15, 1.0);
+            if (v >= 30) return 0.50 + ((v - 30) / 70) * 0.30;
+            return 0.18 + (v / 30) * 0.28;
+          },
         };
       }
       if (sub === 'cajas') {
@@ -1735,24 +1763,36 @@ const CONFIG_HEATMAPS = {
           titulo: 'Volumen Facturado (Cajas Físicas)',
           prefijoBoton: 'Volumen (Cj.)',
           opciones: [
-            { key: 'vol_c_alto', label: 'Alto (> 5 cj.)', color: '#FF0000', test: c => (c.cajas || 0) > 5 },
-            { key: 'vol_c_medio', label: 'Medio (1.5 a 5 cj.)', color: '#FF9900', test: c => (c.cajas || 0) >= 1.5 && (c.cajas || 0) <= 5 },
-            { key: 'vol_c_bajo', label: 'Bajo (> 0 a < 1.5 cj.)', color: '#0066FF', test: c => (c.cajas || 0) > 0 && (c.cajas || 0) < 1.5 },
+            { key: 'vol_c_alto', label: 'Alto (> 5 cj.)', color: '#DC2626', test: c => (c.cajas || 0) > 5 },
+            { key: 'vol_c_medio', label: 'Medio (1.5 a 5 cj.)', color: '#F97316', test: c => (c.cajas || 0) >= 1.5 && (c.cajas || 0) <= 5 },
+            { key: 'vol_c_bajo', label: 'Bajo (> 0 a < 1.5 cj.)', color: '#22C55E', test: c => (c.cajas || 0) > 0 && (c.cajas || 0) < 1.5 },
             { key: 'vol_c_cero', label: 'Sin Venta (0 cj.)', color: '#94A3B8', test: c => (c.cajas || 0) <= 0 },
           ],
-          getIntensity: c => (c.cajas || 0) <= 0 ? 0.60 : Math.min(Math.max((c.cajas || 0) / 8, 0.40), 1.0),
+          getIntensity: c => {
+            const v = Number(c.cajas || 0);
+            if (v <= 0) return 0;
+            if (v > 5) return Math.min(0.85 + ((v - 5) / 10) * 0.15, 1.0);
+            if (v >= 1.5) return 0.50 + ((v - 1.5) / 3.5) * 0.30;
+            return 0.18 + (v / 1.5) * 0.28;
+          },
         };
       }
       return {
         titulo: 'Volumen Facturado (Bolivianos MTD)',
         prefijoBoton: 'Volumen (Bs)',
         opciones: [
-          { key: 'vol_alto', label: 'Alto (> 1.000 Bs)', color: '#FF0000', test: c => (c.venta_mtd || 0) > 1000 },
-          { key: 'vol_medio', label: 'Medio (500 a 1.000 Bs)', color: '#FF9900', test: c => (c.venta_mtd || 0) >= 500 && (c.venta_mtd || 0) <= 1000 },
-          { key: 'vol_bajo', label: 'Bajo (1 a 499 Bs)', color: '#0066FF', test: c => (c.venta_mtd || 0) > 0 && (c.venta_mtd || 0) < 500 },
+          { key: 'vol_alto', label: 'Alto (> 1.000 Bs)', color: '#DC2626', test: c => (c.venta_mtd || 0) > 1000 },
+          { key: 'vol_medio', label: 'Medio (500 a 1.000 Bs)', color: '#F97316', test: c => (c.venta_mtd || 0) >= 500 && (c.venta_mtd || 0) <= 1000 },
+          { key: 'vol_bajo', label: 'Bajo (1 a 499 Bs)', color: '#22C55E', test: c => (c.venta_mtd || 0) > 0 && (c.venta_mtd || 0) < 500 },
           { key: 'vol_cero', label: 'Sin Venta (0 Bs)', color: '#94A3B8', test: c => (c.venta_mtd || 0) <= 0 },
         ],
-        getIntensity: c => (c.venta_mtd || 0) <= 0 ? 0.60 : Math.min(Math.max((c.venta_mtd || 0) / 1500, 0.40), 1.0),
+        getIntensity: c => {
+          const v = Number(c.venta_mtd || 0);
+          if (v <= 0) return 0;
+          if (v > 1000) return Math.min(0.85 + ((v - 1000) / 2500) * 0.15, 1.0);
+          if (v >= 500) return 0.50 + ((v - 500) / 500) * 0.30;
+          return 0.18 + (v / 500) * 0.28;
+        },
       };
     },
   },
@@ -1762,13 +1802,13 @@ const CONFIG_HEATMAPS = {
       titulo: 'Frecuencia de Compra (Facturas Efectivas)',
       prefijoBoton: 'Frecuencia',
       opciones: [
-        { key: 'frec_4', label: 'Alta (≥ 4 facturas)', color: '#FF0000', test: c => (c.facturas_efectivas || 0) >= 4 },
-        { key: 'frec_3', label: 'Media-Alta (3 facturas)', color: '#FF6600', test: c => (c.facturas_efectivas || 0) === 3 },
-        { key: 'frec_2', label: 'Media (2 facturas)', color: '#FFCC00', test: c => (c.facturas_efectivas || 0) === 2 },
-        { key: 'frec_1', label: 'Ocasional (1 factura)', color: '#0099FF', test: c => (c.facturas_efectivas || 0) === 1 },
+        { key: 'frec_4', label: 'Alta (≥ 4 facturas)', color: '#DC2626', test: c => (c.facturas_efectivas || 0) >= 4 },
+        { key: 'frec_3', label: 'Media-Alta (3 facturas)', color: '#F97316', test: c => (c.facturas_efectivas || 0) === 3 },
+        { key: 'frec_2', label: 'Media (2 facturas)', color: '#FACC15', test: c => (c.facturas_efectivas || 0) === 2 },
+        { key: 'frec_1', label: 'Ocasional (1 factura)', color: '#06B6D4', test: c => (c.facturas_efectivas || 0) === 1 },
         { key: 'frec_0', label: 'Sin facturas (0)', color: '#94A3B8', test: c => (c.facturas_efectivas || 0) <= 0 },
       ],
-      getIntensity: c => (c.facturas_efectivas || 0) <= 0 ? 0.60 : Math.min(Math.max((c.facturas_efectivas || 0) / 4, 0.40), 1.0),
+      getIntensity: c => (c.facturas_efectivas || 0) <= 0 ? 0 : Math.min(Math.max((c.facturas_efectivas || 0) / 4, 0.25), 1.0),
     }),
   },
   penetracion: {
@@ -1779,24 +1819,24 @@ const CONFIG_HEATMAPS = {
           titulo: 'Penetración de Portafolio (Marcas Distintas)',
           prefijoBoton: 'Marcas',
           opciones: [
-            { key: 'marca_alta', label: 'Alta (≥ 5 marcas)', color: '#FF0000', test: c => (c.marcas_distintas || 0) >= 5 },
-            { key: 'marca_media', label: 'Media (2 a 4 marcas)', color: '#FF9900', test: c => (c.marcas_distintas || 0) >= 2 && (c.marcas_distintas || 0) <= 4 },
-            { key: 'marca_baja', label: 'Baja (1 marca)', color: '#0099FF', test: c => (c.marcas_distintas || 0) === 1 },
+            { key: 'marca_alta', label: 'Alta (≥ 5 marcas)', color: '#DC2626', test: c => (c.marcas_distintas || 0) >= 5 },
+            { key: 'marca_media', label: 'Media (2 a 4 marcas)', color: '#F97316', test: c => (c.marcas_distintas || 0) >= 2 && (c.marcas_distintas || 0) <= 4 },
+            { key: 'marca_baja', label: 'Baja (1 marca)', color: '#22C55E', test: c => (c.marcas_distintas || 0) === 1 },
             { key: 'marca_cero', label: 'Sin marcas (0)', color: '#94A3B8', test: c => (c.marcas_distintas || 0) <= 0 },
           ],
-          getIntensity: c => (c.marcas_distintas || 0) <= 0 ? 0.60 : Math.min(Math.max((c.marcas_distintas || 0) / 6, 0.40), 1.0),
+          getIntensity: c => (c.marcas_distintas || 0) <= 0 ? 0 : Math.min(Math.max((c.marcas_distintas || 0) / 6, 0.25), 1.0),
         };
       }
       return {
         titulo: 'Penetración de Portafolio (SKUs Distintos)',
         prefijoBoton: 'SKUs',
         opciones: [
-          { key: 'sku_alto', label: 'Alto (> 8 SKUs)', color: '#FF0000', test: c => (c.skus_distintos || 0) > 8 },
-          { key: 'sku_medio', label: 'Medio (4 a 8 SKUs)', color: '#FF9900', test: c => (c.skus_distintos || 0) >= 4 && (c.skus_distintos || 0) <= 8 },
-          { key: 'sku_bajo', label: 'Bajo (1 a 3 SKUs)', color: '#0099FF', test: c => (c.skus_distintos || 0) >= 1 && (c.skus_distintos || 0) <= 3 },
+          { key: 'sku_alto', label: 'Alto (> 8 SKUs)', color: '#DC2626', test: c => (c.skus_distintos || 0) > 8 },
+          { key: 'sku_medio', label: 'Medio (4 a 8 SKUs)', color: '#F97316', test: c => (c.skus_distintos || 0) >= 4 && (c.skus_distintos || 0) <= 8 },
+          { key: 'sku_bajo', label: 'Bajo (1 a 3 SKUs)', color: '#22C55E', test: c => (c.skus_distintos || 0) >= 1 && (c.skus_distintos || 0) <= 3 },
           { key: 'sku_cero', label: 'Sin SKUs (0)', color: '#94A3B8', test: c => (c.skus_distintos || 0) <= 0 },
         ],
-        getIntensity: c => (c.skus_distintos || 0) <= 0 ? 0.60 : Math.min(Math.max((c.skus_distintos || 0) / 12, 0.40), 1.0),
+        getIntensity: c => (c.skus_distintos || 0) <= 0 ? 0 : Math.min(Math.max((c.skus_distintos || 0) / 12, 0.25), 1.0),
       };
     },
   },
@@ -1806,12 +1846,12 @@ const CONFIG_HEATMAPS = {
       titulo: 'Drop Size Promedio (Bs / Factura Efectiva)',
       prefijoBoton: 'Drop Size',
       opciones: [
-        { key: 'drop_alto', label: 'Alto (> 500 Bs/fac)', color: '#FF0000', test: c => (c.drop_size || 0) > 500 },
-        { key: 'drop_medio', label: 'Medio (200 a 500 Bs/fac)', color: '#FF9900', test: c => (c.drop_size || 0) >= 200 && (c.drop_size || 0) <= 500 },
-        { key: 'drop_bajo', label: 'Bajo (< 200 Bs/fac)', color: '#0066FF', test: c => (c.drop_size || 0) > 0 && (c.drop_size || 0) < 200 },
+        { key: 'drop_alto', label: 'Alto (> 500 Bs/fac)', color: '#DC2626', test: c => (c.drop_size || 0) > 500 },
+        { key: 'drop_medio', label: 'Medio (200 a 500 Bs/fac)', color: '#F97316', test: c => (c.drop_size || 0) >= 200 && (c.drop_size || 0) <= 500 },
+        { key: 'drop_bajo', label: 'Bajo (< 200 Bs/fac)', color: '#22C55E', test: c => (c.drop_size || 0) > 0 && (c.drop_size || 0) < 200 },
         { key: 'drop_cero', label: 'Sin Venta (0 Bs)', color: '#94A3B8', test: c => (c.drop_size || 0) <= 0 },
       ],
-      getIntensity: c => (c.drop_size || 0) <= 0 ? 0.60 : Math.min(Math.max((c.drop_size || 0) / 600, 0.40), 1.0),
+      getIntensity: c => (c.drop_size || 0) <= 0 ? 0 : Math.min(Math.max((c.drop_size || 0) / 600, 0.22), 1.0),
     }),
   },
   consistencia: {
@@ -1822,24 +1862,24 @@ const CONFIG_HEATMAPS = {
           titulo: 'Consistencia Histórica (Últimos 12 Meses)',
           prefijoBoton: 'Consistencia 12M',
           opciones: [
-            { key: 'cons_12m_alta', label: 'Alta Fidelidad (10 a 12 meses)', color: '#FF0000', test: c => (c.meses_activos_12m || 0) >= 10 },
-            { key: 'cons_12m_media', label: 'Media Fidelidad (6 a 9 meses)', color: '#FF9900', test: c => (c.meses_activos_12m || 0) >= 6 && (c.meses_activos_12m || 0) <= 9 },
-            { key: 'cons_12m_baja', label: 'Baja / Esporádico (1 a 5 meses)', color: '#0099FF', test: c => (c.meses_activos_12m || 0) >= 1 && (c.meses_activos_12m || 0) <= 5 },
+            { key: 'cons_12m_alta', label: 'Alta Fidelidad (10 a 12 meses)', color: '#DC2626', test: c => (c.meses_activos_12m || 0) >= 10 },
+            { key: 'cons_12m_media', label: 'Media Fidelidad (6 a 9 meses)', color: '#F97316', test: c => (c.meses_activos_12m || 0) >= 6 && (c.meses_activos_12m || 0) <= 9 },
+            { key: 'cons_12m_baja', label: 'Baja / Esporádico (1 a 5 meses)', color: '#22C55E', test: c => (c.meses_activos_12m || 0) >= 1 && (c.meses_activos_12m || 0) <= 5 },
             { key: 'cons_12m_cero', label: 'Sin Actividad (0 meses)', color: '#94A3B8', test: c => (c.meses_activos_12m || 0) <= 0 },
           ],
-          getIntensity: c => (c.meses_activos_12m || 0) <= 0 ? 0.60 : Math.min(Math.max((c.meses_activos_12m || 0) / 12, 0.40), 1.0),
+          getIntensity: c => (c.meses_activos_12m || 0) <= 0 ? 0 : Math.min(Math.max((c.meses_activos_12m || 0) / 12, 0.22), 1.0),
         };
       }
       return {
         titulo: 'Consistencia Histórica (Últimos 6 Meses)',
         prefijoBoton: 'Consistencia 6M',
         opciones: [
-          { key: 'cons_6m_alta', label: 'Núcleo Fiel (5 a 6 meses)', color: '#FF0000', test: c => (c.meses_activos_6m || 0) >= 5 },
-          { key: 'cons_6m_media', label: 'Intermitente (3 a 4 meses)', color: '#FF9900', test: c => (c.meses_activos_6m || 0) >= 3 && (c.meses_activos_6m || 0) <= 4 },
-          { key: 'cons_6m_baja', label: 'Esporádico (1 a 2 meses)', color: '#0099FF', test: c => (c.meses_activos_6m || 0) >= 1 && (c.meses_activos_6m || 0) <= 2 },
+          { key: 'cons_6m_alta', label: 'Núcleo Fiel (5 a 6 meses)', color: '#DC2626', test: c => (c.meses_activos_6m || 0) >= 5 },
+          { key: 'cons_6m_media', label: 'Intermitente (3 a 4 meses)', color: '#F97316', test: c => (c.meses_activos_6m || 0) >= 3 && (c.meses_activos_6m || 0) <= 4 },
+          { key: 'cons_6m_baja', label: 'Esporádico (1 a 2 meses)', color: '#22C55E', test: c => (c.meses_activos_6m || 0) >= 1 && (c.meses_activos_6m || 0) <= 2 },
           { key: 'cons_6m_cero', label: 'Sin Actividad (0 meses)', color: '#94A3B8', test: c => (c.meses_activos_6m || 0) <= 0 },
         ],
-        getIntensity: c => (c.meses_activos_6m || 0) <= 0 ? 0.60 : Math.min(Math.max((c.meses_activos_6m || 0) / 6, 0.40), 1.0),
+        getIntensity: c => (c.meses_activos_6m || 0) <= 0 ? 0 : Math.min(Math.max((c.meses_activos_6m || 0) / 6, 0.22), 1.0),
       };
     },
   },
@@ -2531,12 +2571,11 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
   const puntosActivos = Boolean(mapaCapas.value.puntos);
   const cfg = configCriterioActual.value;
 
-  // Agrupar puntos y marcadores por categoría de la leyenda para manchas de calor y apilamiento correcto
-  const ptsPorCategoria = {};
+  // Capa única de calor térmico real + marcadores opcionales por categoría
+  const puntosCalor = [];
   const markersPorCategoria = {};
   if (cfg?.opciones) {
     cfg.opciones.forEach(op => {
-      ptsPorCategoria[op.key] = [];
       markersPorCategoria[op.key] = [];
     });
   }
@@ -2552,20 +2591,17 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
 
     if (!permiso) continue;
 
-    // Agregar a la mancha de calor de su categoría con su intensidad correspondiente
-    if (calorActivo) {
-      if (!ptsPorCategoria[info.key]) {
-        ptsPorCategoria[info.key] = [];
-      }
-      const peso = Math.max(0.40, Math.min(1.0, info.intensity || 0.60));
-      ptsPorCategoria[info.key].push([lat, lon, peso]);
+    // Agregar punto ponderado a la capa térmica unificada (clientes con intensidad 0 no generan calor)
+    if (calorActivo && (info.intensity || 0) > 0) {
+      const peso = Math.max(0.12, Math.min(1.0, info.intensity));
+      puntosCalor.push([lat, lon, peso]);
     }
 
     if (puntosActivos) {
       const marker = L.circleMarker([lat, lon], {
         radius: calorActivo ? 3.5 : 5.0,
         fillColor: info.color,
-        fillOpacity: calorActivo ? 0.75 : 0.90,
+        fillOpacity: calorActivo ? 0.78 : 0.90,
         color: '#FFFFFF',
         weight: calorActivo ? 1.0 : 1.5,
       });
@@ -2577,35 +2613,26 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     }
   }
 
-  // Invertir orden de opciones: Los más bajos (Sin Venta / Sin Facturas) se dibujan en la capa de abajo (fondo)
-  // y los más altos (Alta) se dibujan al final para que queden encima de todo.
+  // Orden inverso para apilar los marcadores de mayor valor encima
   const opcionesOrdenadas = [...(cfg?.opciones || [])].reverse();
 
-  // Crear una capa de calor por cada categoría activa con el color EXACTO de la leyenda
-  if (calorActivo && typeof L.heatLayer === 'function' && cfg?.opciones) {
-    for (const op of opcionesOrdenadas) {
-      const permiso = capasRangosActivas.value[op.key] !== false;
-      const pts = ptsPorCategoria[op.key] || [];
+  // Capa térmica única con espectro continuo clásico (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo)
+  if (calorActivo && typeof L.heatLayer === 'function' && puntosCalor.length > 0) {
+    const heatLayer = L.heatLayer(puntosCalor, {
+      radius: 28,
+      blur: 22,
+      maxZoom: 15,
+      max: 1.0,
+      minOpacity: 0.30,
+      gradient: GRADIENTE_TERMICO_CLASICO,
+    }).addTo(mapaInstancia);
 
-      if (permiso && pts.length > 0) {
-        const gradiente = generarGradientePorColor(op.color);
-        const heatLayerCat = L.heatLayer(pts, {
-          radius: 25,
-          blur: 16,
-          maxZoom: 14,
-          max: 1.0,
-          minOpacity: 0.35,
-          gradient: gradiente,
-        }).addTo(mapaInstancia);
-
-        capasTermicas.push(heatLayerCat);
-      }
-    }
+    capasTermicas.push(heatLayer);
 
     nextTick(() => {
       const canvasHeat = document.querySelectorAll('.leaflet-heatmap-layer');
       canvasHeat.forEach(c => {
-        c.style.opacity = '0.78';
+        c.style.opacity = '0.84';
       });
     });
   }
@@ -2862,4 +2889,10 @@ onUnmounted(() => {
   }
 });
 </script>
+
+<style>
+#mapaCalorParetoContainer .leaflet-tile-pane {
+  filter: saturate(0.38) contrast(0.96);
+}
+</style>
 
