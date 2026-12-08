@@ -107,6 +107,7 @@ class GetAvanceClusterMatrizAction
 
         $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2);
         $totalGeneralTy = (float) $sellOut['total_ty'];
+        $totalGeneralLy = (float) $sellOut['total_ly'];
 
         $nombresOrdenados = $this->ordenarClusters(array_keys($fechasPorCluster));
         $clusters = [];
@@ -114,16 +115,20 @@ class GetAvanceClusterMatrizAction
         foreach ($nombresOrdenados as $cl) {
             $metricasCl = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2);
             $totalClTy = (float) $metricasCl['total_ty'];
+            $totalClLy = (float) $metricasCl['total_ly'];
             $shareCl = $totalGeneralTy > 0 ? round(($totalClTy / $totalGeneralTy) * 100.0, 1) : 0.0;
+            $shareClLy = $totalGeneralLy > 0 ? round(($totalClLy / $totalGeneralLy) * 100.0, 1) : 0.0;
 
             $rutasNodes = [];
             foreach ($fechasPorClusterRuta[$cl] ?? [] as $rt => $fechasRt) {
                 $metricasRt = $this->calcMetricasNodo($fechasRt, $mesesMeta, 2);
                 $shareRt = $totalClTy > 0 ? round(($metricasRt['total_ty'] / $totalClTy) * 100.0, 1) : 0.0;
+                $shareRtLy = $totalClLy > 0 ? round(($metricasRt['total_ly'] / $totalClLy) * 100.0, 1) : 0.0;
 
                 $rutasNodes[] = array_merge([
                     'ruta' => $rt,
                     'share_pct' => $shareRt,
+                    'share_ly_pct' => $shareRtLy,
                 ], $metricasRt);
             }
 
@@ -132,6 +137,7 @@ class GetAvanceClusterMatrizAction
             $clusters[] = array_merge([
                 'cluster' => $cl,
                 'share_pct' => $shareCl,
+                'share_ly_pct' => $shareClLy,
                 'rutas' => $rutasNodes,
             ], $metricasCl);
         }
