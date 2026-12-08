@@ -24,7 +24,8 @@ class GetAvanceClusterMatrizAction
     ) {}
 
     /**
-     * Genera la matriz mensual de Sell Out (TY vs LY) con subniveles por cluster y ruta.
+     * Genera la matriz mensual unificada de Sell Out (TY vs LY) con jerarquía:
+     * Sell Out -> Cluster -> Ruta -> Grupo de Subcliente (tipo_negocio).
      */
     public function execute(
         ?string $fechaInicio = null,
@@ -75,6 +76,7 @@ class GetAvanceClusterMatrizAction
             ->select([
                 DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
                 DB::raw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta"),
+                DB::raw("COALESCE(NULLIF(TRIM(tipo_negocio), ''), 'SIN SUBCLIENTE') as subcliente"),
                 DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
                 'monto_final as valor',
             ]);
@@ -84,25 +86,29 @@ class GetAvanceClusterMatrizAction
             ->select([
                 'cluster',
                 'ruta',
+                'subcliente',
                 'fecha_norm',
                 DB::raw('SUM(valor) as valor'),
             ])
-            ->groupBy('cluster', 'ruta', 'fecha_norm')
+            ->groupBy('cluster', 'ruta', 'subcliente', 'fecha_norm')
             ->get();
 
         $fechasEmpresa = [];
         $fechasPorCluster = [];
         $fechasPorClusterRuta = [];
+        $fechasPorClusterRutaSub = [];
 
         foreach ($rawRows as $r) {
             $cl = (string) ($r->cluster ?: 'SIN CLUSTER');
             $rt = (string) ($r->ruta ?: 'SIN RUTA');
+            $sc = (string) ($r->subcliente ?: 'SIN SUBCLIENTE');
             $fVal = substr((string) $r->fecha_norm, 0, 10);
             $vVal = (float) ($r->valor ?? 0.0);
 
             $fechasEmpresa[$fVal] = ($fechasEmpresa[$fVal] ?? 0.0) + $vVal;
             $fechasPorCluster[$cl][$fVal] = ($fechasPorCluster[$cl][$fVal] ?? 0.0) + $vVal;
             $fechasPorClusterRuta[$cl][$rt][$fVal] = ($fechasPorClusterRuta[$cl][$rt][$fVal] ?? 0.0) + $vVal;
+            $fechasPorClusterRutaSub[$cl][$rt][$sc][$fVal] = ($fechasPorClusterRutaSub[$cl][$rt][$sc][$fVal] ?? 0.0) + $vVal;
         }
 
         $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2);
@@ -122,13 +128,31 @@ class GetAvanceClusterMatrizAction
             $rutasNodes = [];
             foreach ($fechasPorClusterRuta[$cl] ?? [] as $rt => $fechasRt) {
                 $metricasRt = $this->calcMetricasNodo($fechasRt, $mesesMeta, 2);
-                $shareRt = $totalClTy > 0 ? round(($metricasRt['total_ty'] / $totalClTy) * 100.0, 1) : 0.0;
-                $shareRtLy = $totalClLy > 0 ? round(($metricasRt['total_ly'] / $totalClLy) * 100.0, 1) : 0.0;
+                $totalRtTy = (float) $metricasRt['total_ty'];
+                $totalRtLy = (float) $metricasRt['total_ly'];
+                $shareRt = $totalClTy > 0 ? round(($totalRtTy / $totalClTy) * 100.0, 1) : 0.0;
+                $shareRtLy = $totalClLy > 0 ? round(($totalRtLy / $totalClLy) * 100.0, 1) : 0.0;
+
+                $subNodes = [];
+                foreach ($fechasPorClusterRutaSub[$cl][$rt] ?? [] as $sc => $fechasSc) {
+                    $metricasSc = $this->calcMetricasNodo($fechasSc, $mesesMeta, 2);
+                    $shareSc = $totalRtTy > 0 ? round(($metricasSc['total_ty'] / $totalRtTy) * 100.0, 1) : 0.0;
+                    $shareScLy = $totalRtLy > 0 ? round(($metricasSc['total_ly'] / $totalRtLy) * 100.0, 1) : 0.0;
+
+                    $subNodes[] = array_merge([
+                        'subcliente' => $sc,
+                        'share_pct' => $shareSc,
+                        'share_ly_pct' => $shareScLy,
+                    ], $metricasSc);
+                }
+
+                usort($subNodes, fn ($a, $b) => $b['total_ty'] <=> $a['total_ty']);
 
                 $rutasNodes[] = array_merge([
                     'ruta' => $rt,
                     'share_pct' => $shareRt,
                     'share_ly_pct' => $shareRtLy,
+                    'subclientes' => $subNodes,
                 ], $metricasRt);
             }
 

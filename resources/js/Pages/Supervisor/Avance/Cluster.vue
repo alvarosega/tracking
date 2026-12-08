@@ -191,8 +191,16 @@ async function ejecutarConsulta() {
       const clFound = clusters.value.find((c) => c.cluster === seleccionGrafico.value.cluster)
       if (!clFound) {
         seleccionGrafico.value = null
-      } else if (seleccionGrafico.value.ruta && !(clFound.rutas || []).some((r) => r.ruta === seleccionGrafico.value.ruta)) {
-        seleccionGrafico.value = { cluster: clFound.cluster }
+      } else if (seleccionGrafico.value.ruta) {
+        const rtFound = (clFound.rutas || []).find((r) => r.ruta === seleccionGrafico.value.ruta)
+        if (!rtFound) {
+          seleccionGrafico.value = { cluster: clFound.cluster }
+        } else if (
+          seleccionGrafico.value.subcliente &&
+          !(rtFound.subclientes || []).some((s) => s.subcliente === seleccionGrafico.value.subcliente)
+        ) {
+          seleccionGrafico.value = { cluster: clFound.cluster, ruta: rtFound.ruta }
+        }
       }
     }
   } catch (err) {
@@ -208,7 +216,13 @@ const serieActivaGrafico = computed(() => {
     if (clFound) {
       if (seleccionGrafico.value.ruta) {
         const rtFound = (clFound.rutas || []).find((r) => r.ruta === seleccionGrafico.value.ruta)
-        if (rtFound) return rtFound
+        if (rtFound) {
+          if (seleccionGrafico.value.subcliente) {
+            const scFound = (rtFound.subclientes || []).find((s) => s.subcliente === seleccionGrafico.value.subcliente)
+            if (scFound) return scFound
+          }
+          return rtFound
+        }
       }
       return clFound
     }
