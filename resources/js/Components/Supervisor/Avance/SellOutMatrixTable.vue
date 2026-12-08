@@ -32,7 +32,7 @@
       <table class="w-full text-left border-separate border-spacing-0 text-[11.5px]">
         <thead>
           <tr class="bg-[#F8F8FA] text-[#6E6E73] text-[10px] font-bold uppercase tracking-wider">
-            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[265px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
+            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[300px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
               Sell Out / Cluster / Ruta / Cliente
             </th>
             <th
@@ -303,6 +303,23 @@
                           >
                             ({{ clientesDeRuta(cl.cluster, rt.ruta).length }})
                           </span>
+                          <button
+                            type="button"
+                            @click.stop="copiarClientesRuta(cl.cluster, rt.ruta)"
+                            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium transition-colors cursor-pointer shrink-0"
+                            :class="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`
+                              ? 'bg-emerald-50 text-emerald-700 font-bold'
+                              : 'text-[#86868B] hover:text-[#0071E3] hover:bg-black/[0.05]'"
+                            :title="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}` ? 'Clientes copiados' : `Copiar todos los clientes de ${rt.ruta}`"
+                          >
+                            <svg v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`" class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <svg v-else class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`">Copiado</span>
+                          </button>
                         </div>
                         <span class="text-[9px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro del cluster">
                           {{ Number(rt.share_pct || 0).toFixed(1) }}%
@@ -411,13 +428,33 @@
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FCFDFE] group-hover:bg-[#F9FBFF]'"
                         >
                           <div class="flex items-center justify-between gap-2 pl-2.5 border-l border-dashed border-black/[0.12]">
-                            <span
-                              class="text-[10.5px] truncate max-w-[165px]"
-                              :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
-                              :title="cli.cliente_id > 0 ? `${cli.cliente} (ID ${cli.cliente_id})` : cli.cliente"
-                            >
-                              {{ cli.cliente }}
-                            </span>
+                            <div class="flex items-center gap-1 min-w-0">
+                              <span
+                                class="text-[10.5px] truncate max-w-[165px]"
+                                :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
+                                :title="cli.cliente_id > 0 ? `${cli.cliente} (${cli.cliente_id})` : cli.cliente"
+                              >
+                                {{ cli.cliente }}
+                              </span>
+                              <button
+                                v-if="cli.cliente_id > 0"
+                                type="button"
+                                @click.stop="copiarCodigoCliente(cli)"
+                                class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded font-mono text-[9.5px] transition-colors cursor-pointer shrink-0"
+                                :class="copiadoKey === `cli-${cli.cliente_key}`
+                                  ? 'bg-emerald-50 text-emerald-700 font-bold'
+                                  : 'text-[#86868B] hover:text-[#0071E3] hover:bg-blue-50/70'"
+                                :title="copiadoKey === `cli-${cli.cliente_key}` ? 'Código copiado' : `Copiar código ${cli.cliente_id}`"
+                              >
+                                <span>({{ cli.cliente_id }})</span>
+                                <svg v-if="copiadoKey === `cli-${cli.cliente_key}`" class="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                </svg>
+                                <svg v-else class="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                </svg>
+                              </button>
+                            </div>
                             <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
                               {{ Number(cli.share_pct || 0).toFixed(1) }}%
                             </span>
@@ -490,7 +527,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 const props = defineProps({
   meses: { type: Array, default: () => [] },
@@ -511,6 +548,83 @@ const sellOutExpandido = ref(true)
 const clustersExpandidos = ref({})
 const rutasExpandidas = ref({})
 const filtrosClientePorRuta = ref({})
+const copiadoKey = ref('')
+const rutaPendienteCopia = ref(null)
+let copiadoTimer = null
+
+async function escribirPortapapeles(texto, feedbackKey) {
+  if (!texto) return
+  let ok = false
+  try {
+    if (navigator?.clipboard?.writeText) {
+      await navigator.clipboard.writeText(texto)
+      ok = true
+    }
+  } catch {
+    ok = false
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea')
+      ta.value = texto
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      ok = document.execCommand('copy')
+      document.body.removeChild(ta)
+    } catch {
+      ok = false
+    }
+  }
+  if (ok) {
+    copiadoKey.value = feedbackKey
+    if (copiadoTimer) clearTimeout(copiadoTimer)
+    copiadoTimer = setTimeout(() => {
+      if (copiadoKey.value === feedbackKey) copiadoKey.value = ''
+    }, 1600)
+  }
+}
+
+function copiarCodigoCliente(cli) {
+  if (!cli?.cliente_id) return
+  escribirPortapapeles(String(cli.cliente_id), `cli-${cli.cliente_key}`)
+}
+
+function copiarListaClientes(cluster, ruta) {
+  const key = claveRuta(cluster, ruta)
+  const lista = clientesFiltradosDeRuta(cluster, ruta)
+  if (!lista.length) return
+  const texto = lista
+    .map((c) => (c.cliente_id > 0 ? `${c.cliente_id}\t${c.cliente}` : String(c.cliente || '')))
+    .join('\n')
+  escribirPortapapeles(texto, `ruta-${key}`)
+}
+
+function copiarClientesRuta(cluster, ruta) {
+  const key = claveRuta(cluster, ruta)
+  if (Array.isArray(props.clientesPorRuta[key])) {
+    copiarListaClientes(cluster, ruta)
+    return
+  }
+  rutaPendienteCopia.value = { cluster, ruta, key }
+  if (!props.cargandoClientesRuta[key]) {
+    emit('cargar-clientes', { cluster, ruta })
+  }
+}
+
+watch(
+  () => props.clientesPorRuta,
+  (nuevo) => {
+    const pend = rutaPendienteCopia.value
+    if (pend && Array.isArray(nuevo?.[pend.key])) {
+      rutaPendienteCopia.value = null
+      copiarListaClientes(pend.cluster, pend.ruta)
+    }
+  },
+  { deep: false }
+)
 
 const todoExpandido = computed(() => {
   if (!sellOutExpandido.value) return false
