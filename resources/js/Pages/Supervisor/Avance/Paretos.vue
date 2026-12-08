@@ -1362,10 +1362,10 @@ import ClienteFotosModal from '@/Pages/Supervisor/Preventas/ClienteFotosModal.vu
 import { useAvanceStore } from '@/Stores/avanceStore';
 import { mapsConfig } from '@/Config/maps.js';
 
-// Leaflet & Heat Plugin
+// Leaflet & Mapa de Calor por Capas Coherentes
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import '@/Utils/leaflet-heat.js';
+import { createLayeredHeatmap } from '@/Utils/leaflet-layered-heatmap.js';
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
@@ -2587,12 +2587,12 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
   const puntosActivos = Boolean(mapaCapas.value.puntos);
   const cfg = configCriterioActual.value;
 
-  // Capa base gris suave para clientes en 0 + capa térmica principal continua para clientes con venta
-  const puntosCalor = [];
-  const puntosCero = [];
+  // Agrupar puntos por categoría exacta de la leyenda (de menor a mayor rango)
+  const ptsPorCategoria = {};
   const markersPorCategoria = {};
   if (cfg?.opciones) {
     cfg.opciones.forEach(op => {
+      ptsPorCategoria[op.key] = [];
       markersPorCategoria[op.key] = [];
     });
   }
@@ -2609,19 +2609,17 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     if (!permiso) continue;
 
     if (calorActivo) {
-      if ((info.intensity || 0) > 0) {
-        const peso = Math.max(0.15, Math.min(1.0, info.intensity));
-        puntosCalor.push([lat, lon, peso]);
-      } else {
-        puntosCero.push([lat, lon, 0.45]);
+      if (!ptsPorCategoria[info.key]) {
+        ptsPorCategoria[info.key] = [];
       }
+      ptsPorCategoria[info.key].push([lat, lon]);
     }
 
     if (puntosActivos) {
       const marker = L.circleMarker([lat, lon], {
         radius: calorActivo ? 3.5 : 5.0,
         fillColor: info.color,
-        fillOpacity: calorActivo ? 0.78 : 0.90,
+        fillOpacity: calorActivo ? 0.80 : 0.90,
         color: '#FFFFFF',
         weight: calorActivo ? 1.0 : 1.5,
       });
@@ -2633,42 +2631,35 @@ function actualizarCapasMapa(forzarAjusteBounds = false) {
     }
   }
 
-  // Orden inverso para apilar los marcadores de mayor valor encima
+  // Orden estricto de abajo hacia arriba:
+  // Sin Venta (Gris) -> Bajo (Azul) -> Medio-Bajo (Verde) -> Medio-Alto (Naranja) -> Alto (Rojo)
   const opcionesOrdenadas = [...(cfg?.opciones || [])].reverse();
 
-  // 1. Capa base gris para clientes con valor 0 (Sin Venta / Sin Actividad)
-  if (calorActivo && typeof L.heatLayer === 'function' && puntosCero.length > 0) {
-    const heatCero = L.heatLayer(puntosCero, {
-      radius: 26,
-      blur: 20,
-      maxZoom: 11,
-      max: 1.0,
-      minOpacity: 0.18,
-      gradient: GRADIENTE_GRIS_CERO,
-    }).addTo(mapaInstancia);
-    capasTermicas.push(heatCero);
-  }
+  if (calorActivo && opcionesOrdenadas.length > 0) {
+    const totalNiveles = opcionesOrdenadas.length;
+    const capasConfig = [];
 
-  // 2. Capa térmica principal continua (Azul -> Cian -> Verde -> Amarillo -> Naranja -> Rojo -> Carmesí)
-  if (calorActivo && typeof L.heatLayer === 'function' && puntosCalor.length > 0) {
-    const heatLayer = L.heatLayer(puntosCalor, {
-      radius: 36,
-      blur: 26,
-      maxZoom: 11,
-      max: 1.0,
-      minOpacity: 0.22,
-      gradient: GRADIENTE_TERMICO_CLASICO,
-    }).addTo(mapaInstancia);
+    opcionesOrdenadas.forEach((op, idx) => {
+      const permiso = capasRangosActivas.value[op.key] !== false;
+      const pts = ptsPorCategoria[op.key] || [];
+      if (!permiso || pts.length === 0) return;
 
-    capasTermicas.push(heatLayer);
+      const esBaseCero = idx === 0 && (op.key.endsWith('_cero') || op.key.endsWith('_0'));
+      const factorNivel = totalNiveles > 1 ? idx / (totalNiveles - 1) : 1;
 
-    nextTick(() => {
-      const canvasHeat = document.querySelectorAll('.leaflet-heatmap-layer');
-      canvasHeat.forEach((c, idx) => {
-        // Si hay capa gris de fondo, mantenerla más sutil que la capa térmica principal
-        c.style.opacity = (puntosCero.length > 0 && idx === 0) ? '0.55' : '0.92';
+      capasConfig.push({
+        color: op.color,
+        points: pts,
+        // Base gris ligeramente más amplia y suave; rangos superiores más definidos y nítidos encima
+        radius: esBaseCero ? 26 : Math.round(28 + factorNivel * 6),
+        opacity: esBaseCero ? 0.58 : (0.72 + factorNivel * 0.20),
       });
     });
+
+    if (capasConfig.length > 0) {
+      const heatLayer = createLayeredHeatmap(capasConfig).addTo(mapaInstancia);
+      capasTermicas.push(heatLayer);
+    }
   }
 
   if (puntosActivos) {
