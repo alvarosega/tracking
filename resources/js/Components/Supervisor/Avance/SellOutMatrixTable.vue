@@ -5,10 +5,10 @@
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
         <h2 class="text-xs font-bold text-[#1D1D1F] uppercase tracking-tight">
-          Matriz Drop Size (TY vs LY)
+          Matriz Sell Out (Año Actual)
         </h2>
         <span class="text-[9.5px] font-mono font-semibold text-[#6E6E73] bg-black/[0.04] px-1.5 py-0.5 rounded">
-          {{ unidad }} / fac.
+          {{ unidad }} · Drop · Clientes
         </span>
       </div>
 
@@ -80,8 +80,8 @@
                 al {{ m.ty_fin.slice(8, 10) }}
               </div>
             </th>
-            <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2.5 px-4 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]" title="Drop Size consolidado del periodo (TY vs LY)">
-              Drop Size
+            <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2.5 px-4 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]" title="Monto acumulado, Drop Size y Clientes únicos del periodo">
+              Total
             </th>
           </tr>
         </thead>
@@ -119,8 +119,8 @@
                     </svg>
                   </button>
                   <div>
-                    <div class="font-bold text-[12px] text-[#1D1D1F] leading-tight">Drop Size</div>
-                    <div class="text-[9.5px] font-medium text-[#86868B] leading-tight">TY vs LY</div>
+                    <div class="font-bold text-[12px] text-[#1D1D1F] leading-tight">ONE</div>
+                    <div class="text-[9.5px] font-medium text-[#86868B] leading-tight">Monto · Drop · Clientes</div>
                   </div>
                 </div>
                 <span
@@ -139,43 +139,43 @@
               @mouseleave="$emit('update:hoverMesIdx', null)"
               class="py-2 px-3 text-right whitespace-nowrap transition-colors"
               :class="hoverMesIdx === idx ? 'bg-blue-50/50' : ''"
-              :title="tooltipNodo(sellOut, 'Drop Size Total', m)"
+              :title="tooltipNodo(sellOut, 'ONE Total', m)"
             >
               <div class="inline-flex flex-col items-end">
                 <div class="inline-flex items-center justify-end gap-1.5">
-                  <span class="font-bold text-[#1D1D1F]">{{ formatDecimal(valorMesDe(sellOut, m.key).drop_size_ty) }}</span>
+                  <span class="font-bold text-[#1D1D1F]">{{ formatNum(valorMesDe(sellOut, m.key).ty) }}</span>
                   <span
-                    class="min-w-[44px] text-right text-[9.5px] font-bold px-1 py-0.5 rounded-[4px]"
-                    :class="pillCrecimiento(valorMesDe(sellOut, m.key).crec_drop_size_pct)"
+                    class="min-w-[44px] text-right text-[9.5px] font-bold px-1 py-0.5 rounded-[4px] bg-blue-50/80 text-[#0071E3]"
+                    title="Drop Size"
                   >
-                    {{ formatPct(valorMesDe(sellOut, m.key).crec_drop_size_pct) }}
+                    {{ formatDecimal(valorMesDe(sellOut, m.key).drop_size_ty) }}
                   </span>
                 </div>
                 <div class="inline-flex items-center justify-end gap-1.5 text-[10px] text-[#86868B] mt-0.5">
-                  <span>LY {{ formatDecimal(valorMesDe(sellOut, m.key).drop_size_ly) }}</span>
+                  <span>{{ formatNum(valorMesDe(sellOut, m.key).clientes_ty) }} cli.</span>
                   <span class="min-w-[44px]"></span>
                 </div>
               </div>
             </td>
 
-            <!-- Drop Size Consolidado del Periodo -->
+            <!-- Total Consolidado del Periodo (Año Actual) -->
             <td
               class="sticky right-0 z-20 py-2 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]"
               :class="!seleccion ? 'bg-[#EDF5FF]' : 'bg-[#F8F8FA]'"
-              :title="`Drop Size TY: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} (${sellOut.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(sellOut.drop_size_ly)} (${sellOut.facturas_ly || 0} fac.)`"
+              :title="`Monto: ${unidad} ${formatNum(sellOut.total_ty)} | Drop Size: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} (${sellOut.facturas_ty || 0} fac.) | Clientes: ${formatNum(sellOut.clientes_ty)}`"
             >
               <div class="inline-flex flex-col items-end">
                 <div class="inline-flex items-center justify-end gap-1.5">
-                  <span class="font-bold text-[#1D1D1F]">{{ formatDecimal(sellOut.drop_size_ty) }}</span>
+                  <span class="font-bold text-[#1D1D1F]">{{ formatNum(sellOut.total_ty) }}</span>
                   <span
-                    class="min-w-[46px] text-right text-[10px] font-bold px-1.5 py-0.5 rounded-[5px]"
-                    :class="pillCrecimiento(sellOut.crec_drop_size_pct)"
+                    class="min-w-[46px] text-right text-[10px] font-bold px-1.5 py-0.5 rounded-[5px] bg-blue-50/90 text-[#0071E3]"
+                    title="Drop Size"
                   >
-                    {{ formatPct(sellOut.crec_drop_size_pct) }}
+                    {{ formatDecimal(sellOut.drop_size_ty) }}
                   </span>
                 </div>
                 <div class="inline-flex items-center justify-end gap-1.5 text-[10px] text-[#86868B] mt-0.5">
-                  <span>LY {{ formatDecimal(sellOut.drop_size_ly) }}</span>
+                  <span>{{ formatNum(sellOut.clientes_ty) }} cli.</span>
                   <span class="min-w-[46px]"></span>
                 </div>
               </div>
@@ -243,39 +243,39 @@
                 >
                   <div class="inline-flex flex-col items-end">
                     <div class="inline-flex items-center justify-end gap-1.5">
-                      <span class="font-semibold text-[#1D1D1F]">{{ formatDecimal(valorMesDe(cl, m.key).drop_size_ty) }}</span>
+                      <span class="font-semibold text-[#1D1D1F]">{{ formatNum(valorMesDe(cl, m.key).ty) }}</span>
                       <span
-                        class="min-w-[44px] text-right text-[9.5px] font-semibold"
-                        :class="colorVariacion(valorMesDe(cl, m.key).crec_drop_size_pct)"
+                        class="min-w-[44px] text-right text-[9.5px] font-semibold text-[#0071E3]"
+                        title="Drop Size"
                       >
-                        {{ formatPct(valorMesDe(cl, m.key).crec_drop_size_pct) }}
+                        {{ formatDecimal(valorMesDe(cl, m.key).drop_size_ty) }}
                       </span>
                     </div>
                     <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#86868B]">
-                      <span>{{ formatDecimal(valorMesDe(cl, m.key).drop_size_ly) }}</span>
+                      <span>{{ formatNum(valorMesDe(cl, m.key).clientes_ty) }} cli.</span>
                       <span class="min-w-[44px]"></span>
                     </div>
                   </div>
                 </td>
 
-                <!-- Drop Size Cluster -->
+                <!-- Total Cluster -->
                 <td
                   class="sticky right-0 z-20 py-1.5 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.05)]"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#F5F5F7]'"
-                  :title="`Drop Size TY: ${unidad} ${formatDecimal(cl.drop_size_ty)} (${cl.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(cl.drop_size_ly)} (${cl.facturas_ly || 0} fac.)`"
+                  :title="`Monto: ${unidad} ${formatNum(cl.total_ty)} | Drop Size: ${unidad} ${formatDecimal(cl.drop_size_ty)} (${cl.facturas_ty || 0} fac.) | Clientes: ${formatNum(cl.clientes_ty)}`"
                 >
                   <div class="inline-flex flex-col items-end">
                     <div class="inline-flex items-center justify-end gap-1.5">
-                      <span class="font-semibold text-[#1D1D1F]">{{ formatDecimal(cl.drop_size_ty) }}</span>
+                      <span class="font-semibold text-[#1D1D1F]">{{ formatNum(cl.total_ty) }}</span>
                       <span
-                        class="min-w-[46px] text-right text-[9.5px] font-bold"
-                        :class="colorVariacion(cl.crec_drop_size_pct)"
+                        class="min-w-[46px] text-right text-[9.5px] font-bold text-[#0071E3]"
+                        title="Drop Size"
                       >
-                        {{ formatPct(cl.crec_drop_size_pct) }}
+                        {{ formatDecimal(cl.drop_size_ty) }}
                       </span>
                     </div>
                     <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#86868B]">
-                      <span>{{ formatDecimal(cl.drop_size_ly) }}</span>
+                      <span>{{ formatNum(cl.clientes_ty) }} cli.</span>
                       <span class="min-w-[46px]"></span>
                     </div>
                   </div>
@@ -372,39 +372,39 @@
                     >
                       <div class="inline-flex flex-col items-end">
                         <div class="inline-flex items-center justify-end gap-1.5">
-                          <span class="text-[#1D1D1F] font-medium">{{ formatDecimal(valorMesDe(rt, m.key).drop_size_ty) }}</span>
+                          <span class="text-[#1D1D1F] font-medium">{{ formatNum(valorMesDe(rt, m.key).ty) }}</span>
                           <span
-                            class="min-w-[44px] text-right text-[9px] font-semibold"
-                            :class="colorVariacion(valorMesDe(rt, m.key).crec_drop_size_pct)"
+                            class="min-w-[44px] text-right text-[9px] font-semibold text-[#0071E3]"
+                            title="Drop Size"
                           >
-                            {{ formatPct(valorMesDe(rt, m.key).crec_drop_size_pct) }}
+                            {{ formatDecimal(valorMesDe(rt, m.key).drop_size_ty) }}
                           </span>
                         </div>
                         <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#AEAEB2]">
-                          <span>{{ formatDecimal(valorMesDe(rt, m.key).drop_size_ly) }}</span>
+                          <span>{{ formatNum(valorMesDe(rt, m.key).clientes_ty) }} cli.</span>
                           <span class="min-w-[44px]"></span>
                         </div>
                       </div>
                     </td>
 
-                    <!-- Drop Size Ruta -->
+                    <!-- Total Ruta -->
                     <td
                       class="sticky right-0 z-20 py-1.5 px-4 text-right text-[11px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.04)]"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                      :title="`Drop Size TY: ${unidad} ${formatDecimal(rt.drop_size_ty)} (${rt.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(rt.drop_size_ly)} (${rt.facturas_ly || 0} fac.)`"
+                      :title="`Monto: ${unidad} ${formatNum(rt.total_ty)} | Drop Size: ${unidad} ${formatDecimal(rt.drop_size_ty)} (${rt.facturas_ty || 0} fac.) | Clientes: ${formatNum(rt.clientes_ty)}`"
                     >
                       <div class="inline-flex flex-col items-end">
                         <div class="inline-flex items-center justify-end gap-1.5">
-                          <span class="font-medium text-[#1D1D1F]">{{ formatDecimal(rt.drop_size_ty) }}</span>
+                          <span class="font-medium text-[#1D1D1F]">{{ formatNum(rt.total_ty) }}</span>
                           <span
-                            class="min-w-[46px] text-right text-[9px] font-bold"
-                            :class="colorVariacion(rt.crec_drop_size_pct)"
+                            class="min-w-[46px] text-right text-[9px] font-bold text-[#0071E3]"
+                            title="Drop Size"
                           >
-                            {{ formatPct(rt.crec_drop_size_pct) }}
+                            {{ formatDecimal(rt.drop_size_ty) }}
                           </span>
                         </div>
                         <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#AEAEB2]">
-                          <span>{{ formatDecimal(rt.drop_size_ly) }}</span>
+                          <span>{{ formatNum(rt.clientes_ty) }} cli.</span>
                           <span class="min-w-[46px]"></span>
                         </div>
                       </div>
@@ -512,43 +512,43 @@
                           @mouseleave="$emit('update:hoverMesIdx', null)"
                           class="py-1.5 px-3 text-right text-[10.5px] whitespace-nowrap transition-colors"
                           :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
-                          :title="tooltipNodo(cli, `${cl.cluster} · ${rt.ruta} · ${cli.cliente}`, m)"
+                          :title="tooltipNodo(cli, `${cl.cluster} · ${rt.ruta} · ${cli.cliente}`, m, true)"
                         >
                           <div class="inline-flex flex-col items-end">
                             <div class="inline-flex items-center justify-end gap-1.5">
-                              <span class="text-[#3A3A3C]">{{ formatDecimal(valorMesDe(cli, m.key).drop_size_ty) }}</span>
+                              <span class="text-[#3A3A3C]">{{ formatNum(valorMesDe(cli, m.key).ty) }}</span>
                               <span
-                                class="min-w-[44px] text-right text-[9px] font-semibold"
-                                :class="colorVariacion(valorMesDe(cli, m.key).crec_drop_size_pct)"
+                                class="min-w-[44px] text-right text-[9px] font-semibold text-[#0071E3]"
+                                title="Drop Size"
                               >
-                                {{ formatPct(valorMesDe(cli, m.key).crec_drop_size_pct) }}
+                                {{ formatDecimal(valorMesDe(cli, m.key).drop_size_ty) }}
                               </span>
                             </div>
                             <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
-                              <span>{{ formatDecimal(valorMesDe(cli, m.key).drop_size_ly) }}</span>
+                              <span>{{ formatNum(valorMesDe(cli, m.key).facturas_ty) }} fac.</span>
                               <span class="min-w-[44px]"></span>
                             </div>
                           </div>
                         </td>
 
-                        <!-- Drop Size Cliente -->
+                        <!-- Total Cliente -->
                         <td
                           class="sticky right-0 z-20 py-1.5 px-4 text-right text-[10.5px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)]"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                          :title="`Drop Size TY: ${unidad} ${formatDecimal(cli.drop_size_ty)} (${cli.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(cli.drop_size_ly)} (${cli.facturas_ly || 0} fac.)`"
+                          :title="`Monto: ${unidad} ${formatNum(cli.total_ty)} | Drop Size: ${unidad} ${formatDecimal(cli.drop_size_ty)} | Facturas: ${formatNum(cli.facturas_ty)}`"
                         >
                           <div class="inline-flex flex-col items-end">
                             <div class="inline-flex items-center justify-end gap-1.5">
-                              <span class="font-medium text-[#3A3A3C]">{{ formatDecimal(cli.drop_size_ty) }}</span>
+                              <span class="font-medium text-[#3A3A3C]">{{ formatNum(cli.total_ty) }}</span>
                               <span
-                                class="min-w-[46px] text-right text-[9px] font-bold"
-                                :class="colorVariacion(cli.crec_drop_size_pct)"
+                                class="min-w-[46px] text-right text-[9px] font-bold text-[#0071E3]"
+                                title="Drop Size"
                               >
-                                {{ formatPct(cli.crec_drop_size_pct) }}
+                                {{ formatDecimal(cli.drop_size_ty) }}
                               </span>
                             </div>
                             <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
-                              <span>{{ formatDecimal(cli.drop_size_ly) }}</span>
+                              <span>{{ formatNum(cli.facturas_ty) }} fac.</span>
                               <span class="min-w-[46px]"></span>
                             </div>
                           </div>
@@ -597,7 +597,7 @@ const nivelesActivos = ref({
 })
 
 const tituloColumnaNiveles = computed(() => {
-  const partes = ['Drop Size']
+  const partes = ['ONE']
   if (nivelesActivos.value.cluster) partes.push('Cluster')
   if (nivelesActivos.value.ruta) partes.push('Ruta')
   if (nivelesActivos.value.cliente) partes.push('Cliente')
@@ -875,12 +875,16 @@ function valorMesDe(nodo, key) {
     crec_drop_size_pct: 0,
     facturas_ty: 0,
     facturas_ly: 0,
+    clientes_ty: 0,
   }
 }
 
-function tooltipNodo(nodo, titulo, m) {
+function tooltipNodo(nodo, titulo, m, esCliente = false) {
   const v = valorMesDe(nodo, m.key)
-  return `${titulo} · ${m.etiqueta} | Drop Size TY: ${props.unidad} ${formatDecimal(v.drop_size_ty)} (${v.facturas_ty || 0} fac.) | LY: ${props.unidad} ${formatDecimal(v.drop_size_ly)} (${v.facturas_ly || 0} fac.) | Crec: ${formatPct(v.crec_drop_size_pct)}`
+  const extra = esCliente
+    ? `Facturas: ${formatNum(v.facturas_ty)}`
+    : `Clientes: ${formatNum(v.clientes_ty)} (${formatNum(v.facturas_ty)} fac.)`
+  return `${titulo} · ${m.etiqueta} | Monto: ${props.unidad} ${formatNum(v.ty)} | Drop Size: ${props.unidad} ${formatDecimal(v.drop_size_ty)} | ${extra}`
 }
 
 function formatNum(val) {

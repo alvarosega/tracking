@@ -119,7 +119,64 @@ class GetAvanceClusterMatrizAction
             $facturasPorClusterRuta[$cl][$rt][$fVal] = ($facturasPorClusterRuta[$cl][$rt][$fVal] ?? 0) + $facVal;
         }
 
-        $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2, $facturasEmpresa);
+        $clientesQuery = DB::connection('supervisor')->table('fact_ventas')
+            ->where(function ($q): void {
+                $q->whereNull('revertida')->orWhereRaw("LOWER(TRIM(revertida)) != 'si'");
+            })
+            ->where('monto_final', '>', 0)
+            ->whereBetween('fecha_norm', [$minTy, $maxTy]);
+
+        if (!empty($clustersValidos)) {
+            $clientesQuery->whereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER'))"), $clustersValidos);
+        }
+
+        $this->aplicarFiltrosJerarquia($clientesQuery, $j1Validos, $j2Validos, $j3Validos);
+
+        $clientesRows = $clientesQuery
+            ->selectRaw("
+                COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster,
+                COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta,
+                LEFT(CAST(fecha_norm AS CHAR), 7) as ym,
+                CASE
+                    WHEN COALESCE(cliente_id, 0) > 0 THEN CONCAT('ID:', cliente_id)
+                    ELSE CONCAT('NM:', UPPER(COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N')))
+                END as cliente_key
+            ")
+            ->distinct()
+            ->get();
+
+        $clientesEmpresaSet = ['_total' => []];
+        $clientesClusterSet = [];
+        $clientesRutaSet = [];
+
+        foreach ($clientesRows as $cr) {
+            $cl = (string) ($cr->cluster ?: 'SIN CLUSTER');
+            $rt = (string) ($cr->ruta ?: 'SIN RUTA');
+            $ym = (string) ($cr->ym ?: '');
+            $cKey = (string) ($cr->cliente_key ?: '');
+            if ($ym === '' || $cKey === '') {
+                continue;
+            }
+
+            $clientesEmpresaSet[$ym][$cKey] = true;
+            $clientesEmpresaSet['_total'][$cKey] = true;
+
+            $clientesClusterSet[$cl][$ym][$cKey] = true;
+            $clientesClusterSet[$cl]['_total'][$cKey] = true;
+
+            $clientesRutaSet[$cl][$rt][$ym][$cKey] = true;
+            $clientesRutaSet[$cl][$rt]['_total'][$cKey] = true;
+        }
+
+        $contarSets = static function (array $sets): array {
+            $out = [];
+            foreach ($sets as $k => $dict) {
+                $out[$k] = count($dict);
+            }
+            return $out;
+        };
+
+        $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2, $facturasEmpresa, $contarSets($clientesEmpresaSet));
         $totalGeneralTy = (float) $sellOut['total_ty'];
         $totalGeneralLy = (float) $sellOut['total_ly'];
 
@@ -127,7 +184,13 @@ class GetAvanceClusterMatrizAction
         $clusters = [];
 
         foreach ($nombresOrdenados as $cl) {
-            $metricasCl = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2, $facturasPorCluster[$cl] ?? []);
+            $metricasCl = $this->calcMetricasNodo(
+                $fechasPorCluster[$cl],
+                $mesesMeta,
+                2,
+                $facturasPorCluster[$cl] ?? [],
+                $contarSets($clientesClusterSet[$cl] ?? [])
+            );
             $totalClTy = (float) $metricasCl['total_ty'];
             $totalClLy = (float) $metricasCl['total_ly'];
             $shareCl = $totalGeneralTy > 0 ? round(($totalClTy / $totalGeneralTy) * 100.0, 1) : 0.0;
@@ -135,7 +198,13 @@ class GetAvanceClusterMatrizAction
 
             $rutasNodes = [];
             foreach ($fechasPorClusterRuta[$cl] ?? [] as $rt => $fechasRt) {
-                $metricasRt = $this->calcMetricasNodo($fechasRt, $mesesMeta, 2, $facturasPorClusterRuta[$cl][$rt] ?? []);
+                $metricasRt = $this->calcMetricasNodo(
+                    $fechasRt,
+                    $mesesMeta,
+                    2,
+                    $facturasPorClusterRuta[$cl][$rt] ?? [],
+                    $contarSets($clientesRutaSet[$cl][$rt] ?? [])
+                );
                 $totalRtTy = (float) $metricasRt['total_ty'];
                 $totalRtLy = (float) $metricasRt['total_ly'];
                 $shareRt = $totalClTy > 0 ? round(($totalRtTy / $totalClTy) * 100.0, 1) : 0.0;
@@ -456,10 +525,15 @@ class GetAvanceClusterMatrizAction
     }
 
     /**
-     * Calcula métricas TY, LY comparable, Dif, % Crecimiento y Drop Size para cada mes y total consolidado.
+     * Calcula métricas TY, LY comparable, Dif, % Crecimiento, Drop Size y Clientes TY para cada mes y total consolidado.
      */
-    private function calcMetricasNodo(array $fechasDict, array $mesesMeta, int $decimales = 2, array $facturasDict = []): array
-    {
+    private function calcMetricasNodo(
+        array $fechasDict,
+        array $mesesMeta,
+        int $decimales = 2,
+        array $facturasDict = [],
+        array $clientesTyDict = [],
+    ): array {
         $valoresMes = [];
         $totalTy = 0.0;
         $totalLy = 0.0;
@@ -514,6 +588,7 @@ class GetAvanceClusterMatrizAction
                 'crec_drop_size_pct' => $crecDropMesPct,
                 'facturas_ty' => $facTy,
                 'facturas_ly' => $facLy,
+                'clientes_ty' => (int) ($clientesTyDict[$mKey] ?? ($valTy > 0 ? 1 : 0)),
                 'es_cerrado' => $m['es_cerrado'],
             ];
 
@@ -542,6 +617,7 @@ class GetAvanceClusterMatrizAction
             'crec_drop_size_pct' => $crecDropPct,
             'facturas_ty' => $totalFactTy,
             'facturas_ly' => $totalFactLy,
+            'clientes_ty' => (int) ($clientesTyDict['_total'] ?? ($totalTy > 0 ? 1 : 0)),
         ];
     }
 
