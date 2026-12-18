@@ -30,6 +30,10 @@ class GetAvanceClusterMatrizAction
     public function execute(
         ?string $fechaInicio = null,
         ?string $fechaCorte = null,
+        array $clusters = [],
+        array $jerarquia1 = [],
+        array $jerarquia2 = [],
+        array $jerarquia3 = [],
     ): array {
         [$fIni, $fCorte] = $this->resolverRangoFechas($fechaInicio, $fechaCorte);
 
@@ -50,6 +54,11 @@ class GetAvanceClusterMatrizAction
         $minLy = min(array_column($mesesMeta, 'ly_ini'));
         $maxLy = max(array_column($mesesMeta, 'ly_fin_full'));
 
+        $clustersValidos = $this->normalizarFiltroLista($clusters);
+        $j1Validos = $this->normalizarFiltroLista($jerarquia1);
+        $j2Validos = $this->normalizarFiltroLista($jerarquia2);
+        $j3Validos = $this->normalizarFiltroLista($jerarquia3);
+
         $baseQuery = DB::connection('supervisor')->table('fact_ventas')
             ->where(function ($q): void {
                 $q->whereNull('revertida')->orWhereRaw("LOWER(TRIM(revertida)) != 'si'");
@@ -58,13 +67,20 @@ class GetAvanceClusterMatrizAction
             ->where(function ($q) use ($minTy, $maxTy, $minLy, $maxLy): void {
                 $q->whereBetween('fecha_norm', [$minTy, $maxTy])
                   ->orWhereBetween('fecha_norm', [$minLy, $maxLy]);
-            })
-            ->select([
-                DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
-                DB::raw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta"),
-                DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
-                'monto_final as valor',
-            ]);
+            });
+
+        if (!empty($clustersValidos)) {
+            $baseQuery->whereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER'))"), $clustersValidos);
+        }
+
+        $this->aplicarFiltrosJerarquia($baseQuery, $j1Validos, $j2Validos, $j3Validos);
+
+        $baseQuery->select([
+            DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
+            DB::raw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta"),
+            DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
+            'monto_final as valor',
+        ]);
 
         $rawRows = DB::connection('supervisor')->query()
             ->fromSub($baseQuery, 'sub')
@@ -149,6 +165,9 @@ class GetAvanceClusterMatrizAction
         string $ruta,
         ?string $fechaInicio = null,
         ?string $fechaCorte = null,
+        array $jerarquia1 = [],
+        array $jerarquia2 = [],
+        array $jerarquia3 = [],
     ): array {
         $clusterClean = trim($cluster);
         $rutaClean = trim($ruta);
@@ -169,6 +188,10 @@ class GetAvanceClusterMatrizAction
         $minLy = min(array_column($mesesMeta, 'ly_ini'));
         $maxLy = max(array_column($mesesMeta, 'ly_fin_full'));
 
+        $j1Validos = $this->normalizarFiltroLista($jerarquia1);
+        $j2Validos = $this->normalizarFiltroLista($jerarquia2);
+        $j3Validos = $this->normalizarFiltroLista($jerarquia3);
+
         $baseQuery = DB::connection('supervisor')->table('fact_ventas')
             ->where(function ($q): void {
                 $q->whereNull('revertida')->orWhereRaw("LOWER(TRIM(revertida)) != 'si'");
@@ -179,13 +202,16 @@ class GetAvanceClusterMatrizAction
                   ->orWhereBetween('fecha_norm', [$minLy, $maxLy]);
             })
             ->whereRaw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') = ?", [$clusterClean])
-            ->whereRaw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') = ?", [$rutaClean])
-            ->select([
-                DB::raw('COALESCE(cliente_id, 0) as cliente_id'),
-                DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N') as cliente"),
-                DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
-                'monto_final as valor',
-            ]);
+            ->whereRaw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') = ?", [$rutaClean]);
+
+        $this->aplicarFiltrosJerarquia($baseQuery, $j1Validos, $j2Validos, $j3Validos);
+
+        $baseQuery->select([
+            DB::raw('COALESCE(cliente_id, 0) as cliente_id'),
+            DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N') as cliente"),
+            DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
+            'monto_final as valor',
+        ]);
 
         $rawRows = DB::connection('supervisor')->query()
             ->fromSub($baseQuery, 'sub')
@@ -285,6 +311,45 @@ class GetAvanceClusterMatrizAction
             'ruta' => $rutaClean,
             'clientes' => $clientes,
         ];
+    }
+
+    /**
+     * Normaliza un arreglo de filtros a valores en mayúsculas limpios.
+     *
+     * @param array<int, mixed> $valores
+     * @return array<int, string>
+     */
+    private function normalizarFiltroLista(array $valores): array
+    {
+        $limpios = [];
+        foreach ($valores as $v) {
+            $txt = mb_strtoupper(trim((string) $v));
+            if ($txt !== '' && $txt !== 'TODOS' && $txt !== 'TODAS') {
+                $limpios[$txt] = true;
+            }
+        }
+        return array_keys($limpios);
+    }
+
+    /**
+     * Aplica filtros opcionales de Jerarquía 1, 2 y 3 sobre la consulta de fact_ventas.
+     *
+     * @param \Illuminate\Database\Query\Builder $query
+     * @param array<int, string> $j1
+     * @param array<int, string> $j2
+     * @param array<int, string> $j3
+     */
+    private function aplicarFiltrosJerarquia($query, array $j1, array $j2, array $j3): void
+    {
+        if (!empty($j1)) {
+            $query->whereIn(DB::raw("UPPER(TRIM(COALESCE(jerarquia1, '')))"), $j1);
+        }
+        if (!empty($j2)) {
+            $query->whereIn(DB::raw("UPPER(TRIM(COALESCE(jerarquia2, '')))"), $j2);
+        }
+        if (!empty($j3)) {
+            $query->whereIn(DB::raw("UPPER(TRIM(COALESCE(jerarquia3, '')))"), $j3);
+        }
     }
 
     /**

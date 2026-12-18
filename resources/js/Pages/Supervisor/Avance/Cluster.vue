@@ -1,10 +1,15 @@
 <template>
   <SupervisorLayout title="Avance > Cluster vs LY">
     <div class="space-y-3 font-sans">
-      <!-- ── BARRA DE FILTROS (Inicio y Corte) ── -->
-      <section class="apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-black/[0.06] shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2">
+      <!-- ── BARRA DE FILTROS (Inicio, Corte, Cluster, Jerarquía 1, 2 y 3) ── -->
+      <section
+        ref="filtrosBarRef"
+        class="relative apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-black/[0.06] shadow-xs"
+        :class="dropdownAbierto ? 'z-[100]' : 'z-30'"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- Inicio -->
             <div class="flex items-center gap-1.5 apple-control-pill rounded-[9px] px-2.5 py-1.5 text-[11px]">
               <label for="cluster-fecha-inicio" class="text-[9.5px] font-bold text-[#86868B] uppercase tracking-wider">Inicio</label>
               <input
@@ -18,6 +23,7 @@
               />
             </div>
 
+            <!-- Corte -->
             <div class="flex items-center gap-1.5 apple-control-pill rounded-[9px] px-2.5 py-1.5 text-[11px]">
               <label for="cluster-fecha-corte" class="text-[9.5px] font-bold text-[#86868B] uppercase tracking-wider">Corte</label>
               <input
@@ -30,34 +36,145 @@
                 class="bg-transparent font-bold text-[#1D1D1F] focus:outline-none cursor-pointer font-mono text-[11px]"
               />
             </div>
+
+            <!-- Dropdowns Multi-Selección: Cluster, Jerarquía 1, 2 y 3 -->
+            <div
+              v-for="cfg in filtrosConfig"
+              :key="cfg.id"
+              class="relative inline-block text-left"
+              :class="dropdownAbierto === cfg.id ? 'z-[101]' : 'z-10'"
+            >
+              <button
+                type="button"
+                @click="toggleDropdown(cfg.id)"
+                class="flex items-center gap-1.5 apple-control-pill rounded-[9px] px-2.5 py-1.5 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer transition-colors"
+                :class="cfg.seleccionados.length > 0 ? 'border-[#0071E3]/40' : ''"
+              >
+                <span class="text-[9.5px] font-bold text-[#86868B] uppercase tracking-wider">{{ cfg.label }}</span>
+                <span
+                  class="max-w-[110px] truncate text-[11px] font-bold"
+                  :class="cfg.seleccionados.length > 0 ? 'text-[#0071E3]' : 'text-[#1D1D1F]'"
+                >
+                  {{ etiquetaFiltro(cfg.seleccionados) }}
+                </span>
+                <svg
+                  class="w-3 h-3 text-[#86868B] transition-transform duration-150 shrink-0"
+                  :class="dropdownAbierto === cfg.id ? 'rotate-180 text-[#0071E3]' : ''"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <!-- Popover -->
+              <div
+                v-if="dropdownAbierto === cfg.id"
+                class="absolute top-full left-0 mt-1.5 w-60 bg-white/95 backdrop-blur-xl rounded-[12px] border border-black/[0.08] shadow-xl z-[102] p-2 space-y-1.5"
+              >
+                <div class="flex items-center justify-between px-1.5 pb-1 border-b border-black/[0.06] text-[10px]">
+                  <span class="font-bold text-[#86868B] uppercase">{{ cfg.label }} ({{ cfg.opciones.length }})</span>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      @click="seleccionarTodosFiltro(cfg.id)"
+                      class="text-[#0071E3] font-semibold hover:underline cursor-pointer"
+                    >
+                      Todos
+                    </button>
+                    <button
+                      type="button"
+                      @click="limpiarFiltro(cfg.id)"
+                      class="text-[#86868B] font-semibold hover:underline cursor-pointer"
+                    >
+                      Limpiar
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="cfg.opciones.length > 6" class="px-0.5">
+                  <input
+                    v-model="busquedaDropdown[cfg.id]"
+                    type="text"
+                    :placeholder="`Buscar ${cfg.label.toLowerCase()}...`"
+                    class="w-full text-[11px] bg-slate-50 border border-black/[0.08] rounded-[7px] px-2.5 py-1 focus:outline-none focus:border-[#0071E3] text-[#1D1D1F] placeholder-[#86868B]"
+                  />
+                </div>
+
+                <div class="max-h-52 overflow-y-auto custom-scroll space-y-0.5">
+                  <label
+                    v-for="op in opcionesFiltradas(cfg)"
+                    :key="op"
+                    class="flex items-center gap-2 px-2 py-1 rounded-[7px] hover:bg-slate-100/80 cursor-pointer text-[11px] transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      :checked="cfg.seleccionados.includes(op)"
+                      @change="toggleValorFiltro(cfg.id, op)"
+                      class="rounded border-slate-300 text-[#0071E3] focus:ring-0 cursor-pointer shrink-0"
+                    />
+                    <span class="font-medium text-[#1D1D1F] truncate flex-1" :title="op">{{ op }}</span>
+                  </label>
+                  <div v-if="opcionesFiltradas(cfg).length === 0" class="py-4 text-center text-[11px] text-[#86868B]">
+                    Sin opciones disponibles
+                  </div>
+                </div>
+
+                <div class="pt-1.5 border-t border-black/[0.06] flex items-center justify-between text-[10px] px-1">
+                  <span class="text-[#86868B]">
+                    {{ cfg.seleccionados.length === 0 ? 'Todos' : `${cfg.seleccionados.length} seleccionado(s)` }}
+                  </span>
+                  <button
+                    type="button"
+                    @click="aplicarYCerrarDropdown"
+                    class="font-bold text-[#0071E3] hover:underline cursor-pointer"
+                  >
+                    Aplicar
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <button
-            type="button"
-            @click="ejecutarConsulta"
-            :disabled="cargando"
-            class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.3)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <svg
-              v-if="cargando"
-              class="w-3.5 h-3.5 animate-spin text-white shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
+          <!-- Acciones Derecha -->
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              v-if="hayFiltrosActivos"
+              type="button"
+              @click="limpiarTodosFiltros"
+              class="px-2.5 py-1.5 rounded-[9px] text-[11px] font-semibold text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
             >
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-            </svg>
-            <svg
-              v-else
-              class="w-3.5 h-3.5 text-white shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+              Limpiar filtros
+            </button>
+
+            <button
+              type="button"
+              @click="ejecutarConsulta"
+              :disabled="cargando"
+              class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.3)] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <span>{{ cargando ? 'Consultando...' : 'Consultar' }}</span>
-          </button>
+              <svg
+                v-if="cargando"
+                class="w-3.5 h-3.5 animate-spin text-white shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+              </svg>
+              <svg
+                v-else
+                class="w-3.5 h-3.5 text-white shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <span>{{ cargando ? 'Consultando...' : 'Consultar' }}</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -132,14 +249,14 @@
         v-else
         class="apple-glass-card rounded-[16px] p-10 text-center border border-black/[0.06] text-xs text-[#86868B]"
       >
-        No se encontraron datos de Sell Out para el rango seleccionado.
+        No se encontraron datos de Sell Out para los filtros seleccionados.
       </div>
     </div>
   </SupervisorLayout>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
 import SellOutTrendChart from '@/Components/Supervisor/Avance/SellOutTrendChart.vue'
@@ -153,6 +270,8 @@ const props = defineProps({
       max_fecha: '',
       fecha_inicio_default: '',
       fecha_corte_default: '',
+      clusters: [],
+      jerarquias: [],
     }),
   },
 })
@@ -161,6 +280,159 @@ const fechaInicio = ref(props.catalogo.fecha_inicio_default || '')
 const fechaCorte = ref(props.catalogo.fecha_corte_default || '')
 const fechaInicioAplicada = ref(fechaInicio.value)
 const fechaCorteAplicada = ref(fechaCorte.value)
+
+// Filtros multi-selección
+const clustersSeleccionados = ref([])
+const j1Seleccionadas = ref([])
+const j2Seleccionadas = ref([])
+const j3Seleccionadas = ref([])
+
+// Snapshot de jerarquías aplicadas en la última consulta (para carga bajo demanda de clientes)
+const j1Aplicadas = ref([])
+const j2Aplicadas = ref([])
+const j3Aplicadas = ref([])
+
+const filtrosBarRef = ref(null)
+const dropdownAbierto = ref(null)
+const busquedaDropdown = reactive({
+  clusters: '',
+  j1: '',
+  j2: '',
+  j3: '',
+})
+
+// Opciones en cascada desde props.catalogo
+const opcionesClusters = computed(() => Array.isArray(props.catalogo.clusters) ? props.catalogo.clusters : [])
+
+const tuplasJerarquia = computed(() => Array.isArray(props.catalogo.jerarquias) ? props.catalogo.jerarquias : [])
+
+const opcionesJ1 = computed(() => {
+  const set = new Set()
+  for (const t of tuplasJerarquia.value) {
+    if (t.j1) set.add(t.j1)
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'))
+})
+
+const opcionesJ2 = computed(() => {
+  const j1Sel = j1Seleccionadas.value
+  const set = new Set()
+  for (const t of tuplasJerarquia.value) {
+    if (!t.j2) continue
+    if (j1Sel.length > 0 && !j1Sel.includes(t.j1)) continue
+    set.add(t.j2)
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'))
+})
+
+const opcionesJ3 = computed(() => {
+  const j1Sel = j1Seleccionadas.value
+  const j2Sel = j2Seleccionadas.value
+  const set = new Set()
+  for (const t of tuplasJerarquia.value) {
+    if (!t.j3) continue
+    if (j1Sel.length > 0 && !j1Sel.includes(t.j1)) continue
+    if (j2Sel.length > 0 && !j2Sel.includes(t.j2)) continue
+    set.add(t.j3)
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'))
+})
+
+// Podar selecciones hijas cuando cambia el padre
+watch(opcionesJ2, (validas) => {
+  if (j2Seleccionadas.value.length > 0) {
+    const filtradas = j2Seleccionadas.value.filter((v) => validas.includes(v))
+    if (filtradas.length !== j2Seleccionadas.value.length) {
+      j2Seleccionadas.value = filtradas
+    }
+  }
+})
+
+watch(opcionesJ3, (validas) => {
+  if (j3Seleccionadas.value.length > 0) {
+    const filtradas = j3Seleccionadas.value.filter((v) => validas.includes(v))
+    if (filtradas.length !== j3Seleccionadas.value.length) {
+      j3Seleccionadas.value = filtradas
+    }
+  }
+})
+
+const filtrosConfig = computed(() => [
+  { id: 'clusters', label: 'Cluster', opciones: opcionesClusters.value, seleccionados: clustersSeleccionados.value },
+  { id: 'j1', label: 'Jerarquía 1', opciones: opcionesJ1.value, seleccionados: j1Seleccionadas.value },
+  { id: 'j2', label: 'Jerarquía 2', opciones: opcionesJ2.value, seleccionados: j2Seleccionadas.value },
+  { id: 'j3', label: 'Jerarquía 3', opciones: opcionesJ3.value, seleccionados: j3Seleccionadas.value },
+])
+
+const hayFiltrosActivos = computed(() => {
+  return (
+    clustersSeleccionados.value.length > 0 ||
+    j1Seleccionadas.value.length > 0 ||
+    j2Seleccionadas.value.length > 0 ||
+    j3Seleccionadas.value.length > 0
+  )
+})
+
+function obtenerRefFiltro(id) {
+  if (id === 'clusters') return clustersSeleccionados
+  if (id === 'j1') return j1Seleccionadas
+  if (id === 'j2') return j2Seleccionadas
+  return j3Seleccionadas
+}
+
+function toggleDropdown(id) {
+  dropdownAbierto.value = dropdownAbierto.value === id ? null : id
+}
+
+function opcionesFiltradas(cfg) {
+  const q = String(busquedaDropdown[cfg.id] || '').trim().toLowerCase()
+  if (!q) return cfg.opciones
+  return cfg.opciones.filter((op) => op.toLowerCase().includes(q))
+}
+
+function toggleValorFiltro(id, val) {
+  const target = obtenerRefFiltro(id)
+  if (target.value.includes(val)) {
+    target.value = target.value.filter((v) => v !== val)
+  } else {
+    target.value = [...target.value, val]
+  }
+}
+
+function seleccionarTodosFiltro(id) {
+  // Vacío equivale a "Todos" (sin restricción)
+  obtenerRefFiltro(id).value = []
+}
+
+function limpiarFiltro(id) {
+  obtenerRefFiltro(id).value = []
+}
+
+function limpiarTodosFiltros() {
+  clustersSeleccionados.value = []
+  j1Seleccionadas.value = []
+  j2Seleccionadas.value = []
+  j3Seleccionadas.value = []
+  dropdownAbierto.value = null
+  ejecutarConsulta()
+}
+
+function aplicarYCerrarDropdown() {
+  dropdownAbierto.value = null
+  ejecutarConsulta()
+}
+
+function etiquetaFiltro(sel) {
+  if (!sel || sel.length === 0) return 'Todos'
+  if (sel.length === 1) return sel[0]
+  return `${sel.length} sel.`
+}
+
+function handleClickOutside(event) {
+  if (filtrosBarRef.value && !filtrosBarRef.value.contains(event.target)) {
+    dropdownAbierto.value = null
+  }
+}
 
 const cargando = ref(false)
 const errorMensaje = ref('')
@@ -175,16 +447,25 @@ const seleccionGrafico = ref(null)
 const hoverMesIdx = ref(null)
 
 async function ejecutarConsulta() {
+  dropdownAbierto.value = null
   cargando.value = true
   errorMensaje.value = ''
   hoverMesIdx.value = null
   clientesPorRuta.value = {}
   cargandoClientesRuta.value = {}
 
+  const payloadJ1 = [...j1Seleccionadas.value]
+  const payloadJ2 = [...j2Seleccionadas.value]
+  const payloadJ3 = [...j3Seleccionadas.value]
+
   try {
     const { data } = await axios.post('/supervisor/avance/cluster/matriz', {
       fecha_inicio: fechaInicio.value || null,
       fecha_corte: fechaCorte.value || null,
+      clusters: clustersSeleccionados.value,
+      jerarquia1: payloadJ1,
+      jerarquia2: payloadJ2,
+      jerarquia3: payloadJ3,
     })
 
     meses.value = Array.isArray(data?.meses) ? data.meses : []
@@ -193,6 +474,9 @@ async function ejecutarConsulta() {
     unidad.value = data?.unidad || 'Bs'
     fechaInicioAplicada.value = data?.fecha_inicio || fechaInicio.value
     fechaCorteAplicada.value = data?.fecha_corte || fechaCorte.value
+    j1Aplicadas.value = payloadJ1
+    j2Aplicadas.value = payloadJ2
+    j3Aplicadas.value = payloadJ3
 
     if (seleccionGrafico.value) {
       const clFound = clusters.value.find((c) => c.cluster === seleccionGrafico.value.cluster)
@@ -225,6 +509,9 @@ async function cargarClientesRuta({ cluster, ruta }) {
       ruta,
       fecha_inicio: fechaInicioAplicada.value || fechaInicio.value || null,
       fecha_corte: fechaCorteAplicada.value || fechaCorte.value || null,
+      jerarquia1: j1Aplicadas.value,
+      jerarquia2: j2Aplicadas.value,
+      jerarquia3: j3Aplicadas.value,
     })
     clientesPorRuta.value = {
       ...clientesPorRuta.value,
@@ -259,6 +546,11 @@ const serieActivaGrafico = computed(() => {
 })
 
 onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
   ejecutarConsulta()
+})
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
 })
 </script>

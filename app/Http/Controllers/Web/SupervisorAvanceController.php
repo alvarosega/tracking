@@ -454,10 +454,18 @@ class SupervisorAvanceController extends Controller
     {
         $fechaInicio = $request->input('fecha_inicio') ? (string) $request->input('fecha_inicio') : null;
         $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
+        $clusters = (array) $request->input('clusters', []);
+        $jerarquia1 = (array) $request->input('jerarquia1', []);
+        $jerarquia2 = (array) $request->input('jerarquia2', []);
+        $jerarquia3 = (array) $request->input('jerarquia3', []);
 
         $data = $action->execute(
             fechaInicio: $fechaInicio,
             fechaCorte: $fechaCorte,
+            clusters: $clusters,
+            jerarquia1: $jerarquia1,
+            jerarquia2: $jerarquia2,
+            jerarquia3: $jerarquia3,
         );
 
         return response()->json($data);
@@ -472,12 +480,18 @@ class SupervisorAvanceController extends Controller
         $ruta = (string) $request->input('ruta', '');
         $fechaInicio = $request->input('fecha_inicio') ? (string) $request->input('fecha_inicio') : null;
         $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
+        $jerarquia1 = (array) $request->input('jerarquia1', []);
+        $jerarquia2 = (array) $request->input('jerarquia2', []);
+        $jerarquia3 = (array) $request->input('jerarquia3', []);
 
         $data = $action->executeClientesRuta(
             cluster: $cluster,
             ruta: $ruta,
             fechaInicio: $fechaInicio,
             fechaCorte: $fechaCorte,
+            jerarquia1: $jerarquia1,
+            jerarquia2: $jerarquia2,
+            jerarquia3: $jerarquia3,
         );
 
         return response()->json($data);
