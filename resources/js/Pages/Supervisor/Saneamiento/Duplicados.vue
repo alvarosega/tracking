@@ -2,21 +2,21 @@
   <SupervisorLayout full-bleed title="Saneamiento | Clientes Duplicados">
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-100/60 font-sans text-slate-900 select-none">
       <!-- ============================================================== -->
-      <!-- CABECERA PRINCIPAL: FILTROS, MODOS Y METRICAS                  -->
+      <!-- CABECERA PRINCIPAL: FILTROS, MODOS Y METRICAS (SOBRIA)         -->
       <!-- ============================================================== -->
-      <div class="bg-white border-b border-slate-200/90 px-3 sm:px-4 py-2 shrink-0 relative z-20 space-y-2">
+      <div class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 relative z-20 space-y-2">
         <!-- Fila 1: Selector de Modo Segmentado + Metricas Resumen -->
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <!-- Segmented Tab de Modo (Desktop y Scroll en Movil) -->
-          <div class="inline-flex p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 text-xs shrink-0 max-w-full overflow-x-auto custom-scroll gap-0.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Segmented Tab de Modo -->
+          <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 text-[11px] shrink-0 max-w-full overflow-x-auto custom-scroll gap-0.5">
             <button
               type="button"
               @click="cambiarModo('TODOS')"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'TODOS' ? 'bg-white text-slate-900 shadow-2xs font-bold border border-slate-200/50' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'TODOS' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
             >
               <span>Todos</span>
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'TODOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'TODOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
                 {{ totalGruposTodos }}
               </span>
             </button>
@@ -24,13 +24,13 @@
             <button
               type="button"
               @click="cambiarModo('CRITICOS')"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'CRITICOS' ? 'bg-white text-slate-900 shadow-2xs font-bold border border-slate-200/50' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'CRITICOS' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
               title="Misma ubicación física y coincidencia de datos (NIT/Nombre/Tel)"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
               <span>Críticos</span>
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'CRITICOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'CRITICOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
                 {{ conteoMismaUbicacionYDatos }}
               </span>
             </button>
@@ -38,13 +38,13 @@
             <button
               type="button"
               @click="cambiarModo('DATOS')"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'DATOS' ? 'bg-white text-slate-900 shadow-2xs font-bold border border-slate-200/50' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'DATOS' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
               title="Coincidencia de Nombre, NIT, CI, Teléfono o Factura"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
               <span>Por Datos</span>
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'DATOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'DATOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
                 {{ conteoMismosDatos }}
               </span>
             </button>
@@ -52,38 +52,39 @@
             <button
               type="button"
               @click="cambiarModo('UBICACION')"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'UBICACION' ? 'bg-white text-slate-900 shadow-2xs font-bold border border-slate-200/50' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'UBICACION' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
               title="Colisiones de coordenadas en el radio establecido"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-              <span>Por Geolocalización</span>
-              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'UBICACION' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span>Geolocalización</span>
+              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'UBICACION' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
                 {{ conteoMismaUbicacion }}
               </span>
             </button>
           </div>
 
-          <!-- Metricas Resumen -->
-          <div class="flex items-center gap-2 text-xs font-mono">
-            <div class="px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg flex items-center gap-1.5 shadow-2xs text-slate-700">
-              <span class="text-slate-400">Clientes:</span>
+          <!-- Metricas Resumen Sobrias -->
+          <div class="hidden md:flex items-center gap-2 text-[11px] font-mono">
+            <div class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-600">
+              <span class="text-slate-400 font-sans">Clientes</span>
               <span class="font-bold text-slate-900 tabular-nums">{{ totalClientesImplicados }}</span>
             </div>
-            <div class="px-2.5 py-1 bg-slate-50 border border-slate-200/80 rounded-lg flex items-center gap-1.5 shadow-2xs text-slate-700">
-              <span class="text-slate-400">Ventas {{ periodoLabel ? `(${periodoLabel})` : 'Mes' }}:</span>
-              <span class="font-bold text-emerald-700 tabular-nums">Bs. {{ ventaMtdTotalAuditada }}</span>
+            <div class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-600">
+              <span class="text-slate-400 font-sans">Ventas {{ periodoLabel ? `(${periodoLabel})` : 'Mes' }}</span>
+              <span class="font-bold text-slate-900 tabular-nums">Bs. {{ ventaMtdTotalAuditada }}</span>
             </div>
-            <div
+            <button
               v-if="propuestasPendientes.length > 0"
+              type="button"
               @click="mostrarPanelPropuestas = true"
-              class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-lg flex items-center gap-1.5 shadow-2xs text-slate-700 cursor-pointer transition-colors"
+              class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-700 cursor-pointer transition-colors"
               title="Ver bandeja de propuestas"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
               <span class="font-bold text-slate-900 tabular-nums">{{ propuestasPendientes.length }}</span>
-              <span class="text-slate-400 text-[10px]">propuestas</span>
-            </div>
+              <span class="text-slate-500 font-sans text-[10.5px]">propuestas</span>
+            </button>
           </div>
         </div>
 
@@ -98,8 +99,8 @@
                 @click="menuCanalAbierto = !menuCanalAbierto; menuRutaAbierto = false"
                 class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer font-medium text-slate-800 shadow-2xs transition-colors"
               >
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Canal:</span>
-                <span class="font-bold text-sky-600">{{ etiquetaCanales }}</span>
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Canal</span>
+                <span class="font-semibold text-slate-900">{{ etiquetaCanales }}</span>
                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
@@ -328,7 +329,7 @@
           </div>
 
           <!-- Buscador de Texto en Desktop con Limpiar Rapido -->
-          <div class="hidden sm:block relative w-72">
+          <div class="hidden sm:block relative w-52 lg:w-64">
             <input
               type="text"
               v-model="busquedaTexto"
@@ -396,9 +397,9 @@
       <!-- ============================================================== -->
       <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative z-10">
         
-        <!-- Columna 1: Listado de Grupos Detectados (Ocupa 100% del alto disponible) -->
+        <!-- Columna 1: Listado de Grupos Detectados (Ancho optimizado para pantallas medianas y grandes) -->
         <div
-          class="w-full lg:w-[410px] xl:w-[450px] bg-white lg:border-r border-slate-200/90 flex flex-col shrink-0 min-h-0 overflow-hidden transition-all"
+          class="w-full lg:w-[310px] xl:w-[350px] 2xl:w-[380px] bg-white lg:border-r border-slate-200 flex flex-col shrink-0 min-h-0 overflow-hidden transition-all"
           :class="vistaMovil === 'grupos' ? 'flex-1 lg:flex-initial flex h-full' : 'hidden lg:flex'"
         >
           <!-- Encabezado de la Columna y Ordenamiento -->
@@ -443,26 +444,26 @@
               <p class="text-slate-500">No se encontraron conflictos bajo los filtros y tolerancia de radio seleccionados.</p>
             </div>
 
-            <!-- Tarjeta de Grupo Minimalista, Sobria y Sin Redundancia -->
+            <!-- Tarjeta de Grupo Sobria y Minimalista -->
             <div
               v-for="grupo in clustersFiltrados"
               :key="grupo.cluster_id"
               @click="seleccionarGrupo(grupo, true)"
-              class="p-3 rounded-xl border-2 transition-all cursor-pointer space-y-2 relative group"
+              class="p-2.5 rounded-xl border transition-all cursor-pointer space-y-2 relative group"
               :class="[
                 grupoSeleccionadoId === grupo.cluster_id
-                  ? 'bg-slate-50 border-slate-900 ring-2 ring-slate-900/15 shadow-sm border-l-4 border-l-slate-900'
-                  : 'bg-white hover:bg-slate-50/70 border-slate-300 shadow-2xs'
+                  ? 'bg-slate-50/90 border-slate-900 border-l-[3px] border-l-slate-900 shadow-xs'
+                  : 'bg-white hover:bg-slate-50/60 border-slate-200'
               ]"
             >
               <!-- Fila 1: Cabecera con ID, Clasificación y Distancia -->
-              <div class="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-200">
+              <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-slate-100">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-mono font-bold text-xs text-slate-900 shrink-0">
+                  <span class="font-mono font-bold text-[11px] text-slate-900 shrink-0">
                     #{{ grupo.cluster_id }}
                   </span>
                   <span
-                    class="px-1.5 py-0.2 rounded text-[9.5px] font-bold font-mono uppercase truncate"
+                    class="px-1.5 py-0.5 rounded text-[9px] font-semibold font-mono uppercase truncate"
                     :class="getClasificacionBadge(grupo.clasificacion)"
                   >
                     {{ getClasificacionTexto(grupo.clasificacion) }}
@@ -471,87 +472,54 @@
                 <div class="flex items-center gap-1 shrink-0">
                   <span
                     v-if="tienePropuestaPendiente(grupo)"
-                    class="px-1.5 py-0.2 bg-amber-50 text-amber-800 border border-amber-300 rounded text-[9px] font-bold font-mono"
+                    class="px-1.5 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded text-[9px] font-semibold font-mono"
                     title="Propuesta pendiente"
                   >
                     Propuesta
                   </span>
                   <span
-                    class="font-mono text-[10px] px-1.5 py-0.2 rounded font-bold border"
-                    :class="(grupo.distancia_minima_m ?? 999) <= radioMetros ? 'bg-slate-100 text-slate-800 border-slate-300' : 'bg-slate-50 text-slate-500 border-slate-200'"
+                    class="font-mono text-[10px] px-1.5 py-0.5 rounded font-semibold border border-slate-200 bg-slate-50 text-slate-600"
                   >
                     {{ formatearDistancia(grupo.distancia_minima_m) }}
                   </span>
                 </div>
               </div>
 
-              <!-- Fila 2: Clientes (Solo Nombre e Identificación Básica con Bordes Claros) -->
-              <div class="space-y-1.5">
+              <!-- Fila 2: Clientes del grupo (diseño sobrio con indicador puntual) -->
+              <div class="divide-y divide-slate-100">
                 <div
                   v-for="cli in (grupo.clientes || [])"
                   :key="cli.cliente_id"
-                  class="p-2 rounded-lg border-2 text-xs flex items-center justify-between gap-1.5 transition-colors"
-                  :class="cli.es_mas_antiguo ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40'"
+                  class="py-1.5 first:pt-0 last:pb-0 text-xs flex items-center justify-between gap-2"
                 >
-                  <!-- Izquierda: Indicador punto + Nombre + Código ID y Ruta -->
-                  <div class="min-w-0 flex-1 truncate">
+                  <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span
-                        class="w-2.5 h-2.5 rounded-full shrink-0"
-                        :class="cli.es_mas_antiguo ? 'bg-emerald-600 ring-2 ring-emerald-200' : 'bg-rose-600 ring-2 ring-rose-200'"
+                        class="w-2 h-2 rounded-full shrink-0"
+                        :class="cli.es_mas_antiguo ? 'bg-emerald-600' : 'bg-rose-500'"
                         :title="cli.es_mas_antiguo ? 'Original (Primer ingreso)' : 'Ingreso posterior'"
                       ></span>
-                      <span class="font-bold text-slate-900 truncate text-[12.5px]">{{ cli.cliente }}</span>
-                      <span
-                        v-if="cli.cluster_t"
-                        class="shrink-0 px-1.5 py-0.2 rounded bg-purple-50 text-purple-900 border border-purple-200 text-[9.5px] font-bold font-mono shadow-2xs"
-                        :title="'Clúster: ' + cli.cluster_t"
-                      >
-                        Clúster: {{ cli.cluster_t }}
-                      </span>
+                      <span class="font-semibold text-slate-900 truncate text-[12px]">{{ cli.cliente }}</span>
                     </div>
-                    <div class="text-[10px] font-mono text-slate-600 pt-0.5 pl-4 flex items-center gap-1.5">
-                      <span>ID: <strong class="text-slate-900">{{ cli.cliente_id }}</strong></span>
-                      <span class="text-slate-300">&bull;</span>
-                      <span
-                        class="px-1.5 py-0.2 rounded font-bold border text-[9.5px] inline-flex items-center gap-1"
-                        :class="cli.es_mas_antiguo ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-rose-100 text-rose-900 border-rose-300'"
-                      >
-                        <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="cli.es_mas_antiguo ? 'bg-emerald-600' : 'bg-rose-600'"></span>
-                        <span>Ruta {{ cli.ruta }}</span>
-                      </span>
+                    <div class="text-[10px] font-mono text-slate-500 pt-0.5 pl-3.5 flex items-center gap-1.5 flex-wrap">
+                      <span>#{{ cli.cliente_id }}</span>
+                      <span class="text-slate-300">·</span>
+                      <span class="font-semibold text-slate-700">{{ cli.ruta }}</span>
+                      <span v-if="cli.cluster_t" class="text-slate-400">· {{ cli.cluster_t }}</span>
                     </div>
                   </div>
 
-                  <!-- Derecha: Venta MTD y Original/Posterior -->
-                  <div class="text-right font-mono text-[10.5px] shrink-0 pl-1">
-                    <div class="font-bold text-slate-900">
+                  <div class="text-right font-mono text-[10.5px] shrink-0">
+                    <div class="font-semibold text-slate-900 tabular-nums">
                       Bs. {{ cli.venta_mtd }}
                     </div>
                     <div
-                      class="text-[9px] font-bold uppercase tracking-wider"
-                      :class="cli.es_mas_antiguo ? 'text-emerald-700' : 'text-rose-700'"
+                      class="text-[9px] font-semibold uppercase tracking-wider"
+                      :class="cli.es_mas_antiguo ? 'text-emerald-700' : 'text-rose-600'"
                     >
                       {{ cli.es_mas_antiguo ? 'Original' : 'Posterior' }}
                     </div>
                   </div>
-                </div>
-              </div>
-
-              <!-- Fila 3: Debajo, Inter-Rutas (Solo si hay rutas distintas en el grupo) -->
-              <div v-if="grupo.rutas && grupo.rutas.length > 1" class="pt-1.5 border-t-2 border-slate-100 flex items-center justify-between text-[10px] font-mono">
-                <span class="text-slate-500 font-bold uppercase text-[9px] tracking-wider">Inter-Rutas:</span>
-                <div class="flex items-center gap-1">
-                  <span
-                    v-for="cli in (grupo.clientes || [])"
-                    :key="'rt-badge-' + cli.cliente_id"
-                    class="px-1.5 py-0.2 rounded font-bold border text-[9.5px] flex items-center gap-1 shadow-2xs"
-                    :class="cli.es_mas_antiguo ? 'bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-rose-100 text-rose-900 border-rose-300'"
-                    :title="cli.es_mas_antiguo ? 'Ruta del cliente original' : 'Ruta del cliente posterior'"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="cli.es_mas_antiguo ? 'bg-emerald-600' : 'bg-rose-600'"></span>
-                    <span>Ruta {{ cli.ruta }}</span>
-                  </span>
                 </div>
               </div>
             </div>
@@ -687,12 +655,12 @@
             </div>
           </div>
 
-          <!-- 2. Mapa Leaflet (Visible según modo en desktop y en pestaña mapa móvil) -->
+          <!-- 2. Mapa Leaflet (Altura proporcionada para que nunca aplaste el comparador) -->
           <div
             v-show="modoVistaDetalle === 'split' || modoVistaDetalle === 'mapa' || vistaMovil === 'mapa'"
-            class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col shrink-0 transition-all relative"
+            class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col shrink-0 transition-all relative"
             :class="[
-              modoVistaDetalle === 'mapa' || vistaMovil === 'mapa' ? 'flex-1 min-h-[520px]' : 'h-72 sm:h-80'
+              modoVistaDetalle === 'mapa' || vistaMovil === 'mapa' ? 'h-[calc(100vh-14.5rem)] min-h-[360px]' : 'h-52 sm:h-60'
             ]"
           >
             <div class="relative w-full h-full bg-slate-950 flex-1">
@@ -726,140 +694,123 @@
             </div>
           </div>
 
-          <!-- 3. Comparador Lado a Lado (Master vs Duplicado) -->
+          <!-- 3. Comparador Lado a Lado (Sin altura atrapada: fluye con el scroll natural del panel) -->
           <div
             v-show="modoVistaDetalle === 'split' || modoVistaDetalle === 'comparador' || vistaMovil === 'comparador'"
-            class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex-1 flex flex-col overflow-hidden transition-all"
+            class="bg-white rounded-xl border border-slate-200 shadow-2xs flex flex-col shrink-0 transition-all"
           >
             <!-- Placeholder si no hay grupo activo -->
             <div
               v-if="!grupoActivo"
-              class="flex-1 flex flex-col items-center justify-center p-8 text-center"
+              class="flex flex-col items-center justify-center py-12 px-6 text-center"
             >
-              <div class="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-2">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 mb-2">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                 </svg>
               </div>
-              <h4 class="text-sm font-bold text-slate-800 mb-0.5">Inspección de Conflicto</h4>
+              <h4 class="text-sm font-semibold text-slate-800 mb-0.5">Inspección de Conflicto</h4>
               <p class="text-xs text-slate-500 max-w-sm">
-                Selecciona un grupo para comparar fechas de creación, facturación acumulada MTD, rutas y decidir la cuenta a conservar.
+                Selecciona un grupo de la lista para comparar fechas de creación, facturación MTD, rutas y definir la cuenta a conservar.
               </p>
             </div>
 
-            <!-- Fichas Comparativas -->
+            <!-- Fichas Comparativas Sobrias -->
             <template v-else>
-              <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
-                <!-- Resumen de Coincidencias en la Cabecera del Comparador -->
-                <div class="p-3.5 bg-white rounded-xl border-2 border-slate-300 shadow-xs space-y-2.5">
+              <div class="p-3 sm:p-4 space-y-3">
+                <!-- Resumen Sobrio de Coincidencias -->
+                <div class="p-3 bg-slate-50/70 rounded-xl border border-slate-200 space-y-2">
                   <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-1.5 font-mono">
-                      <span class="w-2 h-2 rounded-full bg-slate-800"></span>
-                      <span class="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                        Detalle de lo Repetido (Datos Coincidentes en Conflicto)
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] font-semibold text-slate-800 uppercase tracking-wider">
+                        Datos en conflicto
+                      </span>
+                      <span class="text-[11px] font-mono text-slate-500">
+                        · {{ formatearDistancia(grupoActivo.distancia_minima_m) }}
                       </span>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <!-- Botón Desglosar Cambios de Ambos -->
-                      <button
-                        type="button"
-                        @click="desglosarCambiosAmbos"
-                        class="px-2.5 py-1 rounded-lg border text-[10.5px] font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
-                        :class="sonTodosCambiosExpandidos
-                          ? 'bg-slate-200 text-slate-900 border-slate-300'
-                          : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'"
-                        title="Desglosar o replegar historial de cambios de ambos clientes a la vez"
-                      >
-                        <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>{{ sonTodosCambiosExpandidos ? 'Replegar Historiales' : 'Desglosar Historial de Ambos' }}</span>
-                      </button>
-
-                      <div class="text-[11px] font-mono text-slate-600">
-                        Distancia: <strong class="text-slate-900 font-bold">{{ formatearDistancia(grupoActivo.distancia_minima_m) }}</strong>
-                      </div>
-                    </div>
+                    <button
+                      type="button"
+                      @click="desglosarCambiosAmbos"
+                      class="px-2.5 py-1 rounded-lg border text-[10.5px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                      :class="sonTodosCambiosExpandidos
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'"
+                      title="Desglosar o replegar historial de cambios de ambos clientes a la vez"
+                    >
+                      <svg class="w-3.5 h-3.5 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>{{ sonTodosCambiosExpandidos ? 'Ocultar historiales' : 'Ver historial de ambos' }}</span>
+                    </button>
                   </div>
 
-                  <!-- Chips de coincidencias exactas -->
+                  <!-- Chips sobrios de coincidencias y atributos operativos -->
                   <div class="flex flex-wrap gap-1.5">
                     <div
                       v-for="(coinc, idx) in obtenerCoincidenciasLegibles(grupoActivo)"
                       :key="idx"
-                      class="px-2.5 py-1 rounded-lg border-2 font-mono text-xs flex items-center gap-1.5 shadow-2xs font-bold"
-                      :class="coinc.clase"
+                      class="px-2 py-0.5 rounded-md border border-slate-200 bg-white font-mono text-[11px] flex items-center gap-1.5"
                     >
-                      <span class="opacity-70 text-[10px] uppercase">{{ coinc.titulo }}:</span>
-                      <span class="tracking-tight select-all text-slate-900">{{ coinc.valor }}</span>
+                      <span class="text-slate-400 text-[10px] uppercase">{{ coinc.titulo }}:</span>
+                      <span class="font-semibold text-slate-800 select-all">{{ coinc.valor }}</span>
                     </div>
-                  </div>
 
-                  <!-- Resumen de similitud y discrepancia operativa -->
-                  <div class="flex items-center gap-2 pt-1 border-t border-slate-200/60 text-[10.5px] font-mono flex-wrap">
                     <span
                       v-if="sonRutasDistintas()"
-                      class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-bold flex items-center gap-1"
+                      class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10.5px] font-medium"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                      <span>Inter-Ruta: {{ grupoActivo.rutas.join(' vs ') }}</span>
+                      Inter-ruta: {{ grupoActivo.rutas.join(' vs ') }}
                     </span>
                     <span
                       v-else
-                      class="px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200 font-medium flex items-center gap-1"
+                      class="px-2 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200 font-mono text-[10.5px]"
                     >
-                      <span>Misma Ruta: {{ grupoActivo.rutas[0] }}</span>
+                      Misma ruta: {{ grupoActivo.rutas[0] }}
                     </span>
 
                     <span
                       v-if="sonDiasDistintos()"
-                      class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 font-bold flex items-center gap-1"
+                      class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-mono text-[10.5px] font-medium"
                     >
-                      <span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span>
-                      <span>Días de Visita Distintos</span>
-                    </span>
-                    <span
-                      v-else
-                      class="px-2 py-0.5 rounded bg-white text-slate-700 border border-slate-200 font-medium flex items-center gap-1"
-                    >
-                      <span>Mismo Día de Visita</span>
+                      Días distintos
                     </span>
                   </div>
                 </div>
 
-                <!-- Grid de Clientes (Lado a Lado con Bordes Distintivos y Claros) -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <!-- Grid Responsivo de Clientes (1 col en < xl para legibilidad total, 2 cols en xl+) -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
                   <div
                     v-for="(cli, idx) in grupoActivo.clientes"
                     :key="cli.cliente_id"
-                    class="p-4 rounded-xl border-2 flex flex-col justify-between space-y-3.5 transition-all relative bg-white"
+                    class="p-3.5 rounded-xl border flex flex-col justify-between space-y-3 transition-all relative bg-white"
                     :class="[
                       cli.es_master_sugerido
-                        ? 'border-emerald-500 ring-2 ring-emerald-500/15 shadow-sm'
-                        : 'border-rose-400 ring-2 ring-rose-400/15 shadow-sm',
-                      clienteFocoId === cli.cliente_id ? 'ring-3 ring-slate-900' : ''
+                        ? 'border-slate-300 border-t-2 border-t-emerald-600'
+                        : 'border-slate-200 border-t-2 border-t-rose-500',
+                      clienteFocoId === cli.cliente_id ? 'ring-2 ring-slate-900/20' : ''
                     ]"
                   >
-                    <!-- Cabecera de la Ficha con Boton para Fijar como Master -->
+                    <!-- Cabecera de la Ficha -->
                     <div class="space-y-1.5 pb-2.5 border-b border-slate-100">
-                      <div class="flex items-center justify-between gap-1 flex-wrap">
-                        <div class="flex items-center gap-1.5">
+                      <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5 flex-wrap">
                           <span
-                            class="px-2 py-0.5 rounded text-[10px] font-mono font-bold tracking-wider uppercase shadow-2xs flex items-center gap-1"
+                            class="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold tracking-wide uppercase flex items-center gap-1.5"
                             :class="cli.es_master_sugerido ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 border border-slate-200'"
                           >
-                            <svg v-if="cli.es_master_sugerido" class="w-3 h-3 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                            </svg>
-                            <span>{{ cli.es_master_sugerido ? 'Master (A Conservar)' : `Duplicado #${idx + 1}` }}</span>
+                            <span
+                              class="w-1.5 h-1.5 rounded-full"
+                              :class="cli.es_master_sugerido ? 'bg-emerald-400' : 'bg-rose-500'"
+                            ></span>
+                            <span>{{ cli.es_master_sugerido ? 'Master · Conservar' : `Duplicado #${idx + 1}` }}</span>
                           </span>
 
-                          <!-- Botón interactivo para cambiar el Master -->
                           <button
                             v-if="!cli.es_master_sugerido"
                             type="button"
                             @click="designarComoMaster(cli)"
-                            class="px-2 py-0.5 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold font-mono cursor-pointer transition-colors shadow-2xs"
+                            class="px-2 py-0.5 rounded-md bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold cursor-pointer transition-colors"
                             title="Hacer clic para conservar este cliente en lugar del actual"
                           >
                             Fijar como Master
@@ -867,253 +818,157 @@
                         </div>
 
                         <div class="flex items-center gap-1.5">
-                          <span class="font-mono text-xs font-bold text-slate-500">ID: {{ cli.cliente_id }}</span>
+                          <span class="font-mono text-[11px] font-semibold text-slate-500">#{{ cli.cliente_id }}</span>
                           <button
                             v-if="cli.latitud && cli.longitud"
                             type="button"
                             @click="enfocarClienteEnMapa(cli)"
                             title="Hacer zoom directo en el mapa"
-                            class="px-2 py-0.5 rounded bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-mono text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                            class="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-mono text-[10px] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                           >
-                            <svg class="w-3 h-3 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <svg class="w-3 h-3 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                               <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
                               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
                             </svg>
-                            <span>Zoom</span>
+                            <span>Mapa</span>
                           </button>
                         </div>
                       </div>
 
                       <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-2 flex-wrap min-w-0">
-                          <h3 class="text-sm font-bold text-slate-900 leading-snug">{{ cli.cliente }}</h3>
+                          <h3 class="text-[13.5px] font-bold text-slate-900 leading-snug">{{ cli.cliente }}</h3>
                           <span
-                            v-if="cli.cluster_t"
-                            class="shrink-0 px-2 py-0.5 rounded-md bg-purple-50 text-purple-900 border border-purple-200 text-[10.5px] font-bold font-mono shadow-2xs"
-                            title="Clúster comercial asignado al cliente"
+                            class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200/80 text-[10px] font-mono"
                           >
-                            Clúster: {{ cli.cluster_t }}
-                          </span>
-                          <span
-                            v-else
-                            class="shrink-0 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-mono"
-                          >
-                            Sin Clúster
+                            {{ cli.cluster_t || 'Sin clúster' }}
                           </span>
                         </div>
                         <span
                           v-if="cli.tiene_cambio_nombre"
-                          class="shrink-0 px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9.5px] font-bold font-mono flex items-center gap-1"
+                          class="shrink-0 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9.5px] font-semibold font-mono"
                           :title="cli.detalle_cambio_nombre"
                         >
-                          <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
-                          Nombre Modificado
-                        </span>
-                        <span
-                          v-else-if="nombreEsIdenticoEnGrupo()"
-                          class="shrink-0 px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[9px] font-bold font-mono"
-                          title="Nombre comercial coincidente en este grupo"
-                        >
-                          Nombre Idéntico
+                          Nombre modificado
                         </span>
                       </div>
-                      <div v-if="cli.tiene_cambio_nombre && cli.detalle_cambio_nombre" class="px-2.5 py-1.5 rounded-lg bg-amber-50/90 border border-amber-200 text-amber-900 text-[11px] font-sans flex items-start gap-1.5 shadow-2xs">
+
+                      <div v-if="cli.tiene_cambio_nombre && cli.detalle_cambio_nombre" class="px-2.5 py-1.5 rounded-lg bg-amber-50/70 border border-amber-200/80 text-amber-900 text-[10.5px] flex items-start gap-1.5">
                         <svg class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
                         </svg>
-                        <div class="min-w-0">
-                          <span class="font-bold text-[10px] uppercase tracking-wide text-amber-800">Alerta de Auditoría:</span>
-                          <div class="font-mono text-[10.5px] leading-snug text-amber-950 font-medium">
-                            {{ cli.detalle_cambio_nombre }}
-                          </div>
-                        </div>
+                        <div class="font-mono leading-snug min-w-0">{{ cli.detalle_cambio_nombre }}</div>
                       </div>
-                      <p class="text-xs text-slate-500 truncate">{{ cli.direccion || 'Sin dirección registrada' }}</p>
+
+                      <p class="text-[11.5px] text-slate-500 truncate">{{ cli.direccion || 'Sin dirección registrada' }}</p>
                     </div>
 
-                    <!-- Seccion: Detalle de lo Repetido en la Ficha del Cliente -->
-                    <div
-                      v-if="obtenerCoincidenciasLegibles(grupoActivo).length > 0"
-                      class="p-2.5 rounded-xl border-2 space-y-1.5 font-mono shadow-2xs"
-                      :class="cli.es_mas_antiguo ? 'bg-emerald-50/50 border-emerald-300' : 'bg-rose-50/50 border-rose-300'"
-                    >
-                      <div
-                        class="text-[10px] uppercase font-bold tracking-wider flex items-center justify-between"
-                        :class="cli.es_mas_antiguo ? 'text-emerald-900' : 'text-rose-900'"
-                      >
-                        <span class="flex items-center gap-1.5">
-                          <span class="w-2 h-2 rounded-full" :class="cli.es_mas_antiguo ? 'bg-emerald-600' : 'bg-rose-600'"></span>
-                          <span>Detalle de lo Repetido / Coincidente:</span>
-                        </span>
-                        <span
-                          class="text-[9px] font-sans font-bold px-1.5 py-0.2 rounded bg-white/80 border"
-                          :class="cli.es_mas_antiguo ? 'border-emerald-300 text-emerald-800' : 'border-rose-300 text-rose-800'"
-                        >
-                          {{ cli.es_mas_antiguo ? 'Original' : 'Duplicado' }}
-                        </span>
-                      </div>
-                      <div class="flex flex-wrap gap-1.5">
-                        <span
-                          v-for="(coinc, idxCo) in obtenerCoincidenciasLegibles(grupoActivo)"
-                          :key="idxCo"
-                          class="px-2.5 py-1 rounded-lg border-2 font-mono text-xs flex items-center gap-1.5 shadow-2xs font-bold bg-white"
-                          :class="cli.es_mas_antiguo ? 'border-emerald-200 text-emerald-950' : 'border-rose-200 text-rose-950'"
-                        >
-                          <span class="font-normal uppercase text-[9.5px] opacity-75">{{ coinc.titulo }}:</span>
-                          <span>{{ coinc.valor }}</span>
-                        </span>
-                      </div>
-                    </div>
-
-                    <!-- Seccion: Historial de Ingreso al Padron -->
-                    <div
-                      class="p-2.5 rounded-xl border-2 text-xs font-mono space-y-1 shadow-2xs"
-                      :class="cli.es_mas_antiguo ? 'bg-emerald-50/40 border-emerald-300' : 'bg-rose-50/40 border-rose-300'"
-                    >
-                      <div class="flex items-center justify-between text-[10px]">
-                        <span class="text-slate-500 font-sans uppercase font-bold tracking-wider">Antigüedad en Padrón:</span>
-                        <span
-                          v-if="cli.es_mas_antiguo"
-                          class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-[9.5px] flex items-center gap-1"
-                        >
-                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                          Padrón Original (Más Antiguo)
-                        </span>
-                        <span
-                          v-else
-                          class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-bold text-[9.5px] flex items-center gap-1"
-                        >
-                          <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
-                          Ingreso Posterior (Duplicado)
-                        </span>
-                      </div>
-                      <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5 pt-0.5">
-                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                          <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                        </svg>
-                        <span>{{ cli.fecha_ingreso ? formatearFecha(cli.fecha_ingreso) : 'Padrón Inicial (Sin cambios)' }}</span>
-                      </div>
-                      <div v-if="cli.origen_ingreso" class="text-[10px] text-slate-500 font-sans truncate">
-                        Origen: {{ cli.origen_ingreso }}
-                      </div>
-                    </div>
-
-                    <!-- Seccion: Venta MTD con barra de progreso comparativa (Referencial) -->
-                    <div class="p-2.5 rounded-xl bg-slate-50/80 border-2 border-slate-300 shadow-2xs space-y-1.5 font-mono">
-                      <div class="flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-1.5">
-                          <span class="text-slate-500 font-sans">Venta {{ periodoLabel || 'Mes' }}:</span>
-                          <span class="text-[9px] px-1 py-0.2 rounded bg-slate-200/80 text-slate-600 font-bold uppercase tracking-wider font-sans">Referencial</span>
-                        </div>
-                        <span class="font-bold text-sm" :class="cli.venta_mtd > 0 ? 'text-slate-900' : 'text-slate-500'">
-                          Bs. {{ cli.venta_mtd }}
-                        </span>
-                      </div>
-                      <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          class="h-full rounded-full transition-all duration-300"
-                          :class="cli.es_master_sugerido ? 'bg-slate-900' : 'bg-slate-400'"
-                          :style="{ width: calcularPorcentajeVenta(cli.venta_mtd, grupoActivo.venta_mtd_total) + '%' }"
-                        ></div>
-                      </div>
-                    </div>
-
-                    <!-- Seccion: Atributos de Ruteo con Rutas en Verde (Original) y Rojo (Posterior) -->
-                    <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
-                      <div
-                        class="p-2 rounded-xl border-2 transition-colors shadow-2xs"
-                        :class="cli.es_mas_antiguo ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/70 border-rose-300'"
-                      >
-                        <div class="flex items-center justify-between mb-0.5">
-                          <span class="text-[9.5px] font-bold uppercase" :class="cli.es_mas_antiguo ? 'text-emerald-700' : 'text-rose-700'">Ruta:</span>
+                    <!-- Antigüedad + Ventas (2 bloques compactos lado a lado) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+                      <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1">
+                        <div class="flex items-center justify-between gap-1 text-[10px]">
+                          <span class="text-slate-400 font-sans uppercase font-semibold tracking-wider">Antigüedad</span>
                           <span
-                            class="text-[8.5px] font-bold px-1.5 py-0.2 rounded uppercase border"
-                            :class="cli.es_mas_antiguo ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-800 border-rose-300'"
+                            class="text-[9.5px] font-semibold"
+                            :class="cli.es_mas_antiguo ? 'text-emerald-700' : 'text-rose-600'"
                           >
-                            {{ cli.es_mas_antiguo ? 'Original' : 'Ingresó Después' }}
+                            {{ cli.es_mas_antiguo ? 'Original' : 'Posterior' }}
                           </span>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                          <span class="w-2 h-2 rounded-full shrink-0" :class="cli.es_mas_antiguo ? 'bg-emerald-600' : 'bg-rose-600'"></span>
-                          <span class="font-mono font-bold text-sm" :class="cli.es_mas_antiguo ? 'text-emerald-950' : 'text-rose-950'">{{ cli.ruta }}</span>
+                        <div class="text-[11.5px] font-semibold text-slate-900">
+                          {{ cli.fecha_ingreso ? formatearFecha(cli.fecha_ingreso) : 'Padrón inicial' }}
+                        </div>
+                        <div v-if="cli.origen_ingreso" class="text-[10px] text-slate-500 font-sans truncate">
+                          {{ cli.origen_ingreso }}
                         </div>
                       </div>
-                      <div class="p-1.5 rounded-lg bg-white border-2 border-slate-200">
-                        <span class="text-slate-400 block text-[9.5px]">Canal:</span>
-                        <span class="font-bold text-slate-800">{{ cli.canal }}</span>
-                      </div>
-                      <div
-                        class="p-1.5 rounded-lg border-2 transition-colors"
-                        :class="sonDiasDistintos() ? 'bg-amber-50/70 border-amber-300' : 'bg-white border-slate-200'"
-                      >
-                        <div class="flex items-center justify-between">
-                          <span class="text-slate-400 block text-[9.5px]">Día:</span>
-                          <span v-if="sonDiasDistintos()" class="text-[8.5px] font-bold text-amber-800 bg-amber-100 px-1 rounded">DISTINTO</span>
+
+                      <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
+                        <div class="flex items-center justify-between gap-1 text-[10px]">
+                          <span class="text-slate-400 font-sans uppercase font-semibold tracking-wider">Venta {{ periodoLabel || 'Mes' }}</span>
+                          <span class="text-[9.5px] text-slate-400 font-sans">Ref.</span>
                         </div>
-                        <span class="font-bold text-slate-800">{{ cli.dia }}</span>
-                      </div>
-                      <div class="p-1.5 rounded-lg bg-white border-2 border-slate-200">
-                        <span class="text-slate-400 block text-[9.5px]">Vendedor:</span>
-                        <span class="font-medium text-slate-800 truncate block">{{ cli.vendedor || 'S/N' }}</span>
+                        <div class="font-bold text-[13px] tabular-nums" :class="cli.venta_mtd > 0 ? 'text-slate-900' : 'text-slate-400'">
+                          Bs. {{ cli.venta_mtd }}
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-1 overflow-hidden">
+                          <div
+                            class="h-full rounded-full transition-all duration-300"
+                            :class="cli.es_master_sugerido ? 'bg-slate-900' : 'bg-slate-400'"
+                            :style="{ width: calcularPorcentajeVenta(cli.venta_mtd, grupoActivo.venta_mtd_total) + '%' }"
+                          ></div>
+                        </div>
                       </div>
                     </div>
 
-                    <!-- Documentos & Contacto con Resaltado de Coincidencias -->
-                    <div class="p-2.5 rounded-xl bg-white border-2 border-slate-300 text-[10.5px] space-y-1 font-mono shadow-2xs">
-                      <div class="flex items-center justify-between truncate">
+                    <!-- Atributos de Ruteo (Grid sobrio) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-1.5 text-[11px] font-mono">
+                      <div class="p-2 rounded-lg bg-white border border-slate-200">
+                        <span class="text-slate-400 font-sans block text-[9.5px] uppercase">Ruta</span>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                          <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="cli.es_mas_antiguo ? 'bg-emerald-600' : 'bg-rose-500'"></span>
+                          <span class="font-bold text-slate-900">{{ cli.ruta }}</span>
+                        </div>
+                      </div>
+                      <div class="p-2 rounded-lg bg-white border border-slate-200">
+                        <span class="text-slate-400 font-sans block text-[9.5px] uppercase">Canal</span>
+                        <span class="font-semibold text-slate-800 mt-0.5 block">{{ cli.canal }}</span>
+                      </div>
+                      <div
+                        class="p-2 rounded-lg border"
+                        :class="sonDiasDistintos() ? 'bg-amber-50/50 border-amber-200' : 'bg-white border-slate-200'"
+                      >
+                        <span class="text-slate-400 font-sans block text-[9.5px] uppercase">Día</span>
+                        <span class="font-semibold text-slate-800 mt-0.5 block">{{ cli.dia }}</span>
+                      </div>
+                      <div class="p-2 rounded-lg bg-white border border-slate-200">
+                        <span class="text-slate-400 font-sans block text-[9.5px] uppercase">Vendedor</span>
+                        <span class="font-medium text-slate-800 truncate block mt-0.5">{{ cli.vendedor || 'S/N' }}</span>
+                      </div>
+                    </div>
+
+                    <!-- Documentos y Contacto -->
+                    <div class="p-2.5 rounded-lg bg-slate-50/60 border border-slate-200 text-[11px] space-y-1 font-mono">
+                      <div class="flex items-center justify-between gap-2">
                         <div class="truncate">
                           <span class="text-slate-400">NIT:</span>
-                          <span class="ml-1" :class="cli.nit ? 'font-bold text-slate-800' : 'text-slate-400'">{{ cli.nit || 'Sin NIT' }}</span>
+                          <span class="ml-1" :class="cli.nit ? 'font-semibold text-slate-800' : 'text-slate-400'">{{ cli.nit || 'Sin NIT' }}</span>
                         </div>
                         <span
-                          v-if="cli.nit && campoEsIdenticoEnGrupo('nit')"
-                          class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-800 border border-slate-200 font-bold text-[9px] shrink-0"
+                          v-if="cli.nit && (campoEsIdenticoEnGrupo('nit') || documentoCoincideEnGrupo(cli.nit, cli.cliente_id))"
+                          class="px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 font-semibold text-[9px] shrink-0"
                         >
-                          IDÉNTICO
-                        </span>
-                        <span
-                          v-else-if="cli.nit && documentoCoincideEnGrupo(cli.nit, cli.cliente_id)"
-                          class="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[9px] shrink-0"
-                          title="Coincide con CI o NIT de otro cliente en este grupo"
-                        >
-                          COINCIDENTE
+                          {{ campoEsIdenticoEnGrupo('nit') ? 'IDÉNTICO' : 'COINCIDE' }}
                         </span>
                       </div>
-                      <div class="flex items-center justify-between truncate">
+                      <div class="flex items-center justify-between gap-2">
                         <div class="truncate">
                           <span class="text-slate-400">CI:</span>
-                          <span class="ml-1" :class="cli.ci ? 'font-bold text-slate-800' : 'text-slate-400'">{{ cli.ci || 'Sin CI' }}</span>
+                          <span class="ml-1" :class="cli.ci ? 'font-semibold text-slate-800' : 'text-slate-400'">{{ cli.ci || 'Sin CI' }}</span>
                         </div>
                         <span
-                          v-if="cli.ci && campoEsIdenticoEnGrupo('ci')"
-                          class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-800 border border-slate-200 font-bold text-[9px] shrink-0"
+                          v-if="cli.ci && (campoEsIdenticoEnGrupo('ci') || documentoCoincideEnGrupo(cli.ci, cli.cliente_id))"
+                          class="px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 font-semibold text-[9px] shrink-0"
                         >
-                          IDÉNTICO
-                        </span>
-                        <span
-                          v-else-if="cli.ci && documentoCoincideEnGrupo(cli.ci, cli.cliente_id)"
-                          class="px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[9px] shrink-0"
-                          title="Coincide con NIT o CI de otro cliente en este grupo"
-                        >
-                          COINCIDENTE
+                          {{ campoEsIdenticoEnGrupo('ci') ? 'IDÉNTICO' : 'COINCIDE' }}
                         </span>
                       </div>
-                      <div class="flex items-center justify-between truncate">
+                      <div class="flex items-center justify-between gap-2">
                         <div class="truncate">
                           <span class="text-slate-400">Tel/Cel:</span>
-                          <span class="ml-1" :class="(cli.telefono || cli.celular) ? 'font-bold text-slate-800' : 'text-slate-400'">{{ cli.telefono || cli.celular || 'Sin teléfono' }}</span>
+                          <span class="ml-1" :class="(cli.telefono || cli.celular) ? 'font-semibold text-slate-800' : 'text-slate-400'">{{ cli.telefono || cli.celular || 'Sin teléfono' }}</span>
                         </div>
                         <span
                           v-if="telefonoEsIdenticoEnGrupo()"
-                          class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-800 border border-slate-200 font-bold text-[9px] shrink-0"
+                          class="px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-700 font-semibold text-[9px] shrink-0"
                         >
                           IDÉNTICO
                         </span>
                       </div>
                     </div>
 
-                    <!-- Seccion: Historial de Modificaciones (Lógica Matriz de Cambios) -->
-                    <div class="rounded-xl bg-white border-2 border-slate-300 shadow-2xs overflow-hidden">
+                    <!-- Seccion: Historial de Modificaciones -->
+                    <div class="rounded-lg bg-white border border-slate-200 overflow-hidden">
                       <button
                         type="button"
                         @click="alternarCambiosCliente(cli.cliente_id, cli)"
@@ -1273,10 +1128,11 @@
               </div>
 
               <!-- Barra Inferior de Resolucion Directa -->
-              <div class="p-3 border-t border-slate-100 bg-slate-50/90 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0 rounded-b-2xl">
-                <div class="text-xs text-slate-600 font-mono">
-                  Conservar: <strong class="text-slate-900 font-bold">#{{ getMasterCliente(grupoActivo)?.cliente_id }}</strong> ({{ getMasterCliente(grupoActivo)?.cliente }})
-                  &bull; Inactivar: <strong class="text-slate-600">#{{ getDuplicadoCliente(grupoActivo)?.cliente_id }}</strong>
+              <div class="px-4 py-3 border-t border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0 rounded-b-xl">
+                <div class="text-[11px] text-slate-600 font-mono truncate">
+                  Conservar: <strong class="text-slate-900 font-bold">#{{ getMasterCliente(grupoActivo)?.cliente_id }}</strong>
+                  <span class="text-slate-400 mx-1">·</span>
+                  Inactivar: <strong class="text-slate-700">#{{ getDuplicadoCliente(grupoActivo)?.cliente_id }}</strong>
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
@@ -1284,18 +1140,18 @@
                     type="button"
                     @click="abrirModalConfirmacion('INACTIVAR')"
                     :disabled="procesandoPropuesta"
-                    class="flex-1 sm:flex-none px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    class="flex-1 sm:flex-none px-3.5 py-1.5 bg-slate-900 hover:bg-black text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    <span>Conservar Master e Inactivar Duplicado</span>
+                    Conservar Master e Inactivar
                   </button>
 
                   <button
                     type="button"
                     @click="abrirModalConfirmacion('FUSIONAR')"
                     :disabled="procesandoPropuesta"
-                    class="flex-1 sm:flex-none px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    class="flex-1 sm:flex-none px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    <span>Fusionar Cuentas</span>
+                    Fusionar Cuentas
                   </button>
                 </div>
               </div>
