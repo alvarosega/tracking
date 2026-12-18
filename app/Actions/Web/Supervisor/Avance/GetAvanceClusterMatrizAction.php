@@ -500,6 +500,9 @@ class GetAvanceClusterMatrizAction
             $crecPct = $valLy > 0 ? (($valTy - $valLy) / $valLy) * 100.0 : ($valTy > 0 ? 100.0 : 0.0);
             $dropTy = $facTy > 0 ? round($valTy / $facTy, 1) : 0.0;
             $dropLy = $facLy > 0 ? round($valLy / $facLy, 1) : 0.0;
+            $crecDropMesPct = $dropLy > 0
+                ? round((($dropTy - $dropLy) / $dropLy) * 100.0, 1)
+                : ($dropTy > 0 ? 100.0 : 0.0);
 
             $valoresMes[$mKey] = [
                 'ty' => round($valTy, $decimales),
@@ -508,6 +511,7 @@ class GetAvanceClusterMatrizAction
                 'crec_pct' => round($crecPct, 1),
                 'drop_size_ty' => $dropTy,
                 'drop_size_ly' => $dropLy,
+                'crec_drop_size_pct' => $crecDropMesPct,
                 'facturas_ty' => $facTy,
                 'facturas_ly' => $facLy,
                 'es_cerrado' => $m['es_cerrado'],
