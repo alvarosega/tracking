@@ -79,6 +79,7 @@ class GetAvanceClusterMatrizAction
             DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
             DB::raw("COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta"),
             DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
+            'venta_id',
             'monto_final as valor',
         ]);
 
@@ -89,26 +90,36 @@ class GetAvanceClusterMatrizAction
                 'ruta',
                 'fecha_norm',
                 DB::raw('SUM(valor) as valor'),
+                DB::raw('COUNT(DISTINCT venta_id) as facturas'),
             ])
             ->groupBy('cluster', 'ruta', 'fecha_norm')
             ->get();
 
         $fechasEmpresa = [];
+        $facturasEmpresa = [];
         $fechasPorCluster = [];
+        $facturasPorCluster = [];
         $fechasPorClusterRuta = [];
+        $facturasPorClusterRuta = [];
 
         foreach ($rawRows as $r) {
             $cl = (string) ($r->cluster ?: 'SIN CLUSTER');
             $rt = (string) ($r->ruta ?: 'SIN RUTA');
             $fVal = substr((string) $r->fecha_norm, 0, 10);
             $vVal = (float) ($r->valor ?? 0.0);
+            $facVal = (int) ($r->facturas ?? 0);
 
             $fechasEmpresa[$fVal] = ($fechasEmpresa[$fVal] ?? 0.0) + $vVal;
+            $facturasEmpresa[$fVal] = ($facturasEmpresa[$fVal] ?? 0) + $facVal;
+
             $fechasPorCluster[$cl][$fVal] = ($fechasPorCluster[$cl][$fVal] ?? 0.0) + $vVal;
+            $facturasPorCluster[$cl][$fVal] = ($facturasPorCluster[$cl][$fVal] ?? 0) + $facVal;
+
             $fechasPorClusterRuta[$cl][$rt][$fVal] = ($fechasPorClusterRuta[$cl][$rt][$fVal] ?? 0.0) + $vVal;
+            $facturasPorClusterRuta[$cl][$rt][$fVal] = ($facturasPorClusterRuta[$cl][$rt][$fVal] ?? 0) + $facVal;
         }
 
-        $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2);
+        $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2, $facturasEmpresa);
         $totalGeneralTy = (float) $sellOut['total_ty'];
         $totalGeneralLy = (float) $sellOut['total_ly'];
 
@@ -116,7 +127,7 @@ class GetAvanceClusterMatrizAction
         $clusters = [];
 
         foreach ($nombresOrdenados as $cl) {
-            $metricasCl = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2);
+            $metricasCl = $this->calcMetricasNodo($fechasPorCluster[$cl], $mesesMeta, 2, $facturasPorCluster[$cl] ?? []);
             $totalClTy = (float) $metricasCl['total_ty'];
             $totalClLy = (float) $metricasCl['total_ly'];
             $shareCl = $totalGeneralTy > 0 ? round(($totalClTy / $totalGeneralTy) * 100.0, 1) : 0.0;
@@ -124,7 +135,7 @@ class GetAvanceClusterMatrizAction
 
             $rutasNodes = [];
             foreach ($fechasPorClusterRuta[$cl] ?? [] as $rt => $fechasRt) {
-                $metricasRt = $this->calcMetricasNodo($fechasRt, $mesesMeta, 2);
+                $metricasRt = $this->calcMetricasNodo($fechasRt, $mesesMeta, 2, $facturasPorClusterRuta[$cl][$rt] ?? []);
                 $totalRtTy = (float) $metricasRt['total_ty'];
                 $totalRtLy = (float) $metricasRt['total_ly'];
                 $shareRt = $totalClTy > 0 ? round(($totalRtTy / $totalClTy) * 100.0, 1) : 0.0;
@@ -210,6 +221,7 @@ class GetAvanceClusterMatrizAction
             DB::raw('COALESCE(cliente_id, 0) as cliente_id'),
             DB::raw("COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N') as cliente"),
             DB::raw('CAST(fecha_norm AS CHAR) as fecha_norm'),
+            'venta_id',
             'monto_final as valor',
         ]);
 
@@ -220,19 +232,23 @@ class GetAvanceClusterMatrizAction
                 DB::raw('MAX(cliente) as cliente'),
                 'fecha_norm',
                 DB::raw('SUM(valor) as valor'),
+                DB::raw('COUNT(DISTINCT venta_id) as facturas'),
             ])
             ->groupBy('cliente_id', 'fecha_norm')
             ->get();
 
         $fechasPorCliente = [];
+        $facturasPorCliente = [];
         $nombresCliente = [];
         $fechasRuta = [];
+        $facturasRuta = [];
 
         foreach ($rawRows as $r) {
             $cid = (int) ($r->cliente_id ?? 0);
             $cKey = $cid > 0 ? "id_{$cid}" : 'nm_' . strtoupper(trim((string) ($r->cliente ?? 'CLIENTE S/N')));
             $fVal = substr((string) $r->fecha_norm, 0, 10);
             $vVal = (float) ($r->valor ?? 0.0);
+            $facVal = (int) ($r->facturas ?? 0);
 
             if (!isset($nombresCliente[$cKey]) || trim((string) $r->cliente) !== '') {
                 $nombresCliente[$cKey] = [
@@ -242,10 +258,12 @@ class GetAvanceClusterMatrizAction
             }
 
             $fechasPorCliente[$cKey][$fVal] = ($fechasPorCliente[$cKey][$fVal] ?? 0.0) + $vVal;
+            $facturasPorCliente[$cKey][$fVal] = ($facturasPorCliente[$cKey][$fVal] ?? 0) + $facVal;
             $fechasRuta[$fVal] = ($fechasRuta[$fVal] ?? 0.0) + $vVal;
+            $facturasRuta[$fVal] = ($facturasRuta[$fVal] ?? 0) + $facVal;
         }
 
-        $metricasRuta = $this->calcMetricasNodo($fechasRuta, $mesesMeta, 2);
+        $metricasRuta = $this->calcMetricasNodo($fechasRuta, $mesesMeta, 2, $facturasRuta);
         $totalRtTy = (float) $metricasRuta['total_ty'];
         $totalRtLy = (float) $metricasRuta['total_ly'];
 
@@ -289,7 +307,7 @@ class GetAvanceClusterMatrizAction
 
         $clientes = [];
         foreach ($fechasPorCliente as $cKey => $fechasCli) {
-            $metricasCli = $this->calcMetricasNodo($fechasCli, $mesesMeta, 2);
+            $metricasCli = $this->calcMetricasNodo($fechasCli, $mesesMeta, 2, $facturasPorCliente[$cKey] ?? []);
             $shareCli = $totalRtTy > 0 ? round(($metricasCli['total_ty'] / $totalRtTy) * 100.0, 1) : 0.0;
             $shareCliLy = $totalRtLy > 0 ? round(($metricasCli['total_ly'] / $totalRtLy) * 100.0, 1) : 0.0;
             $cid = (int) $nombresCliente[$cKey]['cliente_id'];
@@ -438,13 +456,15 @@ class GetAvanceClusterMatrizAction
     }
 
     /**
-     * Calcula métricas TY, LY comparable, Dif y % Crecimiento para cada mes y total consolidado.
+     * Calcula métricas TY, LY comparable, Dif, % Crecimiento y Drop Size para cada mes y total consolidado.
      */
-    private function calcMetricasNodo(array $fechasDict, array $mesesMeta, int $decimales = 2): array
+    private function calcMetricasNodo(array $fechasDict, array $mesesMeta, int $decimales = 2, array $facturasDict = []): array
     {
         $valoresMes = [];
         $totalTy = 0.0;
         $totalLy = 0.0;
+        $totalFactTy = 0;
+        $totalFactLy = 0;
 
         foreach ($mesesMeta as $m) {
             $mKey = $m['key'];
@@ -455,6 +475,8 @@ class GetAvanceClusterMatrizAction
 
             $valTy = 0.0;
             $valLy = 0.0;
+            $facTy = 0;
+            $facLy = 0;
 
             foreach ($fechasDict as $f => $v) {
                 if ($f >= $tyIni && $f <= $tyFin) {
@@ -465,23 +487,45 @@ class GetAvanceClusterMatrizAction
                 }
             }
 
+            foreach ($facturasDict as $f => $cnt) {
+                if ($f >= $tyIni && $f <= $tyFin) {
+                    $facTy += (int) $cnt;
+                }
+                if ($f >= $lyIni && $f <= $lyFinCorte) {
+                    $facLy += (int) $cnt;
+                }
+            }
+
             $dif = $valTy - $valLy;
             $crecPct = $valLy > 0 ? (($valTy - $valLy) / $valLy) * 100.0 : ($valTy > 0 ? 100.0 : 0.0);
+            $dropTy = $facTy > 0 ? round($valTy / $facTy, 1) : 0.0;
+            $dropLy = $facLy > 0 ? round($valLy / $facLy, 1) : 0.0;
 
             $valoresMes[$mKey] = [
                 'ty' => round($valTy, $decimales),
                 'ly' => round($valLy, $decimales),
                 'dif' => round($dif, $decimales),
                 'crec_pct' => round($crecPct, 1),
+                'drop_size_ty' => $dropTy,
+                'drop_size_ly' => $dropLy,
+                'facturas_ty' => $facTy,
+                'facturas_ly' => $facLy,
                 'es_cerrado' => $m['es_cerrado'],
             ];
 
             $totalTy += $valTy;
             $totalLy += $valLy;
+            $totalFactTy += $facTy;
+            $totalFactLy += $facLy;
         }
 
         $difTotal = $totalTy - $totalLy;
         $crecTotalPct = $totalLy > 0 ? (($totalTy - $totalLy) / $totalLy) * 100.0 : ($totalTy > 0 ? 100.0 : 0.0);
+        $dropTotalTy = $totalFactTy > 0 ? round($totalTy / $totalFactTy, 1) : 0.0;
+        $dropTotalLy = $totalFactLy > 0 ? round($totalLy / $totalFactLy, 1) : 0.0;
+        $crecDropPct = $dropTotalLy > 0
+            ? round((($dropTotalTy - $dropTotalLy) / $dropTotalLy) * 100.0, 1)
+            : ($dropTotalTy > 0 ? 100.0 : 0.0);
 
         return [
             'valores_mes' => $valoresMes,
@@ -489,6 +533,11 @@ class GetAvanceClusterMatrizAction
             'total_ly' => round($totalLy, $decimales),
             'dif_total' => round($difTotal, $decimales),
             'crec_total_pct' => round($crecTotalPct, 1),
+            'drop_size_ty' => $dropTotalTy,
+            'drop_size_ly' => $dropTotalLy,
+            'crec_drop_size_pct' => $crecDropPct,
+            'facturas_ty' => $totalFactTy,
+            'facturas_ly' => $totalFactLy,
         ];
     }
 

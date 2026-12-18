@@ -12,12 +12,41 @@
         </span>
       </div>
 
-      <div class="flex items-center gap-3">
-        <span class="hidden sm:inline text-[10.5px] font-mono text-[#86868B]">
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <!-- Selector de Niveles (Cluster activo por defecto; Ruta y Cliente desactivados) -->
+        <div class="inline-flex items-center gap-1 bg-black/[0.035] p-0.5 rounded-[9px] border border-black/[0.06] text-[10.5px]">
+          <span class="text-[9px] font-bold uppercase tracking-wider text-[#86868B] px-1.5">Niveles</span>
+          <button
+            type="button"
+            @click="toggleNivel('cluster')"
+            class="px-2 py-0.5 rounded-[7px] font-semibold transition-all cursor-pointer"
+            :class="nivelesActivos.cluster ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#86868B] hover:text-[#1D1D1F]'"
+          >
+            Cluster
+          </button>
+          <button
+            type="button"
+            @click="toggleNivel('ruta')"
+            class="px-2 py-0.5 rounded-[7px] font-semibold transition-all cursor-pointer"
+            :class="nivelesActivos.ruta ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#86868B] hover:text-[#1D1D1F]'"
+          >
+            Ruta
+          </button>
+          <button
+            type="button"
+            @click="toggleNivel('cliente')"
+            class="px-2 py-0.5 rounded-[7px] font-semibold transition-all cursor-pointer"
+            :class="nivelesActivos.cliente ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#86868B] hover:text-[#1D1D1F]'"
+          >
+            Cliente
+          </button>
+        </div>
+
+        <span class="hidden md:inline text-[10.5px] font-mono text-[#86868B]">
           {{ fechaInicio }} al {{ fechaCorte }}
         </span>
         <button
-          v-if="clusters.length > 0"
+          v-if="clusters.length > 0 && nivelesActivos.cluster"
           type="button"
           @click="toggleExpandirTodo"
           class="text-[10.5px] font-semibold text-[#0071E3] hover:text-[#0077ED] transition-colors cursor-pointer"
@@ -32,8 +61,8 @@
       <table class="w-full text-left border-separate border-spacing-0 text-[11.5px]">
         <thead>
           <tr class="bg-[#F8F8FA] text-[#6E6E73] text-[10px] font-bold uppercase tracking-wider">
-            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[340px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
-              Sell Out / Cluster / Ruta / Cliente
+            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[300px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
+              {{ tituloColumnaNiveles }}
             </th>
             <th
               v-for="(m, idx) in meses"
@@ -50,6 +79,9 @@
               <div v-if="!m.es_cerrado" class="text-[8.5px] font-sans font-semibold text-[#0071E3] normal-case tracking-normal">
                 al {{ m.ty_fin.slice(8, 10) }}
               </div>
+            </th>
+            <th class="py-2.5 px-3 text-right border-b border-l border-black/[0.08] bg-[#F5F5F7] whitespace-nowrap font-mono text-[#1D1D1F]" title="Venta promedio por factura efectiva (TY vs LY)">
+              Drop Size
             </th>
             <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2.5 px-4 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]">
               Total
@@ -73,7 +105,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5">
                   <button
-                    v-if="clusters.length > 0"
+                    v-if="nivelesActivos.cluster && clusters.length > 0"
                     type="button"
                     @click.stop="sellOutExpandido = !sellOutExpandido"
                     class="w-5 h-5 rounded-[6px] hover:bg-black/[0.07] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
@@ -129,6 +161,28 @@
               </div>
             </td>
 
+            <!-- Drop Size Total -->
+            <td
+              class="py-2 px-3 text-right border-l border-black/[0.08] bg-[#FAFAFC] whitespace-nowrap"
+              :title="`Drop Size TY: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} (${sellOut.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(sellOut.drop_size_ly)} (${sellOut.facturas_ly || 0} fac.)`"
+            >
+              <div class="inline-flex flex-col items-end">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <span class="font-bold text-[#1D1D1F]">{{ formatDecimal(sellOut.drop_size_ty) }}</span>
+                  <span
+                    class="min-w-[44px] text-right text-[9.5px] font-bold px-1 py-0.5 rounded-[4px]"
+                    :class="pillCrecimiento(sellOut.crec_drop_size_pct)"
+                  >
+                    {{ formatPct(sellOut.crec_drop_size_pct) }}
+                  </span>
+                </div>
+                <div class="inline-flex items-center justify-end gap-1.5 text-[10px] text-[#86868B] mt-0.5">
+                  <span>LY {{ formatDecimal(sellOut.drop_size_ly) }}</span>
+                  <span class="min-w-[44px]"></span>
+                </div>
+              </div>
+            </td>
+
             <td
               class="sticky right-0 z-20 py-2 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]"
               :class="!seleccion ? 'bg-[#EDF5FF]' : 'bg-[#F8F8FA]'"
@@ -154,7 +208,7 @@
           <!-- ══════════════════════════════════════════════════════════════════ -->
           <!-- NIVEL 1: CLUSTERS                                                  -->
           <!-- ══════════════════════════════════════════════════════════════════ -->
-          <template v-if="sellOutExpandido && clusters.length > 0">
+          <template v-if="nivelesActivos.cluster && sellOutExpandido && clusters.length > 0">
             <template v-for="cl in clusters" :key="'cl-' + cl.cluster">
               <tr
                 @click="onClickCluster(cl.cluster)"
@@ -168,7 +222,7 @@
                   <div class="flex items-center justify-between gap-2 pl-2 border-l-2 border-black/[0.09]">
                     <div class="flex items-center gap-1 min-w-0">
                       <button
-                        v-if="cl.rutas?.length"
+                        v-if="nivelesActivos.ruta && cl.rutas?.length"
                         type="button"
                         @click.stop="toggleCluster(cl.cluster)"
                         class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
@@ -191,7 +245,7 @@
                       >
                         {{ cl.cluster }}
                       </span>
-                      <span v-if="cl.rutas?.length" class="text-[9px] font-mono text-[#86868B]">
+                      <span v-if="nivelesActivos.ruta && cl.rutas?.length" class="text-[9px] font-mono text-[#86868B]">
                         ({{ cl.rutas.length }})
                       </span>
                     </div>
@@ -227,6 +281,28 @@
                   </div>
                 </td>
 
+                <!-- Drop Size Cluster -->
+                <td
+                  class="py-1.5 px-3 text-right border-l border-black/[0.08] bg-[#FAFAFC]/80 whitespace-nowrap"
+                  :title="`Drop Size TY: ${unidad} ${formatDecimal(cl.drop_size_ty)} (${cl.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(cl.drop_size_ly)} (${cl.facturas_ly || 0} fac.)`"
+                >
+                  <div class="inline-flex flex-col items-end">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span class="font-semibold text-[#1D1D1F]">{{ formatDecimal(cl.drop_size_ty) }}</span>
+                      <span
+                        class="min-w-[44px] text-right text-[9.5px] font-semibold"
+                        :class="colorVariacion(cl.crec_drop_size_pct)"
+                      >
+                        {{ formatPct(cl.crec_drop_size_pct) }}
+                      </span>
+                    </div>
+                    <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#86868B]">
+                      <span>{{ formatDecimal(cl.drop_size_ly) }}</span>
+                      <span class="min-w-[44px]"></span>
+                    </div>
+                  </div>
+                </td>
+
                 <td
                   class="sticky right-0 z-20 py-1.5 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.05)]"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#F5F5F7]'"
@@ -252,7 +328,7 @@
               <!-- ══════════════════════════════════════════════════════════════ -->
               <!-- NIVEL 2: RUTAS DENTRO DEL CLUSTER                              -->
               <!-- ══════════════════════════════════════════════════════════════ -->
-              <template v-if="estaClusterExpandido(cl.cluster) && cl.rutas?.length">
+              <template v-if="nivelesActivos.ruta && estaClusterExpandido(cl.cluster) && cl.rutas?.length">
                 <template v-for="rt in cl.rutas" :key="'rt-' + cl.cluster + '-' + rt.ruta">
                   <tr
                     @click="onClickRuta(cl.cluster, rt.ruta)"
@@ -266,6 +342,7 @@
                       <div class="flex items-center justify-between gap-2 pl-2 border-l border-black/[0.1]">
                         <div class="flex items-center gap-1 min-w-0">
                           <button
+                            v-if="nivelesActivos.cliente"
                             type="button"
                             @click.stop="onToggleRuta(cl.cluster, rt.ruta)"
                             class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
@@ -353,6 +430,28 @@
                       </div>
                     </td>
 
+                    <!-- Drop Size Ruta -->
+                    <td
+                      class="py-1.5 px-3 text-right text-[11px] border-l border-black/[0.08] bg-[#FCFDFE] whitespace-nowrap"
+                      :title="`Drop Size TY: ${unidad} ${formatDecimal(rt.drop_size_ty)} (${rt.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(rt.drop_size_ly)} (${rt.facturas_ly || 0} fac.)`"
+                    >
+                      <div class="inline-flex flex-col items-end">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                          <span class="font-medium text-[#1D1D1F]">{{ formatDecimal(rt.drop_size_ty) }}</span>
+                          <span
+                            class="min-w-[44px] text-right text-[9px] font-semibold"
+                            :class="colorVariacion(rt.crec_drop_size_pct)"
+                          >
+                            {{ formatPct(rt.crec_drop_size_pct) }}
+                          </span>
+                        </div>
+                        <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#AEAEB2]">
+                          <span>{{ formatDecimal(rt.drop_size_ly) }}</span>
+                          <span class="min-w-[44px]"></span>
+                        </div>
+                      </div>
+                    </td>
+
                     <td
                       class="sticky right-0 z-20 py-1.5 px-4 text-right text-[11px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.04)]"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
@@ -378,11 +477,11 @@
                   <!-- ══════════════════════════════════════════════════════════ -->
                   <!-- NIVEL 3: CLIENTES DENTRO DE LA RUTA (Carga bajo demanda)   -->
                   <!-- ══════════════════════════════════════════════════════════ -->
-                  <template v-if="estaRutaExpandida(cl.cluster, rt.ruta)">
+                  <template v-if="nivelesActivos.cliente && estaRutaExpandida(cl.cluster, rt.ruta)">
                     <!-- Cargando clientes -->
                     <tr v-if="estaCargandoRuta(cl.cluster, rt.ruta)" class="bg-[#FCFDFE]">
                       <td
-                        :colspan="meses.length + 2"
+                        :colspan="meses.length + 3"
                         class="sticky left-0 z-20 py-2.5 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]"
                       >
                         <div class="inline-flex items-center gap-2">
@@ -409,7 +508,7 @@
                           class="w-full px-2 py-1 text-[10.5px] bg-white border border-black/[0.08] rounded-[6px] focus:outline-none focus:border-[#0071E3] text-[#1D1D1F] placeholder-[#AEAEB2]"
                         />
                       </td>
-                      <td :colspan="meses.length + 1" class="bg-[#F8F9FB] px-3 py-1.5 font-sans text-[10px] text-[#86868B]">
+                      <td :colspan="meses.length + 2" class="bg-[#F8F9FB] px-3 py-1.5 font-sans text-[10px] text-[#86868B]">
                         {{ clientesFiltradosDeRuta(cl.cluster, rt.ruta).length }} de {{ clientesDeRuta(cl.cluster, rt.ruta).length }} clientes
                       </td>
                     </tr>
@@ -495,6 +594,28 @@
                           </div>
                         </td>
 
+                        <!-- Drop Size Cliente -->
+                        <td
+                          class="py-1.5 px-3 text-right text-[10.5px] border-l border-black/[0.08] bg-[#FCFDFE] whitespace-nowrap"
+                          :title="`Drop Size TY: ${unidad} ${formatDecimal(cli.drop_size_ty)} (${cli.facturas_ty || 0} fac.) | LY: ${unidad} ${formatDecimal(cli.drop_size_ly)} (${cli.facturas_ly || 0} fac.)`"
+                        >
+                          <div class="inline-flex flex-col items-end">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                              <span class="font-medium text-[#3A3A3C]">{{ formatDecimal(cli.drop_size_ty) }}</span>
+                              <span
+                                class="min-w-[44px] text-right text-[9px] font-semibold"
+                                :class="colorVariacion(cli.crec_drop_size_pct)"
+                              >
+                                {{ formatPct(cli.crec_drop_size_pct) }}
+                              </span>
+                            </div>
+                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
+                              <span>{{ formatDecimal(cli.drop_size_ly) }}</span>
+                              <span class="min-w-[44px]"></span>
+                            </div>
+                          </div>
+                        </td>
+
                         <td
                           class="sticky right-0 z-20 py-1.5 px-4 text-right text-[10.5px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)]"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
@@ -518,7 +639,7 @@
                       </tr>
 
                       <tr v-if="clientesFiltradosDeRuta(cl.cluster, rt.ruta).length === 0" class="bg-[#FCFDFE]">
-                        <td :colspan="meses.length + 2" class="py-2 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]">
+                        <td :colspan="meses.length + 3" class="py-2 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]">
                           Sin clientes coincidentes en esta ruta.
                         </td>
                       </tr>
@@ -551,6 +672,56 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['seleccionar', 'update:hoverMesIdx', 'cargar-clientes'])
+
+const nivelesActivos = ref({
+  cluster: true,
+  ruta: false,
+  cliente: false,
+})
+
+const tituloColumnaNiveles = computed(() => {
+  const partes = ['Sell Out']
+  if (nivelesActivos.value.cluster) partes.push('Cluster')
+  if (nivelesActivos.value.ruta) partes.push('Ruta')
+  if (nivelesActivos.value.cliente) partes.push('Cliente')
+  return partes.join(' / ')
+})
+
+function toggleNivel(nivel) {
+  const cur = { ...nivelesActivos.value }
+  if (nivel === 'cluster') {
+    cur.cluster = !cur.cluster
+    if (!cur.cluster) {
+      cur.ruta = false
+      cur.cliente = false
+      sellOutExpandido.value = false
+      clustersExpandidos.value = {}
+      rutasExpandidas.value = {}
+    } else {
+      sellOutExpandido.value = true
+    }
+  } else if (nivel === 'ruta') {
+    cur.ruta = !cur.ruta
+    if (cur.ruta) {
+      cur.cluster = true
+      sellOutExpandido.value = true
+    } else {
+      cur.cliente = false
+      clustersExpandidos.value = {}
+      rutasExpandidas.value = {}
+    }
+  } else if (nivel === 'cliente') {
+    cur.cliente = !cur.cliente
+    if (cur.cliente) {
+      cur.cluster = true
+      cur.ruta = true
+      sellOutExpandido.value = true
+    } else {
+      rutasExpandidas.value = {}
+    }
+  }
+  nivelesActivos.value = cur
+}
 
 const sellOutExpandido = ref(true)
 const clustersExpandidos = ref({})
@@ -650,6 +821,7 @@ watch(
 
 const todoExpandido = computed(() => {
   if (!sellOutExpandido.value) return false
+  if (!nivelesActivos.value.ruta) return true
   return props.clusters.every((cl) => Boolean(clustersExpandidos.value[cl.cluster]))
 })
 
@@ -660,11 +832,13 @@ function toggleExpandirTodo() {
     rutasExpandidas.value = {}
   } else {
     sellOutExpandido.value = true
-    const nextCl = {}
-    for (const cl of props.clusters) {
-      nextCl[cl.cluster] = true
+    if (nivelesActivos.value.ruta) {
+      const nextCl = {}
+      for (const cl of props.clusters) {
+        nextCl[cl.cluster] = true
+      }
+      clustersExpandidos.value = nextCl
     }
-    clustersExpandidos.value = nextCl
   }
 }
 
@@ -780,11 +954,15 @@ function valorMesDe(nodo, key) {
 
 function tooltipNodo(nodo, titulo, m) {
   const v = valorMesDe(nodo, m.key)
-  return `${titulo} · ${m.etiqueta} | TY: ${props.unidad} ${formatNum(v.ty)} | LY: ${props.unidad} ${formatNum(v.ly)} | Crec: ${formatPct(v.crec_pct)}`
+  return `${titulo} · ${m.etiqueta} | TY: ${props.unidad} ${formatNum(v.ty)} | LY: ${props.unidad} ${formatNum(v.ly)} | Crec: ${formatPct(v.crec_pct)} | Drop Size: ${props.unidad} ${formatDecimal(v.drop_size_ty)}`
 }
 
 function formatNum(val) {
   return Number(val || 0).toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+}
+
+function formatDecimal(val) {
+  return Number(val || 0).toLocaleString('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 }
 
 function formatPct(val) {
