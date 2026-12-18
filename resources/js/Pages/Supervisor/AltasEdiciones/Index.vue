@@ -7,8 +7,8 @@
         <AltasEdicionesSubTabs :active-tab="submoduloActivo" />
       </div>
 
-      <!-- Barra Superior de Control Apple Pro -->
-      <header class="bg-white border-b border-[#E5E5EA] px-3 md:px-4 py-2 flex items-center justify-between gap-2 shrink-0 relative z-30">
+      <!-- Barra Superior de Control Apple Pro (Responsive) -->
+      <header class="bg-white border-b border-[#E5E5EA] px-2.5 md:px-4 py-2 flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2 shrink-0 relative z-30">
         
         <!-- Backdrop para menús desplegables -->
         <div
@@ -17,8 +17,54 @@
           class="fixed inset-0 z-[99990]"
         ></div>
 
+        <!-- Barra Móvil Compacta (siempre visible en < md: Lista/Mapa + KPIs + Botón Filtros) -->
+        <div class="flex md:hidden items-center justify-between gap-2 w-full">
+          <div class="flex items-center bg-[#F2F2F7] p-0.5 rounded-[7px] border border-[#E5E5EA] shrink-0">
+            <button
+              type="button"
+              @click="vistaMovil = 'lista'"
+              class="px-2.5 py-1 text-[11px] font-semibold rounded-[5px] transition-all cursor-pointer"
+              :class="vistaMovil === 'lista' ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#6E6E73]'"
+            >
+              {{ registroSeleccionado ? 'Ficha' : `Lista (${registrosFiltrados.length})` }}
+            </button>
+            <button
+              type="button"
+              @click="vistaMovil = 'mapa'"
+              class="px-2.5 py-1 text-[11px] font-semibold rounded-[5px] transition-all cursor-pointer"
+              :class="vistaMovil === 'mapa' ? 'bg-white text-[#1D1D1F] shadow-2xs font-bold' : 'text-[#6E6E73]'"
+            >
+              Mapa
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-1.5 py-0.5 bg-[#FFF5E5] text-[#B25E00] border border-[#E5E5EA] rounded-[6px] text-[10px] font-mono font-bold shrink-0">
+              Pend: {{ kpis.pendientes }}
+            </span>
+
+            <button
+              type="button"
+              @click="filtrosMovilAbiertos = !filtrosMovilAbiertos"
+              class="h-7 px-2.5 rounded-[6px] border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+              :class="filtrosMovilAbiertos || hayFiltrosModificados
+                ? 'bg-[#0071E3]/10 border-[#0071E3] text-[#0071E3]'
+                : 'bg-[#FBFBFD] border-[#E5E5EA] text-[#1D1D1F]'"
+            >
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h18M6.75 9.75h10.5M10.5 15h3" />
+              </svg>
+              <span>Filtros</span>
+              <span v-if="hayFiltrosModificados" class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
+            </button>
+          </div>
+        </div>
+
         <!-- Filtros Visibles y Directos: Canal, Ruta y Estado (Multiselección) -->
-        <div class="flex flex-wrap items-center gap-1.5 py-0.5 shrink-0">
+        <div
+          class="flex-wrap items-center gap-1.5 py-0.5 w-full md:w-auto"
+          :class="filtrosMovilAbiertos ? 'flex pt-1.5 border-t border-[#E5E5EA]/70 md:border-t-0 md:pt-0' : 'hidden md:flex'"
+        >
           <!-- Filtro 1: Canal -->
           <button
             type="button"
@@ -78,8 +124,11 @@
           </button>
         </div>
 
-        <!-- Indicador de Carga, Control Móvil, Descarga Excel y Badges -->
-        <div class="flex items-center gap-2 text-xs font-mono shrink-0">
+        <!-- Indicador de Carga, Descarga Excel y Badges -->
+        <div
+          class="flex-wrap items-center gap-1.5 md:gap-2 text-xs font-mono w-full md:w-auto"
+          :class="filtrosMovilAbiertos ? 'flex' : 'hidden md:flex'"
+        >
           <span v-if="cargando" class="text-[11px] text-[#6E6E73] hidden sm:flex items-center gap-1 animate-pulse">
             <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
             Consultando solicitudes...
@@ -187,26 +236,6 @@
               </span>
             </button>
           </template>
-
-          <!-- Selector de Modo de Pantalla Móvil -->
-          <div class="flex md:hidden items-center bg-[#F2F2F7] p-0.5 rounded-[6px] border border-[#E5E5EA]">
-            <button
-              type="button"
-              @click="vistaMovil = 'mapa'"
-              class="px-2 py-1 text-[11px] font-semibold rounded-[4px] transition-all cursor-pointer"
-              :class="vistaMovil === 'mapa' ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
-            >
-              Mapa
-            </button>
-            <button
-              type="button"
-              @click="vistaMovil = 'lista'"
-              class="px-2 py-1 text-[11px] font-semibold rounded-[4px] transition-all cursor-pointer"
-              :class="vistaMovil === 'lista' ? 'bg-white text-[#1D1D1F] shadow-2xs' : 'text-[#6E6E73]'"
-            >
-              {{ registroSeleccionado ? 'Ficha' : `Lista (${registrosFiltrados.length})` }}
-            </button>
-          </div>
 
           <!-- Selector de Modo de Pantalla Desktop / Laptop -->
           <div class="hidden md:flex items-center bg-[#F2F2F7] p-0.5 rounded-[6px] border border-[#E5E5EA]">
@@ -399,9 +428,9 @@
         
         <!-- Panel Izquierdo: Lista o Expediente Detalle -->
         <aside
-          class="bg-white border-r border-[#E5E5EA] flex flex-col shrink-0 relative z-20 overflow-hidden transition-all duration-200"
+          class="bg-white md:border-r border-[#E5E5EA] flex flex-col min-h-0 relative z-20 overflow-hidden transition-all duration-200"
           :class="[
-            vistaMovil === 'mapa' ? 'hidden md:flex' : 'flex-1 md:flex-initial flex',
+            vistaMovil === 'mapa' ? 'hidden md:flex md:shrink-0' : 'flex-1 md:flex-initial flex md:shrink-0',
             vistaPantalla === 'mapa' ? 'md:hidden!' : '',
             vistaPantalla === 'panel' ? 'w-full md:flex-1' : 'w-full md:w-[480px] lg:w-[520px] xl:w-[560px] 2xl:w-[600px]'
           ]"
@@ -752,34 +781,35 @@
           <!-- MODO 2: FICHA TÉCNICA COMPLETA DE INSPECCIÓN -->
           <template v-else>
             <!-- Cabecera del Expediente -->
-            <div class="p-2.5 border-b border-[#E5E5EA] bg-[#FBFBFD] flex items-center justify-between gap-2 shrink-0">
+            <div class="p-2.5 border-b border-[#E5E5EA] bg-[#FBFBFD] flex flex-wrap items-center justify-between gap-2 shrink-0">
               <button
                 type="button"
                 @click="registroSeleccionado = null; limpiarLienasAuxiliares()"
                 class="text-xs font-semibold text-[#0071E3] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
               >
-                <span>&larr;</span> Volver al listado
+                <span>&larr;</span> Volver
               </button>
 
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   @click="descargarXlsxAltaIndividual(registroSeleccionado)"
-                  class="h-7 px-2.5 bg-[#248A3D] hover:bg-[#1E7433] active:bg-[#185E29] text-white text-[11px] font-bold rounded-[6px] flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer select-none"
+                  class="h-7 px-2 sm:px-2.5 bg-[#248A3D] hover:bg-[#1E7433] active:bg-[#185E29] text-white text-[11px] font-bold rounded-[6px] flex items-center gap-1 shadow-2xs transition-colors cursor-pointer select-none"
                   title="Descargar esta alta en formato ERP (.xlsx con 36 columnas)"
                 >
-                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  <span>Descargar ERP (.xlsx)</span>
+                  <span class="hidden sm:inline">Descargar ERP (.xlsx)</span>
+                  <span class="sm:hidden">ERP (.xlsx)</span>
                 </button>
 
                 <button
                   type="button"
                   @click="vistaMovil = 'mapa'"
-                  class="md:hidden text-xs text-[#1D1D1F] font-semibold bg-white border border-[#E5E5EA] px-2 py-0.5 rounded-[4px]"
+                  class="md:hidden h-7 text-xs text-[#1D1D1F] font-semibold bg-white border border-[#E5E5EA] px-2 rounded-[6px] cursor-pointer"
                 >
-                  Ver en mapa
+                  Mapa
                 </button>
               </div>
             </div>
@@ -2051,8 +2081,8 @@
             </div>
 
             <!-- Selector de Pestañas del Modal -->
-            <div class="px-5 py-2 bg-[#F5F5F7] border-b border-[#E5E5EA] flex items-center justify-between gap-2 shrink-0">
-              <div class="flex items-center gap-1.5 text-xs font-semibold">
+            <div class="px-3 sm:px-5 py-2 bg-[#F5F5F7] border-b border-[#E5E5EA] flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
                 <button
                   type="button"
                   @click="tabModalCercano = 'comparativa'"
@@ -2141,8 +2171,8 @@
                 </div>
 
                 <!-- Tabla Comparativa Lado a Lado -->
-                <div class="rounded-[12px] border border-[#E5E5EA] overflow-hidden bg-white shadow-2xs">
-                  <table class="w-full text-left text-xs border-collapse">
+                <div class="rounded-[12px] border border-[#E5E5EA] overflow-x-auto bg-white shadow-2xs">
+                  <table class="w-full min-w-[540px] text-left text-xs border-collapse">
                     <thead>
                       <tr class="bg-[#F5F5F7] border-b border-[#E5E5EA] text-[11px] font-mono">
                         <th class="py-2.5 px-3 font-bold text-[#86868B] w-1/4">Campo Evaluado</th>
@@ -3514,7 +3544,8 @@ function limpiarFiltrosRapidos() {
 // UI
 const menuAbierto = ref(null);
 const posicionMenu = ref({ top: 0, left: 0 });
-const vistaMovil = ref('mapa');
+const vistaMovil = ref('lista');
+const filtrosMovilAbiertos = ref(false);
 const vistaPantalla = ref('split'); // 'split' | 'panel' | 'mapa'
 
 function setVistaPantalla(modo) {
