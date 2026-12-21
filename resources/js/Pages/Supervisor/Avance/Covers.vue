@@ -4,102 +4,40 @@
       <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="consultarCovers" />
 
-      <!-- Resumen Ejecutivo Compacto -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Códigos</div>
-          <div class="text-[15px] font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
-            {{ fmt(totales.codigos_total) }}
-          </div>
-        </div>
-        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Clientes Únicos</div>
-          <div class="text-[15px] font-bold font-mono tabular-nums text-[#0071E3] mt-0.5">
-            {{ fmt(totales.clientes_total) }}
-          </div>
-        </div>
-        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Unidades</div>
-          <div class="text-[15px] font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
-            {{ fmt(totales.unidades_total) }}
-          </div>
-        </div>
-        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Venta Total</div>
-          <div class="text-[15px] font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
-            {{ fmtBs(totales.venta_total) }}
-          </div>
-        </div>
-        <div class="col-span-2 sm:col-span-1 apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Inversión Promo</div>
-          <div class="text-[15px] font-bold font-mono tabular-nums text-amber-700 mt-0.5">
-            {{ fmtBs(totales.descuento_total) }}
-          </div>
-        </div>
-      </div>
-
       <!-- Barra de Control de la Matriz -->
       <div class="apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative w-52 sm:w-64">
-            <input
-              v-model="filtroTexto"
-              type="text"
-              placeholder="Buscar código o cluster..."
-              class="w-full pl-7 pr-2.5 py-1 text-xs rounded-[8px] bg-black/[0.04] border-0 text-[#1D1D1F] placeholder-[#86868B] focus:ring-1 focus:ring-[#0071E3] focus:bg-white transition-all font-medium"
-            />
-            <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-
-          <button
-            v-if="codigosFiltrados.length > 0"
-            type="button"
-            @click="toggleExpandirTodo"
-            class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] text-[#0071E3] hover:bg-blue-50/70 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            {{ todoExpandido ? 'Colapsar todo' : 'Expandir todo' }}
-          </button>
+        <div class="relative w-52 sm:w-64">
+          <input
+            v-model="filtroTexto"
+            type="text"
+            placeholder="Buscar código o cluster..."
+            class="w-full pl-7 pr-2.5 py-1 text-xs rounded-[8px] bg-black/[0.04] border-0 text-[#1D1D1F] placeholder-[#86868B] focus:ring-1 focus:ring-[#0071E3] focus:bg-white transition-all font-medium"
+          />
+          <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
         </div>
 
-        <div class="flex items-center gap-1.5 ml-auto">
-          <button
-            type="button"
-            @click="copiarTablaAlPortapapeles"
-            :disabled="codigosFiltrados.length === 0"
-            class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer shadow-xs border whitespace-nowrap"
-            :class="copiadoExitoso
-              ? 'bg-[#EBF9EF] text-[#248A3D] border-[#34C759]/40 font-bold'
-              : 'border-[#E5E5EA] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7] disabled:opacity-50'"
-            title="Copiar tabla al portapapeles"
-          >
-            <svg v-if="!copiadoExitoso" class="w-3.5 h-3.5 text-[#6E6E73]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3" />
-            </svg>
-            <svg v-else class="w-3.5 h-3.5 text-[#248A3D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-            <span>{{ copiadoExitoso ? 'Copiado' : 'Copiar' }}</span>
-          </button>
+        <button
+          v-if="codigosFiltrados.length > 0"
+          type="button"
+          @click="toggleExpandirTodo"
+          class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] text-[#0071E3] hover:bg-blue-50/70 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          {{ todoExpandido ? 'Colapsar todo' : 'Expandir todo' }}
+        </button>
+      </div>
 
-          <button
-            type="button"
-            @click="exportarExcel"
-            :disabled="codigosFiltrados.length === 0"
-            class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer shadow-xs border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap"
-            title="Exportar a Excel (.xlsx)"
-          >
-            <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>Excel</span>
-          </button>
-        </div>
+      <!-- Error -->
+      <div
+        v-if="errorMsg"
+        class="p-3.5 rounded-[12px] bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold text-center"
+      >
+        {{ errorMsg }}
       </div>
 
       <!-- Skeleton Loader -->
-      <div v-if="cargando" class="apple-glass-card rounded-[14px] p-5 animate-pulse space-y-2.5">
+      <div v-else-if="cargando" class="apple-glass-card rounded-[14px] p-5 animate-pulse space-y-2.5">
         <div class="h-6 bg-black/[0.05] rounded-md w-1/4"></div>
         <div class="h-9 bg-black/[0.04] rounded-md"></div>
         <div class="h-9 bg-black/[0.04] rounded-md"></div>
@@ -114,7 +52,7 @@
               <tr class="bg-[#F8F8FA] border-b border-black/[0.07] text-[10px] font-bold text-[#6E6E73] uppercase tracking-wider">
                 <th class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('codigo')">
                   <div class="flex items-center gap-1">
-                    <span>Código (escala_producto) / Cluster</span>
+                    <span>Código / Cluster</span>
                     <span v-if="columnaOrden === 'codigo'" class="text-[#0071E3]">{{ ordenAsc ? '▲' : '▼' }}</span>
                   </div>
                 </th>
@@ -275,7 +213,6 @@ import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
 import AvanceFiltrosBar from '@/Pages/Supervisor/Avance/AvanceFiltrosBar.vue'
 import { useAvanceStore } from '@/Stores/avanceStore'
-import { descargarExcelXlsx } from '@/Utils/exportExcel'
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
@@ -290,14 +227,13 @@ const props = defineProps({
 const store = useAvanceStore()
 
 const cargando = ref(false)
+const errorMsg = ref('')
 const codigos = ref([])
 const totales = ref({})
-const rangoInfo = ref({})
 
 const filtroTexto = ref('')
 const columnaOrden = ref('venta_bs')
 const ordenAsc = ref(false)
-const copiadoExitoso = ref(false)
 
 const codigosExpandidos = reactive(new Set())
 
@@ -374,6 +310,7 @@ const codigosFiltrados = computed(() => {
 
 async function consultarCovers() {
   cargando.value = true
+  errorMsg.value = ''
   codigosExpandidos.clear()
 
   try {
@@ -387,105 +324,14 @@ async function consultarCovers() {
     const res = await axios.post(route('supervisor.avance.covers.data'), payload)
     codigos.value = res.data.codigos || []
     totales.value = res.data.totales || {}
-    rangoInfo.value = res.data.rango || {}
   } catch (e) {
     console.error('Error al consultar acumulado de covers:', e)
+    errorMsg.value = e?.response?.data?.message || e?.message || 'Error al consultar acumulado de covers'
+    codigos.value = []
+    totales.value = {}
   } finally {
     cargando.value = false
   }
-}
-
-async function copiarTablaAlPortapapeles() {
-  if (codigosFiltrados.value.length === 0) return
-
-  const headers = ['Código', 'Cluster', 'Clientes', 'Unidades', 'Venta (Bs)', 'Inversión Promo (Bs)', '% Participación']
-  const lineas = [headers.join('\t')]
-
-  codigosFiltrados.value.forEach(c => {
-    lineas.push([
-      c.codigo,
-      'TOTAL CÓDIGO',
-      c.clientes,
-      c.unidades,
-      c.venta_bs,
-      c.descuento_bs,
-      `${c.share_pct}%`,
-    ].join('\t'))
-
-    ;(c.clusters || []).forEach(cl => {
-      lineas.push([
-        c.codigo,
-        cl.cluster,
-        cl.clientes,
-        cl.unidades,
-        cl.venta_bs,
-        cl.descuento_bs,
-        `${cl.share_pct}%`,
-      ].join('\t'))
-    })
-  })
-
-  lineas.push([
-    'CONSOLIDADO',
-    'TODOS',
-    totales.value.clientes_total || 0,
-    totales.value.unidades_total || 0,
-    totales.value.venta_total || 0,
-    totales.value.descuento_total || 0,
-    '100.0%',
-  ].join('\t'))
-
-  try {
-    await navigator.clipboard.writeText(lineas.join('\n'))
-    copiadoExitoso.value = true
-    setTimeout(() => { copiadoExitoso.value = false }, 2200)
-  } catch (err) {
-    console.error('Error al copiar al portapapeles:', err)
-  }
-}
-
-function exportarExcel() {
-  if (codigosFiltrados.value.length === 0) return
-
-  const rows = [
-    ['Código (escala_producto)', 'Cluster (cluster_t)', 'Clientes', 'Unidades', 'Venta (Bs)', 'Inversión Promo (Bs)', '% Participación'],
-  ]
-
-  codigosFiltrados.value.forEach(c => {
-    rows.push([
-      c.codigo,
-      'TOTAL CÓDIGO',
-      c.clientes,
-      c.unidades,
-      c.venta_bs,
-      c.descuento_bs,
-      c.share_pct / 100,
-    ])
-    ;(c.clusters || []).forEach(cl => {
-      rows.push([
-        c.codigo,
-        cl.cluster,
-        cl.clientes,
-        cl.unidades,
-        cl.venta_bs,
-        cl.descuento_bs,
-        cl.share_pct / 100,
-      ])
-    })
-  })
-
-  rows.push([
-    'CONSOLIDADO',
-    'TODOS',
-    totales.value.clientes_total || 0,
-    totales.value.unidades_total || 0,
-    totales.value.venta_total || 0,
-    totales.value.descuento_total || 0,
-    1,
-  ])
-
-  const mesStr = store.fechaInicio ? store.fechaInicio.substring(0, 7) : 'MTD'
-  descargarExcelXlsx(rows, `Acumulado_Covers_${mesStr}`, 'Covers por Código')
 }
 
 onMounted(() => {

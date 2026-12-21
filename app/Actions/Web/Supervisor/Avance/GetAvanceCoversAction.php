@@ -66,61 +66,48 @@ class GetAvanceCoversAction
         $dimCanalesPorRuta = [];
         if ($filtrarCanales) {
             $dimRutasRaw = DB::connection('supervisor')->table('dim_rutas')
-                ->select([
-                    DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
-                    DB::raw("COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC') as canal_clean"),
-                ])
+                ->select(['ruta', 'canal'])
                 ->get();
             foreach ($dimRutasRaw as $dr) {
-                $c = (string) $dr->canal_clean;
-                $dimCanalesPorRuta[(string) $dr->ruta_clean] = is_numeric($c) ? 'SC' : $c;
+                $rKey = strtoupper(trim((string) ($dr->ruta ?? '')));
+                $c = strtoupper(trim((string) ($dr->canal ?? '')));
+                if ($rKey !== '') {
+                    $dimCanalesPorRuta[$rKey] = ($c !== '' && !is_numeric($c)) ? $c : 'SC';
+                }
             }
         }
 
-        // 3. Consulta agrupada desde fact_ventas (solo filas con escala_producto no vacío)
+        // 3. Consulta directa desde fact_ventas (solo filas con escala_producto no vacío, sin GROUP BY)
         $query = DB::connection('supervisor')->table('fact_ventas')
             ->where('fecha_norm', '>=', $fechaInicio)
             ->where('fecha_norm', '<=', $fechaCorte)
             ->whereNotNull('escala_producto')
-            ->where(DB::raw("TRIM(escala_producto)"), '!=', '')
+            ->whereRaw("TRIM(escala_producto) != ''")
             ->where(function ($q): void {
                 $q->where('monto_final', '>', 0)
-                  ->orWhere('descuento', '>', 0);
+                  ->orWhere('descuento', '>', 0)
+                  ->orWhere('cantidad', '>', 0);
             })
             ->where(function ($q): void {
                 $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
-            });
+            })
+            ->select([
+                'escala_producto',
+                'cluster_t',
+                'cliente_id',
+                'ruta',
+                'canal',
+                'cantidad',
+                'monto_final',
+                'monto',
+                'descuento',
+            ]);
 
         if (!empty($rutasFilterClean) && !in_array('TODAS', $rutasFilterClean, true)) {
             $query->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasFilterClean);
         }
 
-        $selectCols = [
-            DB::raw("TRIM(escala_producto) as codigo"),
-            DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
-            'cliente_id',
-            DB::raw("SUM(COALESCE(cantidad, 0)) as unidades"),
-            DB::raw("SUM(COALESCE(monto_final, monto, 0)) as venta_bs"),
-            DB::raw("SUM(COALESCE(descuento, 0)) as descuento_bs"),
-        ];
-
-        $groupCols = [
-            DB::raw("TRIM(escala_producto)"),
-            DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER')"),
-            'cliente_id',
-        ];
-
-        if ($filtrarCanales) {
-            $selectCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(ruta)), ''), 'SIN RUTA') as ruta_clean");
-            $selectCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC') as canal_venta");
-            $groupCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(ruta)), ''), 'SIN RUTA')");
-            $groupCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC')");
-        }
-
-        $filas = $query
-            ->select($selectCols)
-            ->groupBy($groupCols)
-            ->get();
+        $filas = $query->get();
 
         // 4. Agregación en 2 niveles: Nivel 1 (código escala_producto) -> Nivel 2 (cluster_t)
         $codigosMap = [];
@@ -132,29 +119,32 @@ class GetAvanceCoversAction
 
         foreach ($filas as $row) {
             if ($filtrarCanales) {
-                $rKey = (string) ($row->ruta_clean ?? 'SIN RUTA');
-                $canalEval = $dimCanalesPorRuta[$rKey] ?? (string) ($row->canal_venta ?? 'SC');
-                if (!in_array(strtoupper($canalEval), $canalesFilterClean, true)) {
+                $rKey = strtoupper(trim((string) ($row->ruta ?? '')));
+                $canalVenta = strtoupper(trim((string) ($row->canal ?? '')));
+                $canalEval = ($rKey !== '' && isset($dimCanalesPorRuta[$rKey]))
+                    ? $dimCanalesPorRuta[$rKey]
+                    : ($canalVenta !== '' ? $canalVenta : 'SC');
+                if (!in_array($canalEval, $canalesFilterClean, true)) {
                     continue;
                 }
             }
 
-            $codigoDisplay = trim((string) ($row->codigo ?? ''));
+            $codigoDisplay = trim((string) ($row->escala_producto ?? ''));
             if ($codigoDisplay === '') {
                 continue;
             }
             $codigoKey = mb_strtoupper($codigoDisplay);
 
-            $clusterDisplay = trim((string) ($row->cluster ?? ''));
+            $clusterDisplay = trim((string) ($row->cluster_t ?? ''));
             if ($clusterDisplay === '') {
                 $clusterDisplay = 'SIN CLUSTER';
             }
             $clusterKey = mb_strtoupper($clusterDisplay);
 
             $cid = (int) ($row->cliente_id ?? 0);
-            $unidades = (int) ($row->unidades ?? 0);
-            $venta = (float) ($row->venta_bs ?? 0.0);
-            $descuento = (float) ($row->descuento_bs ?? 0.0);
+            $unidades = (int) ($row->cantidad ?? 0);
+            $venta = (float) ($row->monto_final ?? ($row->monto ?? 0.0));
+            $descuento = (float) ($row->descuento ?? 0.0);
 
             if (!isset($codigosMap[$codigoKey])) {
                 $codigosMap[$codigoKey] = [
