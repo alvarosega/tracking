@@ -459,7 +459,13 @@ function onNavLinkClick() {
 }
 
 function toggleSubmenu(itemId) {
-  expandedSubmenus[itemId] = !expandedSubmenus[itemId];
+  const abrir = !expandedSubmenus[itemId];
+  Object.keys(expandedSubmenus).forEach(key => {
+    expandedSubmenus[key] = false;
+  });
+  if (abrir) {
+    expandedSubmenus[itemId] = true;
+  }
 }
 
 function isSubmenuExpanded(itemId) {
@@ -593,17 +599,19 @@ const visibleMainMenu = computed(() => {
   return navigationConfig.mainMenu.filter(item => isModuleAllowed(item));
 });
 
-// Auto-expandir el submódulo del módulo actualmente activo
+// Auto-expandir únicamente el submódulo del módulo actualmente activo
 watch(
   () => page.component,
   () => {
-    visibleMainMenu.value.forEach(item => {
-      if (item.submodules && item.submodules.length > 0) {
-        if (isItemActive(item)) {
-          expandedSubmenus[item.id] = true;
-        }
-      }
+    const activo = visibleMainMenu.value.find(
+      item => item.submodules && item.submodules.length > 0 && isItemActive(item)
+    );
+    Object.keys(expandedSubmenus).forEach(key => {
+      expandedSubmenus[key] = false;
     });
+    if (activo) {
+      expandedSubmenus[activo.id] = true;
+    }
   },
   { immediate: true }
 );
