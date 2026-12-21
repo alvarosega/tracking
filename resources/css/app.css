@@ -35,16 +35,16 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* ── 1. Atmósfera Unilever Andina (Azul Oficial Unilever #1F36C7) ── */
+/* ── 1. Atmósfera Ejecutiva Limpia (Glassmorphism Profesional con Tinte Azul Unilever Suave) ── */
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-  background-color: #1F36C7;
+  background-color: #EDF2F9;
   background-image:
-    radial-gradient(ellipse 68% 58% at 10% 6%, rgba(56, 128, 255, 0.55) 0px, transparent 62%),
-    radial-gradient(ellipse 58% 52% at 92% 14%, rgba(0, 94, 255, 0.42) 0px, transparent 60%),
-    radial-gradient(ellipse 70% 60% at 82% 94%, rgba(12, 24, 112, 0.72) 0px, transparent 68%),
-    radial-gradient(ellipse 56% 52% at 16% 88%, rgba(18, 36, 148, 0.55) 0px, transparent 66%),
-    linear-gradient(145deg, #2440D8 0%, #1F36C7 48%, #13238C 100%);
+    radial-gradient(ellipse 62% 52% at 8% 8%, rgba(31, 54, 199, 0.14) 0px, rgba(59, 130, 246, 0.05) 48%, transparent 72%),
+    radial-gradient(ellipse 56% 50% at 92% 10%, rgba(14, 165, 233, 0.14) 0px, rgba(56, 189, 248, 0.04) 48%, transparent 70%),
+    radial-gradient(ellipse 52% 48% at 50% 42%, rgba(255, 255, 255, 0.92) 0px, transparent 68%),
+    radial-gradient(ellipse 58% 52% at 86% 90%, rgba(31, 54, 199, 0.12) 0px, transparent 68%),
+    radial-gradient(ellipse 54% 48% at 14% 92%, rgba(0, 113, 227, 0.11) 0px, transparent 68%);
   background-attachment: fixed;
   background-size: 100% 100%;
   color: #1D1D1F;
@@ -61,26 +61,29 @@ body {
   letter-spacing: -0.015em;
 }
 
-/* ── 2. Superficies Neumorphism Suave sobre Fondo Azul Unilever ── */
+/* ── 2. Superficies Glassmorphism Limpias y Profesionales ── */
 .apple-glass-card {
-  background: linear-gradient(145deg, #F0F5FC 0%, #E4EDF9 100%) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(244, 248, 255, 0.46) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
   box-shadow:
-    0 16px 38px -10px rgba(8, 17, 74, 0.40),
-    0 4px 12px -2px rgba(8, 17, 74, 0.22),
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.65) !important;
+    0 10px 28px -8px rgba(31, 54, 199, 0.08),
+    0 2px 8px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
 }
 
-/* Barra Lateral con Neumorphism Suave (armónico con Azul Unilever) */
+/* Barra Lateral con Neumorphism Suave integrado al fondo limpio */
 .neu-sidebar {
-  background: #E6EEF8 !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.75) !important;
+  background: #E9EFF8 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.82) !important;
   box-shadow:
-    10px 0 32px -4px rgba(8, 17, 74, 0.36),
-    inset -1px 0 0 0 rgba(255, 255, 255, 0.85) !important;
+    8px 0 24px -6px rgba(31, 54, 199, 0.08),
+    inset -1px 0 0 0 rgba(255, 255, 255, 0.90) !important;
 }
 
 .neu-surface-raised {
@@ -176,15 +179,15 @@ body {
 .apple-glass-topbar {
   background: linear-gradient(
     180deg,
-    rgba(244, 248, 255, 0.92) 0%,
-    rgba(232, 240, 252, 0.86) 100%
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(244, 248, 255, 0.56) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.85) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
-    0 8px 24px -6px rgba(8, 17, 74, 0.24) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 4px 16px -4px rgba(31, 54, 199, 0.06) !important;
 }
 
 /* Píldoras de Control (inputs, selects, chips de filtro) */
@@ -235,24 +238,29 @@ body {
   color: #0071E3 !important;
 }
 
-/* ── 3. Matrices y Tablas con Neumorphism Suave sobre Fondo Azul Unilever ── */
+/* ── 3. Matrices y Tablas con Glassmorphism Limpio ── */
 main :where(div, section, article):has(> table),
 main :where(div, section, article):has(> div > table) {
-  background: linear-gradient(145deg, #F0F5FC 0%, #E4EDF9 100%) !important;
-  border-color: rgba(255, 255, 255, 0.78) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(244, 248, 255, 0.46) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
+  border-color: rgba(255, 255, 255, 0.86) !important;
   box-shadow:
-    0 18px 40px -10px rgba(8, 17, 74, 0.42),
-    0 4px 14px -2px rgba(8, 17, 74, 0.22),
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.96),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.65) !important;
+    0 12px 30px -8px rgba(31, 54, 199, 0.08),
+    0 2px 8px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
 }
 
 .apple-glass-card table thead,
 main table thead {
-  background: linear-gradient(180deg, #EDF4FC 0%, #E2ECF8 100%) !important;
-  box-shadow:
-    0 2px 6px rgba(156, 176, 204, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+  background: rgba(242, 247, 255, 0.74) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.06) !important;
 }
 .apple-glass-card table thead tr,
 main table thead tr {
@@ -260,48 +268,56 @@ main table thead tr {
 }
 .apple-glass-card table thead th.sticky,
 main table thead th.sticky {
-  background: #E4EDF9 !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.90),
-    inset 0 -1px 0 rgba(156, 176, 204, 0.30) !important;
+  background: rgba(242, 247, 255, 0.92) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.07) !important;
 }
 .apple-glass-card table tbody,
 main table tbody {
-  background: #EAF1FA !important;
+  background: transparent !important;
 }
 .apple-glass-card table tbody tr.bg-white,
 main table tbody tr.bg-white {
-  background-color: #EDF3FB !important;
+  background-color: rgba(255, 255, 255, 0.36) !important;
 }
 .apple-glass-card table tbody tr:hover,
 main table tbody tr:hover {
-  background-color: #DFEBF9 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(156, 176, 204, 0.22);
+  background-color: rgba(0, 113, 227, 0.055) !important;
+  box-shadow: none;
 }
 .apple-glass-card table tbody td.sticky,
 main table tbody td.sticky {
-  background: #E8F0FA !important;
+  background: rgba(248, 251, 255, 0.88) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
 }
 .apple-glass-card table tbody tr:hover td.sticky,
 main table tbody tr:hover td.sticky {
-  background: #DFEBF9 !important;
+  background: rgba(238, 246, 255, 0.94) !important;
 }
 .apple-glass-card table tfoot,
 main table tfoot,
 .apple-glass-card table tfoot tr,
 main table tfoot tr {
-  background: linear-gradient(180deg, #E2ECF8 0%, #DAE6F5 100%) !important;
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.88) !important;
+  background: rgba(240, 246, 255, 0.80) !important;
+  box-shadow: inset 0 1px 0 rgba(15, 23, 42, 0.06) !important;
 }
 
-/* ── 3.5 Unificación Neumorphism Global (Tarjetas, Cabeceras, Paneles, Dropdowns, Modales y Mapas) ── */
+/* ── 3.5 Unificación Glassmorphism Global (Tarjetas, Cabeceras, Paneles, Dropdowns, Modales y Mapas) ── */
 main :where(div, section, article, aside).bg-white.border:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-card, .rounded-\[8px\], .rounded-\[10px\], .rounded-\[12px\], .rounded-\[14px\], .rounded-\[16px\], .rounded-\[18px\]):not(.fixed):not(.leaflet-popup-content-wrapper):not(.no-glass) {
-  background: linear-gradient(145deg, #F0F5FC 0%, #E4EDF9 100%) !important;
-  border-color: rgba(255, 255, 255, 0.76) !important;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(244, 248, 255, 0.46) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
+  backdrop-filter: blur(22px) saturate(185%) !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
   box-shadow:
-    0 14px 34px -10px rgba(8, 17, 74, 0.36),
-    0 3px 10px -2px rgba(8, 17, 74, 0.18),
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95) !important;
+    0 10px 26px -8px rgba(31, 54, 199, 0.07),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
 }
 
 /* Cabeceras y paneles laterales de vistas full-bleed (AltasEdiciones, Visor, Tracking, Ruteo) */

@@ -24,14 +24,14 @@
       <div class="space-y-3">
         <div class="flex items-center justify-between px-1">
           <div class="flex items-center gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-white/95 font-mono">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[#6E6E73] font-mono">
               Módulos del Sistema
             </h2>
-            <span class="text-[10px] font-mono font-semibold text-white/90 bg-white/15 border border-white/25 px-2 py-0.5 rounded-full">
+            <span class="text-[10px] font-mono font-semibold text-[#6E6E73] bg-white/60 border border-white/80 px-2 py-0.5 rounded-full">
               {{ operationModules.length }} disponibles
             </span>
           </div>
-          <span class="text-[11px] text-white/75 font-mono hidden sm:inline">
+          <span class="text-[11px] text-[#86868B] font-mono hidden sm:inline">
             Acceso Directo
           </span>
         </div>
