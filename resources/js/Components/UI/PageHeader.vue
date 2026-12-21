@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 sm:pb-5 border-b border-black/[0.06] gap-3">
+  <div class="apple-glass-card rounded-[16px] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="space-y-0.5">
       <div class="flex items-center space-x-2">
         <span
