@@ -158,26 +158,72 @@ body {
 }
 
 /* ── 3. Transparencia de Tablas dentro de Tarjetas Glass ── */
-.apple-glass-card table thead {
+.apple-glass-card table thead,
+main table thead {
   background: rgba(235, 243, 253, 0.86) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
 }
-.apple-glass-card table thead th.sticky {
+.apple-glass-card table thead th.sticky,
+main table thead th.sticky {
   background: rgba(232, 241, 252, 0.94) !important;
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
 }
-.apple-glass-card table tbody {
+.apple-glass-card table tbody,
+main table tbody {
   background: rgba(248, 251, 255, 0.48) !important;
 }
-.apple-glass-card table tbody tr:hover {
+.apple-glass-card table tbody tr:hover,
+main table tbody tr:hover {
   background-color: rgba(0, 113, 227, 0.06) !important;
 }
-.apple-glass-card table tbody td.sticky {
+.apple-glass-card table tbody td.sticky,
+main table tbody td.sticky {
   background: rgba(244, 249, 255, 0.88) !important;
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
+}
+.apple-glass-card table tfoot,
+main table tfoot {
+  background: rgba(236, 243, 252, 0.90) !important;
+}
+
+/* ── 3.5 Unificación Estética Global (Apple Liquid Glass para vistas heredadas) ── */
+main :where(div, section, article, aside).bg-white.border:is(.rounded-xl, .rounded-2xl, .rounded-card, .rounded-\[14px\], .rounded-\[16px\], .rounded-\[18px\]):not(.fixed):not(.leaflet-popup-content-wrapper):not(.no-glass) {
+  background: linear-gradient(
+    135deg,
+    rgba(241, 247, 255, 0.82) 0%,
+    rgba(224, 238, 254, 0.62) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(195%) !important;
+  backdrop-filter: blur(28px) saturate(195%) !important;
+  border-color: rgba(191, 219, 254, 0.78) !important;
+  box-shadow:
+    0 10px 30px -8px rgba(15, 45, 92, 0.08),
+    0 2px 8px -1px rgba(0, 113, 227, 0.05),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.90) !important;
+}
+
+/* Unificar botones primarios heredados (indigo / blue-600 / sky-600 / slate-900) al azul oficial #0071E3 */
+main :where(button, a):is(.bg-indigo-600, .bg-blue-600, .bg-sky-600, .bg-slate-900) {
+  background-color: #0071E3 !important;
+  border-color: #0071E3 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+main :where(button, a):is(.bg-indigo-600, .bg-blue-600, .bg-sky-600, .bg-slate-900):hover {
+  background-color: #0077ED !important;
+  border-color: #0077ED !important;
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.38);
+}
+
+/* Unificar foco de controles de formulario al azul oficial #0071E3 */
+main :where(input[type="text"], input[type="date"], input[type="search"], input[type="number"], input[type="email"], input[type="password"], select, textarea):focus {
+  border-color: rgba(0, 113, 227, 0.55) !important;
+  box-shadow: 0 0 0 2.5px rgba(0, 113, 227, 0.16) !important;
+  outline: none !important;
 }
 
 /* Modo Enfoque: difumina filas hermanas no desplegadas en acordeones sin romper celdas sticky */

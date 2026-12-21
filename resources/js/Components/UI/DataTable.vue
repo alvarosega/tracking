@@ -1,15 +1,15 @@
 <template>
-  <div class="bg-white border border-slate-200/90 rounded-xl overflow-hidden shadow-2xs">
+  <div class="apple-glass-card rounded-[16px] overflow-hidden">
     <!-- Header de la Tabla (Búsqueda & Filtros rápidos) -->
     <div
       v-if="$slots.filters || searchable || title"
-      class="p-3 sm:px-4 sm:py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/40"
+      class="p-3 sm:px-4 sm:py-3 border-b border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/40"
     >
       <div class="flex items-center space-x-2">
-        <h3 v-if="title" class="text-xs font-semibold text-slate-900 tracking-tight">
+        <h3 v-if="title" class="text-xs font-bold text-[#1D1D1F] tracking-tight">
           {{ title }}
         </h3>
-        <span v-if="totalCount !== null && totalCount !== undefined" class="text-[11px] font-mono text-slate-500 bg-slate-200/70 px-1.5 py-0.5 rounded-md">
+        <span v-if="totalCount !== null && totalCount !== undefined" class="text-[11px] font-mono text-[#6E6E73] bg-black/[0.05] px-1.5 py-0.5 rounded-md">
           {{ totalCount }}
         </span>
       </div>
@@ -20,10 +20,10 @@
     </div>
 
     <!-- Contenedor Scrollable con Sticky Header -->
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto custom-scroll">
       <table class="w-full text-left border-collapse">
         <thead>
-          <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold text-slate-500 uppercase tracking-wider font-mono select-none">
+          <tr class="border-b border-black/[0.07] text-[10.5px] font-bold text-[#6E6E73] uppercase tracking-wider font-mono select-none">
             <slot name="header" />
           </tr>
         </thead>

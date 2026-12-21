@@ -1,8 +1,8 @@
 <template>
   <div
     :class="[
-      'bg-white border rounded-xl p-3.5 sm:p-4 transition-all duration-200 shadow-2xs relative overflow-hidden group',
-      borderClass || 'border-slate-200/90 hover:border-slate-300'
+      'apple-glass-card rounded-[16px] p-3.5 sm:p-4 transition-all duration-200 relative overflow-hidden group',
+      borderClass || ''
     ]"
   >
     <!-- Barra sutil superior de acento si se especifica -->
@@ -13,14 +13,14 @@
 
     <div class="flex items-start justify-between">
       <div class="space-y-1">
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 font-mono">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73] font-mono">
           {{ label }}
         </span>
         <div class="flex items-baseline space-x-2">
-          <span class="text-xl sm:text-2xl font-semibold text-slate-900 font-mono tracking-tight tabular-nums">
+          <span class="text-xl sm:text-2xl font-bold text-[#1D1D1F] font-mono tracking-tight tabular-nums">
             {{ value }}
           </span>
-          <span v-if="unit" class="text-xs text-slate-500 font-medium">
+          <span v-if="unit" class="text-xs text-[#6E6E73] font-medium">
             {{ unit }}
           </span>
         </div>
@@ -29,15 +29,15 @@
       <!-- Icono o badge indicador -->
       <div
         v-if="$slots.icon || iconBg"
-        class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border"
-        :class="iconBg || 'bg-slate-50 border-slate-200 text-slate-600'"
+        class="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 border"
+        :class="iconBg || 'bg-[#0071E3]/10 border-[#0071E3]/20 text-[#0071E3]'"
       >
         <slot name="icon" />
       </div>
     </div>
 
     <!-- Descripción o subtexto -->
-    <div v-if="description || $slots.footer" class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+    <div v-if="description || $slots.footer" class="mt-2.5 pt-2 border-t border-black/[0.06] flex items-center justify-between text-[11px] text-[#6E6E73]">
       <span>{{ description }}</span>
       <slot name="footer" />
     </div>
@@ -80,13 +80,13 @@ const props = defineProps({
 
 const accentColorClass = computed(() => {
   const map = {
-    sky: 'bg-sky-500',
+    sky: 'bg-[#0071E3]',
     emerald: 'bg-emerald-500',
     amber: 'bg-amber-500',
     rose: 'bg-rose-500',
-    slate: 'bg-slate-700',
+    slate: 'bg-[#0071E3]',
   };
-  return map[props.accentColor] || 'bg-slate-900';
+  return map[props.accentColor] || 'bg-[#0071E3]';
 });
 </script>
 

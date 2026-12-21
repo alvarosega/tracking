@@ -10,10 +10,10 @@
       >
         <template #actions>
           <div class="flex items-center space-x-2 text-xs font-mono">
-            <span class="px-2.5 py-1 bg-white border border-slate-200/90 rounded-lg text-slate-700 shadow-2xs">
+            <span class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[#6E6E73]">
               {{ contexto.dia_semana }}, {{ contexto.fecha }}
             </span>
-            <span class="px-2.5 py-1 bg-white border border-slate-200/90 rounded-lg font-semibold text-slate-900 shadow-2xs tabular-nums">
+            <span class="px-2.5 py-1 apple-control-pill rounded-[10px] font-semibold text-[#1D1D1F] tabular-nums">
               {{ contexto.hora }}
             </span>
           </div>
@@ -41,7 +41,7 @@
             v-for="module in operationModules"
             :key="module.id"
             :href="getRoute(module)"
-            class="group bg-white border border-slate-200/90 hover:border-[#0071E3]/50 rounded-[18px] p-4 sm:p-5 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between cursor-pointer"
+            class="group apple-glass-card hover:border-[#0071E3]/45 rounded-[18px] p-4 sm:p-5 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between cursor-pointer"
           >
             <div>
               <div class="flex items-center justify-between mb-3">

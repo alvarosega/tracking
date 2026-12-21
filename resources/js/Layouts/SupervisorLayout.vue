@@ -20,17 +20,21 @@
           </svg>
         </button>
 
-        <!-- Identidad de Marca y Módulo Activo -->
-        <div class="flex items-center space-x-1.5 truncate">
+        <!-- Identidad de Marca y Módulo/Submódulo Activo -->
+        <div class="flex items-center space-x-1.5 min-w-0 truncate">
           <div class="w-6 h-6 rounded-[7px] bg-[#0071E3] text-white flex items-center justify-center font-mono text-[10px] font-black shadow-xs shrink-0">
             SV
           </div>
-          <span class="text-xs font-bold tracking-tight text-[#1D1D1F] font-mono shrink-0">
+          <span v-if="!currentSubmodule" class="text-xs font-bold tracking-tight text-[#1D1D1F] font-mono shrink-0">
             {{ navigationConfig.appName }}
           </span>
-          <span v-if="currentModule" class="text-[10px] font-mono text-[#86868B] shrink-0">/</span>
-          <span v-if="currentModule" class="text-xs font-semibold text-[#0071E3] truncate font-mono">
+          <span v-if="currentModule && !currentSubmodule" class="text-[10px] font-mono text-[#86868B] shrink-0">/</span>
+          <span v-if="currentModule && currentSubmodule" class="text-[11px] font-medium text-[#86868B] shrink-0 truncate max-w-[90px]">
             {{ currentModule.shortName || currentModule.name }}
+          </span>
+          <span v-if="currentModule && currentSubmodule" class="text-[10px] font-mono text-[#C7C7CC] shrink-0">/</span>
+          <span v-if="currentSubmodule || currentModule" class="text-xs font-bold text-[#1D1D1F] truncate">
+            {{ currentSubmodule ? currentSubmodule.name : (currentModule.shortName || currentModule.name) }}
           </span>
         </div>
       </div>
@@ -332,6 +336,48 @@
       class="flex-1 min-w-0 flex flex-col"
       :class="fullBleed ? 'min-h-0 overflow-hidden' : 'overflow-x-hidden pb-6 md:pb-8'"
     >
+      <!-- Barra de Título Limpia de Módulo / Submódulo (Desktop) -->
+      <div
+        v-if="currentModule"
+        class="hidden md:flex items-center justify-between h-10 px-4 lg:px-5 apple-glass-topbar shrink-0 select-none"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <button
+            v-if="!isSidebarPinned"
+            type="button"
+            @click="onSidebarMouseEnter"
+            class="w-6 h-6 rounded-[7px] hover:bg-black/[0.05] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+            title="Mostrar menú lateral"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span
+              v-if="currentSubmodule"
+              class="text-[11px] font-semibold uppercase tracking-wider text-[#86868B] shrink-0"
+            >
+              {{ currentModule.shortName || currentModule.name }}
+            </span>
+            <svg
+              v-if="currentSubmodule"
+              class="w-3 h-3 text-[#C7C7CC] shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+            <h1 class="text-[13px] font-bold tracking-tight text-[#1D1D1F] truncate">
+              {{ currentSubmodule ? currentSubmodule.name : currentModule.name }}
+            </h1>
+          </div>
+        </div>
+      </div>
+
       <!-- Flash Alert Banner (Inertia Session Flash) -->
       <div v-if="page.props.flash?.warning || page.props.flash?.error" class="px-2.5 sm:px-4 lg:px-6 pt-3 max-w-[1750px] w-full mx-auto">
         <div
@@ -514,16 +560,30 @@ function isItemActive(item) {
   }
 }
 
-function isSubActive(sub) {
-  if (sub.component) {
-    return page.component === sub.component;
+const sharedComponents = computed(() => {
+  const counts = {};
+  for (const item of navigationConfig.mainMenu) {
+    for (const sub of item.submodules || []) {
+      if (sub.component) {
+        counts[sub.component] = (counts[sub.component] || 0) + 1;
+      }
+    }
   }
+  return counts;
+});
+
+function isSubActive(sub) {
   if (sub.route) {
     try {
-      return route().current(sub.route);
+      if (route().current(sub.route)) {
+        return true;
+      }
     } catch {
-      return false;
+      // ignore
     }
+  }
+  if (sub.component && (sharedComponents.value[sub.component] || 0) <= 1) {
+    return page.component === sub.component;
   }
   return false;
 }
@@ -618,5 +678,11 @@ watch(
 
 const currentModule = computed(() => {
   return visibleMainMenu.value.find(item => isItemActive(item));
+});
+
+const currentSubmodule = computed(() => {
+  const mod = currentModule.value;
+  if (!mod || !mod.submodules?.length) return null;
+  return mod.submodules.find(sub => isSubActive(sub)) || null;
 });
 </script>

@@ -89,13 +89,13 @@ const sizeClasses = {
 };
 
 const variantClasses = {
-  primary: 'bg-slate-900 hover:bg-slate-800 text-white shadow-xs hover:shadow border border-slate-900',
-  secondary: 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 shadow-2xs hover:border-slate-300',
-  accent: 'bg-sky-600 hover:bg-sky-500 text-white shadow-xs glow-accent border border-sky-600',
+  primary: 'bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-[0_2px_8px_rgba(0,113,227,0.32)] hover:shadow-[0_4px_12px_rgba(0,113,227,0.42)] border border-[#0071E3]',
+  secondary: 'apple-control-pill text-[#1D1D1F] hover:text-[#0071E3]',
+  accent: 'bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-[0_2px_8px_rgba(0,113,227,0.32)] border border-[#0071E3]',
   danger: 'bg-rose-600 hover:bg-rose-500 text-white shadow-xs border border-rose-600',
-  dangerGhost: 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200',
-  ghost: 'bg-transparent hover:bg-slate-100/70 text-slate-600 hover:text-slate-900 border border-transparent',
-  glass: 'bg-white/80 hover:bg-white backdrop-blur-xs text-slate-800 border border-slate-200/80 shadow-2xs',
+  dangerGhost: 'bg-rose-50/90 hover:bg-rose-100 text-rose-700 border border-rose-200',
+  ghost: 'bg-transparent hover:bg-white/60 text-[#6E6E73] hover:text-[#1D1D1F] border border-transparent',
+  glass: 'apple-control-pill text-[#1D1D1F]',
 };
 </script>
 

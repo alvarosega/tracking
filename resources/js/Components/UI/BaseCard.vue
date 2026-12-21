@@ -1,22 +1,21 @@
 <template>
   <div
     :class="[
-      'bg-white border rounded-xl transition-all duration-200',
-      glass ? 'bg-white/80 backdrop-blur-md border-slate-200/80 shadow-xs' : 'border-slate-200/90 shadow-2xs',
-      hover ? 'hover:border-slate-300 hover:shadow-xs' : '',
+      'apple-glass-card rounded-[16px] transition-all duration-200',
+      hover ? 'hover:border-[#0071E3]/40' : '',
       paddingClasses[padding] || paddingClasses.md
     ]"
   >
     <!-- Card Header opcional -->
     <div
       v-if="$slots.header || title"
-      class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100"
+      class="flex items-center justify-between pb-3 mb-3 border-b border-black/[0.06]"
     >
       <div>
-        <h3 v-if="title" class="text-xs font-semibold text-slate-900 tracking-tight">
+        <h3 v-if="title" class="text-xs font-bold text-[#1D1D1F] tracking-tight">
           {{ title }}
         </h3>
-        <p v-if="subtitle" class="text-[11px] text-slate-500 mt-0.5">
+        <p v-if="subtitle" class="text-[11px] text-[#6E6E73] mt-0.5">
           {{ subtitle }}
         </p>
       </div>
@@ -31,7 +30,7 @@
     <!-- Card Footer opcional -->
     <div
       v-if="$slots.footer"
-      class="pt-3 mt-3 border-t border-slate-100 text-xs text-slate-500"
+      class="pt-3 mt-3 border-t border-black/[0.06] text-xs text-[#6E6E73]"
     >
       <slot name="footer" />
     </div>
