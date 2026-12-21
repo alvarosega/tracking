@@ -16,7 +16,7 @@
       >
         <!-- Backdrop Glass -->
         <div
-          class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+          class="fixed inset-0 bg-slate-900/35 backdrop-blur-sm transition-opacity"
           @click="closeOnBackdrop && $emit('close')"
         ></div>
 
@@ -33,21 +33,21 @@
             <div
               v-if="show"
               :class="[
-                'w-full bg-white text-left align-middle shadow-xl rounded-2xl border border-slate-200/90 overflow-hidden transform transition-all',
+                'w-full glass-dropdown text-left align-middle rounded-[18px] overflow-hidden transform transition-all',
                 maxWidthClasses[maxWidth] || maxWidthClasses.md
               ]"
             >
               <!-- Modal Header -->
-              <div class="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div class="px-4 py-3 sm:px-5 sm:py-3.5 border-b border-black/[0.06] flex items-center justify-between bg-white/40">
                 <div class="flex items-center space-x-2">
-                  <span v-if="icon" class="text-slate-500">
+                  <span v-if="icon" class="text-[#0071E3]">
                     <slot name="icon" />
                   </span>
                   <div>
-                    <h3 class="text-sm font-semibold text-slate-900 tracking-tight">
+                    <h3 class="text-sm font-bold text-[#1D1D1F] tracking-tight">
                       {{ title }}
                     </h3>
-                    <p v-if="subtitle" class="text-[11px] text-slate-500 mt-0.5">
+                    <p v-if="subtitle" class="text-[11px] text-[#6E6E73] mt-0.5">
                       {{ subtitle }}
                     </p>
                   </div>
@@ -56,7 +56,7 @@
                 <button
                   type="button"
                   @click="$emit('close')"
-                  class="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                  class="p-1 text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.06] rounded-[8px] transition-colors cursor-pointer"
                   aria-label="Cerrar modal"
                 >
                   <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -66,14 +66,14 @@
               </div>
 
               <!-- Modal Body -->
-              <div class="p-4 sm:p-5 max-h-[calc(85vh-8rem)] overflow-y-auto">
+              <div class="p-4 sm:p-5 max-h-[calc(85vh-8rem)] overflow-y-auto custom-scroll">
                 <slot />
               </div>
 
               <!-- Modal Footer -->
               <div
                 v-if="$slots.footer"
-                class="px-4 py-3 sm:px-5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end space-x-2"
+                class="px-4 py-3 sm:px-5 border-t border-black/[0.06] bg-white/40 flex items-center justify-end space-x-2"
               >
                 <slot name="footer" />
               </div>
