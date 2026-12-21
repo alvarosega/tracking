@@ -137,7 +137,7 @@
     <!-- Lienzo SVG con proporciones reales (ResizeObserver, sin distorsión) -->
     <div
       ref="containerRef"
-      class="relative w-full h-[230px] select-none"
+      class="relative w-full h-[244px] select-none"
       @mousemove="onMouseMove"
       @mouseleave="$emit('update:hoverMesIdx', null)"
     >
@@ -199,17 +199,27 @@
           stroke-dasharray="3 3"
         />
 
-        <!-- Etiquetas eje X (Meses) -->
+        <!-- Etiquetas eje X (Meses + % Crecimiento) -->
         <g>
           <template v-for="(m, idx) in meses" :key="'x-' + m.key">
             <text
               :x="obtenerX(idx)"
-              :y="svgHeight - padding.bottom + 20"
+              :y="svgHeight - padding.bottom + 18"
               text-anchor="middle"
               class="font-mono text-[10.5px] font-semibold transition-colors"
               :class="hoverMesIdx === idx ? 'fill-[#0071E3]' : 'fill-[#6E6E73]'"
             >
               {{ m.nombre }} {{ String(m.anio).slice(2) }}
+            </text>
+            <text
+              v-if="serie"
+              :x="obtenerX(idx)"
+              :y="svgHeight - padding.bottom + 33"
+              text-anchor="middle"
+              class="font-mono text-[9.5px] font-bold tabular-nums"
+              :class="colorFillVariacion(valorDe(m.key).crec_pct)"
+            >
+              {{ formatPct(valorDe(m.key).crec_pct) }}
             </text>
           </template>
         </g>
@@ -351,12 +361,12 @@ const emit = defineEmits(['seleccionar', 'update:hoverMesIdx'])
 
 const containerRef = ref(null)
 const svgWidth = ref(960)
-const svgHeight = 230
+const svgHeight = 244
 
 const padding = {
   top: 16,
-  right: 24,
-  bottom: 30,
+  right: 28,
+  bottom: 44,
   left: 64,
 }
 
@@ -523,6 +533,13 @@ function colorTextoVariacion(val) {
   if (n > 0) return 'text-emerald-600'
   if (n < 0) return 'text-rose-600'
   return 'text-[#6E6E73]'
+}
+
+function colorFillVariacion(val) {
+  const n = Number(val || 0)
+  if (n > 0) return 'fill-emerald-600'
+  if (n < 0) return 'fill-rose-600'
+  return 'fill-[#86868B]'
 }
 
 function formatCompacto(val) {
