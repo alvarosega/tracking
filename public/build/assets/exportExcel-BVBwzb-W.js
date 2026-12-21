@@ -1,0 +1,1 @@
+import{n as e,t}from"./xlsx-CWmPmi3w.js";function n(n,r,i=`Datos`){let a=r.endsWith(`.xlsx`)?r:`${r.replace(/\.csv$/,``)}.xlsx`,o=t.aoa_to_sheet(n),s=[];n.forEach(e=>{e.forEach((e,t)=>{let n=e==null?0:String(e).length;s[t]=Math.max(s[t]||10,Math.min(n+3,50))})}),o[`!cols`]=s.map(e=>({wch:e}));let c=t.book_new();t.book_append_sheet(c,o,i.slice(0,31)),e(c,a)}export{n as t};

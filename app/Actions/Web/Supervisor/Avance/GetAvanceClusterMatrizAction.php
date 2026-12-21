@@ -124,7 +124,10 @@ class GetAvanceClusterMatrizAction
                 $q->whereNull('revertida')->orWhereRaw("LOWER(TRIM(revertida)) != 'si'");
             })
             ->where('monto_final', '>', 0)
-            ->whereBetween('fecha_norm', [$minTy, $maxTy]);
+            ->where(function ($q) use ($minTy, $maxTy, $minLy, $maxLy): void {
+                $q->whereBetween('fecha_norm', [$minTy, $maxTy])
+                  ->orWhereBetween('fecha_norm', [$minLy, $maxLy]);
+            });
 
         if (!empty($clustersValidos)) {
             $clientesQuery->whereIn(DB::raw("UPPER(COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER'))"), $clustersValidos);
@@ -136,7 +139,7 @@ class GetAvanceClusterMatrizAction
             ->selectRaw("
                 COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster,
                 COALESCE(NULLIF(TRIM(ruta), ''), 'SIN RUTA') as ruta,
-                LEFT(CAST(fecha_norm AS CHAR), 7) as ym,
+                CAST(fecha_norm AS CHAR) as fecha_norm,
                 CASE
                     WHEN COALESCE(cliente_id, 0) > 0 THEN CONCAT('ID:', cliente_id)
                     ELSE CONCAT('NM:', UPPER(COALESCE(NULLIF(TRIM(cliente), ''), 'CLIENTE S/N')))
@@ -148,24 +151,54 @@ class GetAvanceClusterMatrizAction
         $clientesEmpresaSet = ['_total' => []];
         $clientesClusterSet = [];
         $clientesRutaSet = [];
+        $clientesEmpresaLySet = ['_total' => []];
+        $clientesClusterLySet = [];
+        $clientesRutaLySet = [];
+
+        $rangosTyPorYm = [];
+        $rangosLyPorYm = [];
+        foreach ($mesesMeta as $m) {
+            $rangosTyPorYm[$m['key']] = [$m['ty_ini'], $m['ty_fin']];
+            $rangosLyPorYm[substr($m['ly_ini'], 0, 7)] = [$m['key'], $m['ly_ini'], $m['ly_fin_corte']];
+        }
 
         foreach ($clientesRows as $cr) {
             $cl = (string) ($cr->cluster ?: 'SIN CLUSTER');
             $rt = (string) ($cr->ruta ?: 'SIN RUTA');
-            $ym = (string) ($cr->ym ?: '');
+            $fVal = substr((string) ($cr->fecha_norm ?: ''), 0, 10);
+            $ymRaw = substr($fVal, 0, 7);
             $cKey = (string) ($cr->cliente_key ?: '');
-            if ($ym === '' || $cKey === '') {
+            if ($fVal === '' || $cKey === '') {
                 continue;
             }
 
-            $clientesEmpresaSet[$ym][$cKey] = true;
-            $clientesEmpresaSet['_total'][$cKey] = true;
+            if (isset($rangosTyPorYm[$ymRaw])) {
+                [$tyIni, $tyFin] = $rangosTyPorYm[$ymRaw];
+                if ($fVal >= $tyIni && $fVal <= $tyFin) {
+                    $clientesEmpresaSet[$ymRaw][$cKey] = true;
+                    $clientesEmpresaSet['_total'][$cKey] = true;
 
-            $clientesClusterSet[$cl][$ym][$cKey] = true;
-            $clientesClusterSet[$cl]['_total'][$cKey] = true;
+                    $clientesClusterSet[$cl][$ymRaw][$cKey] = true;
+                    $clientesClusterSet[$cl]['_total'][$cKey] = true;
 
-            $clientesRutaSet[$cl][$rt][$ym][$cKey] = true;
-            $clientesRutaSet[$cl][$rt]['_total'][$cKey] = true;
+                    $clientesRutaSet[$cl][$rt][$ymRaw][$cKey] = true;
+                    $clientesRutaSet[$cl][$rt]['_total'][$cKey] = true;
+                }
+            }
+
+            if (isset($rangosLyPorYm[$ymRaw])) {
+                [$mKeyTy, $lyIni, $lyFinCorte] = $rangosLyPorYm[$ymRaw];
+                if ($fVal >= $lyIni && $fVal <= $lyFinCorte) {
+                    $clientesEmpresaLySet[$mKeyTy][$cKey] = true;
+                    $clientesEmpresaLySet['_total'][$cKey] = true;
+
+                    $clientesClusterLySet[$cl][$mKeyTy][$cKey] = true;
+                    $clientesClusterLySet[$cl]['_total'][$cKey] = true;
+
+                    $clientesRutaLySet[$cl][$rt][$mKeyTy][$cKey] = true;
+                    $clientesRutaLySet[$cl][$rt]['_total'][$cKey] = true;
+                }
+            }
         }
 
         $contarSets = static function (array $sets): array {
@@ -176,7 +209,14 @@ class GetAvanceClusterMatrizAction
             return $out;
         };
 
-        $sellOut = $this->calcMetricasNodo($fechasEmpresa, $mesesMeta, 2, $facturasEmpresa, $contarSets($clientesEmpresaSet));
+        $sellOut = $this->calcMetricasNodo(
+            $fechasEmpresa,
+            $mesesMeta,
+            2,
+            $facturasEmpresa,
+            $contarSets($clientesEmpresaSet),
+            $contarSets($clientesEmpresaLySet)
+        );
         $totalGeneralTy = (float) $sellOut['total_ty'];
         $totalGeneralLy = (float) $sellOut['total_ly'];
 
@@ -189,7 +229,8 @@ class GetAvanceClusterMatrizAction
                 $mesesMeta,
                 2,
                 $facturasPorCluster[$cl] ?? [],
-                $contarSets($clientesClusterSet[$cl] ?? [])
+                $contarSets($clientesClusterSet[$cl] ?? []),
+                $contarSets($clientesClusterLySet[$cl] ?? [])
             );
             $totalClTy = (float) $metricasCl['total_ty'];
             $totalClLy = (float) $metricasCl['total_ly'];
@@ -203,7 +244,8 @@ class GetAvanceClusterMatrizAction
                     $mesesMeta,
                     2,
                     $facturasPorClusterRuta[$cl][$rt] ?? [],
-                    $contarSets($clientesRutaSet[$cl][$rt] ?? [])
+                    $contarSets($clientesRutaSet[$cl][$rt] ?? []),
+                    $contarSets($clientesRutaLySet[$cl][$rt] ?? [])
                 );
                 $totalRtTy = (float) $metricasRt['total_ty'];
                 $totalRtLy = (float) $metricasRt['total_ly'];
@@ -533,6 +575,7 @@ class GetAvanceClusterMatrizAction
         int $decimales = 2,
         array $facturasDict = [],
         array $clientesTyDict = [],
+        array $clientesLyDict = [],
     ): array {
         $valoresMes = [];
         $totalTy = 0.0;
@@ -589,6 +632,7 @@ class GetAvanceClusterMatrizAction
                 'facturas_ty' => $facTy,
                 'facturas_ly' => $facLy,
                 'clientes_ty' => (int) ($clientesTyDict[$mKey] ?? ($valTy > 0 ? 1 : 0)),
+                'clientes_ly' => (int) ($clientesLyDict[$mKey] ?? ($valLy > 0 ? 1 : 0)),
                 'es_cerrado' => $m['es_cerrado'],
             ];
 
@@ -606,6 +650,12 @@ class GetAvanceClusterMatrizAction
             ? round((($dropTotalTy - $dropTotalLy) / $dropTotalLy) * 100.0, 1)
             : ($dropTotalTy > 0 ? 100.0 : 0.0);
 
+        $clientesTotalTy = (int) ($clientesTyDict['_total'] ?? ($totalTy > 0 ? 1 : 0));
+        $clientesTotalLy = (int) ($clientesLyDict['_total'] ?? ($totalLy > 0 ? 1 : 0));
+        $crecClientesPct = $clientesTotalLy > 0
+            ? round((($clientesTotalTy - $clientesTotalLy) / $clientesTotalLy) * 100.0, 1)
+            : ($clientesTotalTy > 0 ? 100.0 : 0.0);
+
         return [
             'valores_mes' => $valoresMes,
             'total_ty' => round($totalTy, $decimales),
@@ -617,7 +667,9 @@ class GetAvanceClusterMatrizAction
             'crec_drop_size_pct' => $crecDropPct,
             'facturas_ty' => $totalFactTy,
             'facturas_ly' => $totalFactLy,
-            'clientes_ty' => (int) ($clientesTyDict['_total'] ?? ($totalTy > 0 ? 1 : 0)),
+            'clientes_ty' => $clientesTotalTy,
+            'clientes_ly' => $clientesTotalLy,
+            'crec_clientes_pct' => $crecClientesPct,
         ];
     }
 

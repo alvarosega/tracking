@@ -37,6 +37,21 @@
               />
             </div>
 
+            <!-- Presets rápidos de periodo -->
+            <div class="inline-flex items-center bg-black/[0.04] p-0.5 rounded-[9px] border border-black/[0.06] text-[10px] font-bold">
+              <button
+                v-for="p in PRESETS_PERIODO"
+                :key="p.id"
+                type="button"
+                @click="aplicarPresetPeriodo(p.id)"
+                class="px-2 py-1 rounded-[7px] transition-all cursor-pointer"
+                :class="presetActivo === p.id ? 'bg-white text-[#0071E3] shadow-2xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+                :title="p.title"
+              >
+                {{ p.label }}
+              </button>
+            </div>
+
             <!-- Dropdowns Multi-Selección: Cluster, Jerarquía 1, 2 y 3 -->
             <div
               v-for="cfg in filtrosConfig"
@@ -217,7 +232,7 @@
         </button>
       </div>
 
-      <!-- ── CONTENIDO PRINCIPAL: GRÁFICO ARRIBA + MATRIZ ABAJO ── -->
+      <!-- ── CONTENIDO PRINCIPAL: GRÁFICO + FOCOS DE DECISIÓN + MATRIZ ── -->
       <template v-else-if="meses.length > 0 && sellOut">
         <SellOutTrendChart
           :meses="meses"
@@ -227,6 +242,101 @@
           v-model:hoverMesIdx="hoverMesIdx"
           @seleccionar="seleccionGrafico = $event"
         />
+
+        <!-- ── FOCOS DE DECISIÓN: TOP 5 CAÍDAS VS TOP 5 CRECIMIENTOS (Δ Bs) ── -->
+        <section
+          v-if="topCaidasRutas.length > 0 || topCrecimientosRutas.length > 0"
+          class="apple-glass-card rounded-[14px] border border-black/[0.06] shadow-xs overflow-hidden"
+        >
+          <div class="px-4 py-2 bg-white/65 border-b border-black/[0.05] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1D1D1F]"></span>
+              <span class="font-bold uppercase tracking-wider text-[#1D1D1F]">Focos de Decisión</span>
+              <span class="text-[10px] text-[#86868B] font-mono">
+                {{ seleccionGrafico?.cluster ? `Rutas en ${seleccionGrafico.cluster}` : 'Todas las rutas' }} · impacto en Δ {{ unidad }}
+              </span>
+            </div>
+            <button
+              type="button"
+              @click="focosAbiertos = !focosAbiertos"
+              class="text-[10.5px] font-semibold text-[#0071E3] hover:underline cursor-pointer"
+            >
+              {{ focosAbiertos ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+
+          <div v-if="focosAbiertos" class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.06] bg-white/80">
+            <!-- Top 5 Caídas -->
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-rose-700 px-1">
+                <span>Top 5 Caídas (Prioridad)</span>
+                <span class="font-mono text-[9.5px] text-rose-600/80">Δ {{ unidad }} / %</span>
+              </div>
+              <div v-if="topCaidasRutas.length === 0" class="py-3 text-center text-[11px] text-[#86868B]">
+                Sin rutas en caída en el periodo seleccionado.
+              </div>
+              <div v-else class="space-y-1">
+                <button
+                  v-for="(item, idx) in topCaidasRutas"
+                  :key="`caida-${item.cluster}-${item.ruta}`"
+                  type="button"
+                  @click="seleccionGrafico = { cluster: item.cluster, ruta: item.ruta }"
+                  class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] text-left transition-colors cursor-pointer"
+                  :class="seleccionGrafico?.cluster === item.cluster && seleccionGrafico?.ruta === item.ruta
+                    ? 'bg-rose-50 ring-1 ring-rose-300'
+                    : 'hover:bg-rose-50/50'"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-4 text-[10px] font-mono font-bold text-rose-400 shrink-0">{{ idx + 1 }}</span>
+                    <span class="text-[11px] font-bold text-[#1D1D1F] truncate">{{ item.ruta }}</span>
+                    <span class="text-[9.5px] font-mono text-[#86868B] bg-black/[0.04] px-1.5 py-0.2 rounded shrink-0">{{ item.cluster }}</span>
+                  </div>
+                  <div class="flex items-center gap-2 font-mono tabular-nums text-[11px] shrink-0">
+                    <span class="font-bold text-rose-600">-{{ unidad }} {{ formatNum(Math.abs(item.dif_total)) }}</span>
+                    <span class="min-w-[44px] text-right text-[10px] font-bold px-1 py-0.2 rounded bg-rose-50 text-rose-700">
+                      {{ formatPct(item.crec_total_pct) }}
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Top 5 Crecimientos -->
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-emerald-700 px-1">
+                <span>Top 5 Crecimientos</span>
+                <span class="font-mono text-[9.5px] text-emerald-600/80">Δ {{ unidad }} / %</span>
+              </div>
+              <div v-if="topCrecimientosRutas.length === 0" class="py-3 text-center text-[11px] text-[#86868B]">
+                Sin rutas en crecimiento en el periodo seleccionado.
+              </div>
+              <div v-else class="space-y-1">
+                <button
+                  v-for="(item, idx) in topCrecimientosRutas"
+                  :key="`crec-${item.cluster}-${item.ruta}`"
+                  type="button"
+                  @click="seleccionGrafico = { cluster: item.cluster, ruta: item.ruta }"
+                  class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px] text-left transition-colors cursor-pointer"
+                  :class="seleccionGrafico?.cluster === item.cluster && seleccionGrafico?.ruta === item.ruta
+                    ? 'bg-emerald-50 ring-1 ring-emerald-300'
+                    : 'hover:bg-emerald-50/50'"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-4 text-[10px] font-mono font-bold text-emerald-500 shrink-0">{{ idx + 1 }}</span>
+                    <span class="text-[11px] font-bold text-[#1D1D1F] truncate">{{ item.ruta }}</span>
+                    <span class="text-[9.5px] font-mono text-[#86868B] bg-black/[0.04] px-1.5 py-0.2 rounded shrink-0">{{ item.cluster }}</span>
+                  </div>
+                  <div class="flex items-center gap-2 font-mono tabular-nums text-[11px] shrink-0">
+                    <span class="font-bold text-emerald-600">+{{ unidad }} {{ formatNum(item.dif_total) }}</span>
+                    <span class="min-w-[44px] text-right text-[10px] font-bold px-1 py-0.2 rounded bg-emerald-50 text-emerald-700">
+                      {{ formatPct(item.crec_total_pct) }}
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <SellOutMatrixTable
           :meses="meses"
@@ -445,6 +555,96 @@ const unidad = ref('Bs')
 
 const seleccionGrafico = ref(null)
 const hoverMesIdx = ref(null)
+const focosAbiertos = ref(true)
+
+const PRESETS_PERIODO = [
+  { id: 'mtd', label: 'MTD', title: 'Mes en curso al corte' },
+  { id: '3m', label: '3M', title: 'Últimos 3 meses' },
+  { id: '6m', label: '6M', title: 'Últimos 6 meses' },
+  { id: 'ytd', label: 'YTD', title: 'Año corrido (desde enero)' },
+]
+
+function calcularFechasPreset(presetId) {
+  const maxStr = props.catalogo.max_fecha || fechaCorte.value || new Date().toISOString().slice(0, 10)
+  const [y, m, d] = maxStr.split('-').map(Number)
+  const pad = (n) => String(n).padStart(2, '0')
+  let iniDate = new Date(y, m - 1, 1)
+
+  if (presetId === 'mtd') {
+    iniDate = new Date(y, m - 1, 1)
+  } else if (presetId === '3m') {
+    iniDate = new Date(y, m - 3, 1)
+  } else if (presetId === '6m') {
+    iniDate = new Date(y, m - 6, 1)
+  } else if (presetId === 'ytd') {
+    iniDate = new Date(y, 0, 1)
+  }
+
+  let iniStr = `${iniDate.getFullYear()}-${pad(iniDate.getMonth() + 1)}-${pad(iniDate.getDate())}`
+  if (props.catalogo.min_fecha && iniStr < props.catalogo.min_fecha) {
+    iniStr = props.catalogo.min_fecha
+  }
+  return { inicio: iniStr, corte: `${y}-${pad(m)}-${pad(d)}` }
+}
+
+const presetActivo = computed(() => {
+  for (const p of PRESETS_PERIODO) {
+    const r = calcularFechasPreset(p.id)
+    if (fechaInicio.value === r.inicio && fechaCorte.value === r.corte) {
+      return p.id
+    }
+  }
+  return null
+})
+
+function aplicarPresetPeriodo(presetId) {
+  const r = calcularFechasPreset(presetId)
+  fechaInicio.value = r.inicio
+  fechaCorte.value = r.corte
+  ejecutarConsulta()
+}
+
+const rutasParaFocos = computed(() => {
+  const list = []
+  const clFiltro = seleccionGrafico.value?.cluster || null
+  for (const cl of clusters.value) {
+    if (clFiltro && cl.cluster !== clFiltro) continue
+    for (const rt of cl.rutas || []) {
+      list.push({
+        cluster: cl.cluster,
+        ruta: rt.ruta,
+        total_ty: Number(rt.total_ty || 0),
+        total_ly: Number(rt.total_ly || 0),
+        dif_total: Number(rt.dif_total || 0),
+        crec_total_pct: Number(rt.crec_total_pct || 0),
+      })
+    }
+  }
+  return list
+})
+
+const topCaidasRutas = computed(() => {
+  return rutasParaFocos.value
+    .filter((r) => r.dif_total < 0)
+    .sort((a, b) => a.dif_total - b.dif_total)
+    .slice(0, 5)
+})
+
+const topCrecimientosRutas = computed(() => {
+  return rutasParaFocos.value
+    .filter((r) => r.dif_total > 0)
+    .sort((a, b) => b.dif_total - a.dif_total)
+    .slice(0, 5)
+})
+
+function formatNum(val) {
+  return Number(val || 0).toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+}
+
+function formatPct(val) {
+  const n = Number(val || 0)
+  return `${n > 0 ? '+' : ''}${n.toFixed(1)}%`
+}
 
 async function ejecutarConsulta() {
   dropdownAbierto.value = null

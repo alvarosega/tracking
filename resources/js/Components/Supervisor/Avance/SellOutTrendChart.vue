@@ -69,26 +69,66 @@
         </div>
       </div>
 
-      <!-- Derecha: KPIs compactos de la serie activa -->
-      <div v-if="serie" class="flex flex-wrap items-center gap-2 sm:gap-3">
-        <div class="px-3 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Sell Out TY</div>
-          <div class="text-[13px] font-bold font-mono tabular-nums text-[#1D1D1F]">
+      <!-- Derecha: 5 KPIs ejecutivos de la serie activa -->
+      <div v-if="serie" class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="px-2.5 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]">
+          <div class="text-[8.5px] font-bold uppercase tracking-wider text-[#86868B]">Sell Out TY</div>
+          <div class="text-[12.5px] font-bold font-mono tabular-nums text-[#1D1D1F]">
             {{ unidad }} {{ formatNum(serie.total_ty) }}
           </div>
         </div>
 
-        <div class="px-3 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]">
-          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Sell Out LY</div>
-          <div class="text-[13px] font-semibold font-mono tabular-nums text-[#6E6E73]">
+        <div class="px-2.5 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]">
+          <div class="text-[8.5px] font-bold uppercase tracking-wider text-[#86868B]">Sell Out LY</div>
+          <div class="text-[12.5px] font-semibold font-mono tabular-nums text-[#6E6E73]">
             {{ unidad }} {{ formatNum(serie.total_ly) }}
           </div>
         </div>
 
-        <div class="px-3 py-1.5 rounded-[10px] border" :class="badgeCrecimiento(serie.crec_total_pct)">
-          <div class="text-[9px] font-bold uppercase tracking-wider opacity-75">Crecimiento</div>
-          <div class="text-[13px] font-bold font-mono tabular-nums">
-            {{ formatPct(serie.crec_total_pct) }}
+        <div class="px-2.5 py-1.5 rounded-[10px] border" :class="badgeCrecimiento(serie.dif_total)">
+          <div class="text-[8.5px] font-bold uppercase tracking-wider opacity-75">Variación (Δ {{ unidad }} / %)</div>
+          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+            <span class="text-[12.5px] font-bold">{{ formatDelta(serie.dif_total) }}</span>
+            <span class="text-[10.5px] font-bold opacity-85">{{ formatPct(serie.crec_total_pct) }}</span>
+          </div>
+        </div>
+
+        <div
+          v-if="!seleccion?.clienteKey"
+          class="px-2.5 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]"
+          :title="`Clientes activos TY: ${formatNum(serie.clientes_ty)} vs LY: ${formatNum(serie.clientes_ly)}`"
+        >
+          <div class="text-[8.5px] font-bold uppercase tracking-wider text-[#86868B]">Clientes</div>
+          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+            <span class="text-[12.5px] font-bold text-[#1D1D1F]">{{ formatNum(serie.clientes_ty) }}</span>
+            <span class="text-[10px] font-semibold" :class="colorTextoVariacion(serie.crec_clientes_pct)">
+              {{ formatPct(serie.crec_clientes_pct) }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="px-2.5 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]"
+          :title="`Facturas TY: ${formatNum(serie.facturas_ty)} vs LY: ${formatNum(serie.facturas_ly)}`"
+        >
+          <div class="text-[8.5px] font-bold uppercase tracking-wider text-[#86868B]">Facturas</div>
+          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+            <span class="text-[12.5px] font-bold text-[#1D1D1F]">{{ formatNum(serie.facturas_ty) }}</span>
+            <span class="text-[10px] text-[#86868B]">LY {{ formatNum(serie.facturas_ly) }}</span>
+          </div>
+        </div>
+
+        <div
+          class="px-2.5 py-1.5 rounded-[10px] bg-black/[0.025] border border-black/[0.05]"
+          :title="`Drop Size TY: ${unidad} ${formatDecimal(serie.drop_size_ty)} vs LY: ${unidad} ${formatDecimal(serie.drop_size_ly)}`"
+        >
+          <div class="text-[8.5px] font-bold uppercase tracking-wider text-[#86868B]">Drop Size</div>
+          <div class="flex items-baseline gap-1.5 font-mono tabular-nums">
+            <span class="text-[12.5px] font-bold text-[#1D1D1F]">{{ unidad }} {{ formatDecimal(serie.drop_size_ty) }}</span>
+            <span class="text-[10px] font-semibold" :class="colorTextoVariacion(serie.crec_drop_size_pct)">
+              {{ formatPct(serie.crec_drop_size_pct) }}
+            </span>
           </div>
         </div>
       </div>
@@ -136,6 +176,17 @@
           </template>
         </g>
 
+        <!-- Banda sutil para mes abierto (en curso) -->
+        <rect
+          v-if="ultimoMesAbierto && chartData.tyPts.length > 0"
+          :x="Math.max(padding.left, chartData.tyPts[chartData.tyPts.length - 1].x - 26)"
+          :y="padding.top"
+          :width="Math.min(52, svgWidth - padding.right - Math.max(padding.left, chartData.tyPts[chartData.tyPts.length - 1].x - 26) + 14)"
+          :height="svgHeight - padding.top - padding.bottom"
+          rx="6"
+          fill="rgba(0, 113, 227, 0.045)"
+        />
+
         <!-- Línea guía vertical al hacer hover -->
         <line
           v-if="hoverMesIdx !== null && chartData.tyPts[hoverMesIdx]"
@@ -178,15 +229,26 @@
           stroke-linejoin="round"
         />
 
-        <!-- Serie TY (Principal) -->
+        <!-- Serie TY (Principal: sólida en meses cerrados, punteada en el tramo del mes abierto) -->
         <path
-          v-if="pathTY"
-          :d="pathTY"
+          v-if="pathTYCerrado"
+          :d="pathTYCerrado"
           fill="none"
           stroke="#0071E3"
           stroke-width="2.5"
           stroke-linecap="round"
           stroke-linejoin="round"
+        />
+        <path
+          v-if="pathTYAbierto"
+          :d="pathTYAbierto"
+          fill="none"
+          stroke="#0071E3"
+          stroke-width="2.25"
+          stroke-dasharray="4 4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          opacity="0.8"
         />
 
         <!-- Puntos LY -->
@@ -254,6 +316,19 @@
               Sell Out LY
             </span>
             <span class="text-[#6E6E73]">{{ unidad }} {{ formatNum(valorHover.ly) }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-4 pt-1 border-t border-black/[0.06]">
+            <span class="font-sans text-[#6E6E73]">Variación</span>
+            <span class="font-bold" :class="colorTextoVariacion(valorHover.dif)">
+              {{ formatDelta(valorHover.dif) }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-4 text-[10px] text-[#6E6E73]">
+            <span class="font-sans">Drop / {{ seleccion?.clienteKey ? 'Fac.' : 'Cli.' }}</span>
+            <span>
+              {{ unidad }} {{ formatDecimal(valorHover.drop_size_ty) }} ·
+              {{ formatNum(seleccion?.clienteKey ? valorHover.facturas_ty : valorHover.clientes_ty) }}
+            </span>
           </div>
         </div>
       </div>
@@ -353,10 +428,24 @@ const chartData = computed(() => {
   return { tyPts, lyPts, yTicks }
 })
 
-const pathTY = computed(() => {
+const ultimoMesAbierto = computed(() => {
+  if (!props.meses.length) return false
+  return props.meses[props.meses.length - 1]?.es_cerrado === false
+})
+
+const pathTYCerrado = computed(() => {
   const pts = chartData.value.tyPts
   if (!pts.length) return ''
-  return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+  const slice = ultimoMesAbierto.value && pts.length >= 2 ? pts.slice(0, -1) : pts
+  return slice.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+})
+
+const pathTYAbierto = computed(() => {
+  const pts = chartData.value.tyPts
+  if (!ultimoMesAbierto.value || pts.length < 2) return ''
+  const a = pts[pts.length - 2]
+  const b = pts[pts.length - 1]
+  return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
 })
 
 const pathLY = computed(() => {
@@ -414,9 +503,26 @@ function formatNum(val) {
   return Number(val || 0).toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 }
 
+function formatDecimal(val) {
+  return Number(val || 0).toLocaleString('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+}
+
+function formatDelta(val) {
+  const n = Number(val || 0)
+  const sign = n > 0 ? '+' : (n < 0 ? '-' : '')
+  return `${sign}${props.unidad} ${formatNum(Math.abs(n))}`
+}
+
 function formatPct(val) {
   const n = Number(val || 0)
   return `${n > 0 ? '+' : ''}${n.toFixed(1)}%`
+}
+
+function colorTextoVariacion(val) {
+  const n = Number(val || 0)
+  if (n > 0) return 'text-emerald-600'
+  if (n < 0) return 'text-rose-600'
+  return 'text-[#6E6E73]'
 }
 
 function formatCompacto(val) {

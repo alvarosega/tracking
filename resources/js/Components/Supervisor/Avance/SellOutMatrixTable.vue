@@ -5,14 +5,42 @@
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
         <h2 class="text-xs font-bold text-[#1D1D1F] uppercase tracking-tight">
-          Matriz Sell Out (Año Actual)
+          Matriz Sell Out (TY vs LY)
         </h2>
         <span class="text-[9.5px] font-mono font-semibold text-[#6E6E73] bg-black/[0.04] px-1.5 py-0.5 rounded">
-          {{ unidad }} · Drop · Clientes
+          {{ unidad }} · Δ {{ unidad }} · %
         </span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Filtros rápidos de tendencia -->
+        <div class="inline-flex items-center bg-black/[0.035] p-0.5 rounded-[9px] border border-black/[0.06] text-[10px]">
+          <button
+            v-for="f in FILTROS_TENDENCIA"
+            :key="f.id"
+            type="button"
+            @click="onSelectFiltroTendencia(f.id)"
+            class="px-2 py-0.5 rounded-[7px] font-semibold transition-all cursor-pointer"
+            :class="filtroTendencia === f.id ? f.activeClass : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            :title="f.title"
+          >
+            {{ f.label }}
+          </button>
+        </div>
+
+        <!-- Selector de ordenamiento -->
+        <select
+          v-model="ordenMatriz"
+          class="h-7 px-2 rounded-[9px] bg-white border border-black/[0.08] text-[10.5px] font-semibold text-[#1D1D1F] focus:outline-none focus:border-[#0071E3] cursor-pointer"
+          title="Ordenar filas de la matriz"
+        >
+          <option value="ty_desc">Orden: Sell Out TY</option>
+          <option value="caida_asc">Orden: Mayor caída (Δ {{ unidad }})</option>
+          <option value="crec_desc">Orden: Mayor crecimiento (Δ {{ unidad }})</option>
+          <option value="pct_asc">Orden: Menor % Crec.</option>
+          <option value="pct_desc">Orden: Mayor % Crec.</option>
+        </select>
+
         <!-- Selector de Niveles (Cluster activo por defecto; Ruta y Cliente desactivados) -->
         <div class="inline-flex items-center gap-1 bg-black/[0.035] p-0.5 rounded-[9px] border border-black/[0.06] text-[10.5px]">
           <span class="text-[9px] font-bold uppercase tracking-wider text-[#86868B] px-1.5">Niveles</span>
@@ -42,9 +70,6 @@
           </button>
         </div>
 
-        <span class="hidden md:inline text-[10.5px] font-mono text-[#86868B]">
-          {{ fechaInicio }} al {{ fechaCorte }}
-        </span>
         <button
           v-if="clusters.length > 0 && nivelesActivos.cluster"
           type="button"
@@ -52,6 +77,19 @@
           class="text-[10.5px] font-semibold text-[#0071E3] hover:text-[#0077ED] transition-colors cursor-pointer"
         >
           {{ todoExpandido ? 'Colapsar todo' : 'Expandir todo' }}
+        </button>
+
+        <!-- Exportar Excel -->
+        <button
+          type="button"
+          @click="exportarExcel"
+          class="inline-flex items-center gap-1 h-7 px-2.5 rounded-[9px] bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-semibold transition-colors cursor-pointer shadow-2xs"
+          title="Descargar matriz Sell Out en Excel (.xlsx)"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Excel</span>
         </button>
       </div>
     </div>
@@ -158,25 +196,27 @@
               </div>
             </td>
 
-            <!-- Total Consolidado del Periodo (Año Actual) -->
+            <!-- Total Consolidado del Periodo (TY, % Crec y Δ Bs) -->
             <td
               class="sticky right-0 z-20 py-2 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]"
               :class="!seleccion ? 'bg-[#EDF5FF]' : 'bg-[#F8F8FA]'"
-              :title="`Monto: ${unidad} ${formatNum(sellOut.total_ty)} | Drop Size: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} (${sellOut.facturas_ty || 0} fac.) | Clientes: ${formatNum(sellOut.clientes_ty)}`"
+              :title="`TY: ${unidad} ${formatNum(sellOut.total_ty)} | LY: ${unidad} ${formatNum(sellOut.total_ly)} | Δ: ${formatDelta(sellOut.dif_total)} | Drop: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} | Cli: ${formatNum(sellOut.clientes_ty)}`"
             >
               <div class="inline-flex flex-col items-end">
                 <div class="inline-flex items-center justify-end gap-1.5">
                   <span class="font-bold text-[#1D1D1F]">{{ formatNum(sellOut.total_ty) }}</span>
                   <span
-                    class="min-w-[46px] text-right text-[10px] font-bold px-1.5 py-0.5 rounded-[5px] bg-blue-50/90 text-[#0071E3]"
-                    title="Drop Size"
+                    class="min-w-[46px] text-right text-[10px] font-bold px-1.5 py-0.5 rounded-[5px]"
+                    :class="pillCrecimiento(sellOut.crec_total_pct)"
                   >
-                    {{ formatDecimal(sellOut.drop_size_ty) }}
+                    {{ formatPct(sellOut.crec_total_pct) }}
                   </span>
                 </div>
-                <div class="inline-flex items-center justify-end gap-1.5 text-[10px] text-[#86868B] mt-0.5">
-                  <span>{{ formatNum(sellOut.clientes_ty) }} cli.</span>
-                  <span class="min-w-[46px]"></span>
+                <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] mt-0.5">
+                  <span class="font-semibold" :class="colorVariacion(sellOut.dif_total)">
+                    {{ formatDelta(sellOut.dif_total) }}
+                  </span>
+                  <span class="text-[#86868B]">· {{ formatNum(sellOut.clientes_ty) }} cli.</span>
                 </div>
               </div>
             </td>
@@ -185,8 +225,8 @@
           <!-- ══════════════════════════════════════════════════════════════════ -->
           <!-- NIVEL 1: CLUSTERS                                                  -->
           <!-- ══════════════════════════════════════════════════════════════════ -->
-          <template v-if="nivelesActivos.cluster && sellOutExpandido && clusters.length > 0">
-            <template v-for="cl in clusters" :key="'cl-' + cl.cluster">
+          <template v-if="nivelesActivos.cluster && sellOutExpandido && clustersVisibles.length > 0">
+            <template v-for="cl in clustersVisibles" :key="'cl-' + cl.cluster">
               <tr
                 @click="onClickCluster(cl.cluster)"
                 class="transition-colors cursor-pointer group"
@@ -262,21 +302,23 @@
                 <td
                   class="sticky right-0 z-20 py-1.5 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.05)]"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#F5F5F7]'"
-                  :title="`Monto: ${unidad} ${formatNum(cl.total_ty)} | Drop Size: ${unidad} ${formatDecimal(cl.drop_size_ty)} (${cl.facturas_ty || 0} fac.) | Clientes: ${formatNum(cl.clientes_ty)}`"
+                  :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)} | Δ: ${formatDelta(cl.dif_total)} | Drop: ${unidad} ${formatDecimal(cl.drop_size_ty)} | Cli: ${formatNum(cl.clientes_ty)}`"
                 >
                   <div class="inline-flex flex-col items-end">
                     <div class="inline-flex items-center justify-end gap-1.5">
                       <span class="font-semibold text-[#1D1D1F]">{{ formatNum(cl.total_ty) }}</span>
                       <span
-                        class="min-w-[46px] text-right text-[9.5px] font-bold text-[#0071E3]"
-                        title="Drop Size"
+                        class="min-w-[46px] text-right text-[9.5px] font-bold"
+                        :class="colorVariacion(cl.crec_total_pct)"
                       >
-                        {{ formatDecimal(cl.drop_size_ty) }}
+                        {{ formatPct(cl.crec_total_pct) }}
                       </span>
                     </div>
-                    <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#86868B]">
-                      <span>{{ formatNum(cl.clientes_ty) }} cli.</span>
-                      <span class="min-w-[46px]"></span>
+                    <div class="inline-flex items-center justify-end gap-1.5 text-[9px]">
+                      <span class="font-semibold" :class="colorVariacion(cl.dif_total)">
+                        {{ formatDelta(cl.dif_total) }}
+                      </span>
+                      <span class="text-[#86868B]">· {{ formatNum(cl.clientes_ty) }} cli.</span>
                     </div>
                   </div>
                 </td>
@@ -285,8 +327,8 @@
               <!-- ══════════════════════════════════════════════════════════════ -->
               <!-- NIVEL 2: RUTAS DENTRO DEL CLUSTER                              -->
               <!-- ══════════════════════════════════════════════════════════════ -->
-              <template v-if="nivelesActivos.ruta && estaClusterExpandido(cl.cluster) && cl.rutas?.length">
-                <template v-for="rt in cl.rutas" :key="'rt-' + cl.cluster + '-' + rt.ruta">
+              <template v-if="nivelesActivos.ruta && estaClusterExpandido(cl.cluster) && rutasDeCluster(cl).length">
+                <template v-for="rt in rutasDeCluster(cl)" :key="'rt-' + cl.cluster + '-' + rt.ruta">
                   <tr
                     @click="onClickRuta(cl.cluster, rt.ruta)"
                     class="transition-colors cursor-pointer group"
@@ -391,21 +433,23 @@
                     <td
                       class="sticky right-0 z-20 py-1.5 px-4 text-right text-[11px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.04)]"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                      :title="`Monto: ${unidad} ${formatNum(rt.total_ty)} | Drop Size: ${unidad} ${formatDecimal(rt.drop_size_ty)} (${rt.facturas_ty || 0} fac.) | Clientes: ${formatNum(rt.clientes_ty)}`"
+                      :title="`TY: ${unidad} ${formatNum(rt.total_ty)} | LY: ${unidad} ${formatNum(rt.total_ly)} | Δ: ${formatDelta(rt.dif_total)} | Drop: ${unidad} ${formatDecimal(rt.drop_size_ty)} | Cli: ${formatNum(rt.clientes_ty)}`"
                     >
                       <div class="inline-flex flex-col items-end">
                         <div class="inline-flex items-center justify-end gap-1.5">
                           <span class="font-medium text-[#1D1D1F]">{{ formatNum(rt.total_ty) }}</span>
                           <span
-                            class="min-w-[46px] text-right text-[9px] font-bold text-[#0071E3]"
-                            title="Drop Size"
+                            class="min-w-[46px] text-right text-[9px] font-bold"
+                            :class="colorVariacion(rt.crec_total_pct)"
                           >
-                            {{ formatDecimal(rt.drop_size_ty) }}
+                            {{ formatPct(rt.crec_total_pct) }}
                           </span>
                         </div>
-                        <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#AEAEB2]">
-                          <span>{{ formatNum(rt.clientes_ty) }} cli.</span>
-                          <span class="min-w-[46px]"></span>
+                        <div class="inline-flex items-center justify-end gap-1.5 text-[9px]">
+                          <span class="font-semibold" :class="colorVariacion(rt.dif_total)">
+                            {{ formatDelta(rt.dif_total) }}
+                          </span>
+                          <span class="text-[#AEAEB2]">· {{ formatNum(rt.clientes_ty) }} cli.</span>
                         </div>
                       </div>
                     </td>
@@ -535,21 +579,29 @@
                         <td
                           class="sticky right-0 z-20 py-1.5 px-4 text-right text-[10.5px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)]"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                          :title="`Monto: ${unidad} ${formatNum(cli.total_ty)} | Drop Size: ${unidad} ${formatDecimal(cli.drop_size_ty)} | Facturas: ${formatNum(cli.facturas_ty)}`"
+                          :title="`TY: ${unidad} ${formatNum(cli.total_ty)} | LY: ${unidad} ${formatNum(cli.total_ly)} | Δ: ${formatDelta(cli.dif_total)} | Drop: ${unidad} ${formatDecimal(cli.drop_size_ty)} | Fac: ${formatNum(cli.facturas_ty)}`"
                         >
                           <div class="inline-flex flex-col items-end">
                             <div class="inline-flex items-center justify-end gap-1.5">
+                              <span
+                                v-if="cli.total_ly > 0 && cli.total_ty <= 0"
+                                class="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200"
+                              >
+                                Fuga
+                              </span>
                               <span class="font-medium text-[#3A3A3C]">{{ formatNum(cli.total_ty) }}</span>
                               <span
-                                class="min-w-[46px] text-right text-[9px] font-bold text-[#0071E3]"
-                                title="Drop Size"
+                                class="min-w-[46px] text-right text-[9px] font-bold"
+                                :class="colorVariacion(cli.crec_total_pct)"
                               >
-                                {{ formatDecimal(cli.drop_size_ty) }}
+                                {{ formatPct(cli.crec_total_pct) }}
                               </span>
                             </div>
-                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
-                              <span>{{ formatNum(cli.facturas_ty) }} fac.</span>
-                              <span class="min-w-[46px]"></span>
+                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px]">
+                              <span class="font-semibold" :class="colorVariacion(cli.dif_total)">
+                                {{ formatDelta(cli.dif_total) }}
+                              </span>
+                              <span class="text-[#AEAEB2]">· {{ formatNum(cli.facturas_ty) }} fac.</span>
                             </div>
                           </div>
                         </td>
@@ -574,6 +626,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import * as XLSX from 'xlsx'
 
 const props = defineProps({
   meses: { type: Array, default: () => [] },
@@ -589,6 +642,122 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['seleccionar', 'update:hoverMesIdx', 'cargar-clientes'])
+
+const FILTROS_TENDENCIA = [
+  { id: 'todos', label: 'Todos', title: 'Mostrar todos los registros', activeClass: 'bg-white text-[#1D1D1F] shadow-2xs font-bold' },
+  { id: 'caida', label: 'Caídas', title: 'Mostrar solo caídas (Δ < 0)', activeClass: 'bg-rose-600 text-white shadow-2xs font-bold' },
+  { id: 'crecimiento', label: 'Crec.', title: 'Mostrar solo crecimientos (Δ > 0)', activeClass: 'bg-emerald-600 text-white shadow-2xs font-bold' },
+  { id: 'fuga', label: 'Fuga', title: 'Clientes con venta LY > 0 y venta TY = 0', activeClass: 'bg-amber-600 text-white shadow-2xs font-bold' },
+]
+
+const filtroTendencia = ref('todos')
+const ordenMatriz = ref('ty_desc')
+
+function onSelectFiltroTendencia(id) {
+  filtroTendencia.value = id
+  if (id === 'fuga') {
+    nivelesActivos.value = { cluster: true, ruta: true, cliente: true }
+    sellOutExpandido.value = true
+    ordenMatriz.value = 'caida_asc'
+  }
+}
+
+function compararNodos(a, b) {
+  switch (ordenMatriz.value) {
+    case 'caida_asc':
+      return (Number(a.dif_total || 0) - Number(b.dif_total || 0)) || (Number(b.total_ly || 0) - Number(a.total_ly || 0))
+    case 'crec_desc':
+      return (Number(b.dif_total || 0) - Number(a.dif_total || 0)) || (Number(b.total_ty || 0) - Number(a.total_ty || 0))
+    case 'pct_asc':
+      return (Number(a.crec_total_pct || 0) - Number(b.crec_total_pct || 0)) || (Number(a.dif_total || 0) - Number(b.dif_total || 0))
+    case 'pct_desc':
+      return (Number(b.crec_total_pct || 0) - Number(a.crec_total_pct || 0)) || (Number(b.dif_total || 0) - Number(a.dif_total || 0))
+    default:
+      return (Number(b.total_ty || 0) - Number(a.total_ty || 0)) || (Number(b.total_ly || 0) - Number(a.total_ly || 0))
+  }
+}
+
+const clustersVisibles = computed(() => {
+  let list = [...(props.clusters || [])]
+  if (filtroTendencia.value === 'caida') {
+    list = list.filter((c) => Number(c.dif_total || 0) < 0 || (c.rutas || []).some((r) => Number(r.dif_total || 0) < 0))
+  } else if (filtroTendencia.value === 'crecimiento') {
+    list = list.filter((c) => Number(c.dif_total || 0) > 0 || (c.rutas || []).some((r) => Number(r.dif_total || 0) > 0))
+  }
+  if (ordenMatriz.value !== 'ty_desc') {
+    list.sort(compararNodos)
+  }
+  return list
+})
+
+function rutasDeCluster(cl) {
+  let list = [...(cl?.rutas || [])]
+  if (filtroTendencia.value === 'caida') {
+    list = list.filter((r) => Number(r.dif_total || 0) < 0)
+  } else if (filtroTendencia.value === 'crecimiento') {
+    list = list.filter((r) => Number(r.dif_total || 0) > 0)
+  }
+  list.sort(compararNodos)
+  return list
+}
+
+function exportarExcel() {
+  const filas = []
+  const agregarFila = (nivel, cluster, ruta, codigo, cliente, estado, nodo) => {
+    const row = {
+      Nivel: nivel,
+      Cluster: cluster,
+      Ruta: ruta,
+      Codigo: codigo,
+      Cliente: cliente,
+      Estado: estado,
+      [`Sell Out TY (${props.unidad})`]: Number(nodo.total_ty || 0),
+      [`Sell Out LY (${props.unidad})`]: Number(nodo.total_ly || 0),
+      [`Variacion (${props.unidad})`]: Number(nodo.dif_total || 0),
+      'Crecimiento (%)': Number(nodo.crec_total_pct || 0),
+      [`Drop Size TY (${props.unidad})`]: Number(nodo.drop_size_ty || 0),
+      'Clientes / Facturas': nivel === 'Cliente' ? Number(nodo.facturas_ty || 0) : Number(nodo.clientes_ty || 0),
+    }
+    for (const m of props.meses) {
+      row[`${m.nombre} ${String(m.anio).slice(2)} TY`] = Number(valorMesDe(nodo, m.key).ty || 0)
+    }
+    filas.push(row)
+  }
+
+  if (props.sellOut) {
+    agregarFila('Total', 'TOTAL', '', '', '', '', props.sellOut)
+  }
+
+  for (const cl of clustersVisibles.value) {
+    agregarFila('Cluster', cl.cluster, '', '', '', '', cl)
+    for (const rt of rutasDeCluster(cl)) {
+      agregarFila('Ruta', cl.cluster, rt.ruta, '', '', '', rt)
+      const clientes = clientesFiltradosDeRuta(cl.cluster, rt.ruta)
+      for (const cli of clientes) {
+        agregarFila('Cliente', cl.cluster, rt.ruta, cli.cliente_id || '', cli.cliente || '', cli.estado || '', cli)
+      }
+    }
+  }
+
+  const ws = XLSX.utils.json_to_sheet(filas)
+  const wb = XLSX.utils.book_new()
+  XLSX.utils.book_append_sheet(wb, ws, 'Sell Out')
+  const nombre = `SellOut_${props.fechaInicio || 'inicio'}_a_${props.fechaCorte || 'corte'}.xlsx`
+  XLSX.writeFile(wb, nombre)
+}
+
+watch(
+  () => props.seleccion,
+  (sel) => {
+    if (sel?.cluster && sel?.ruta) {
+      if (!nivelesActivos.value.cluster || !nivelesActivos.value.ruta) {
+        nivelesActivos.value = { ...nivelesActivos.value, cluster: true, ruta: true }
+      }
+      sellOutExpandido.value = true
+      clustersExpandidos.value = { ...clustersExpandidos.value, [sel.cluster]: true }
+    }
+  }
+)
 
 const nivelesActivos = ref({
   cluster: true,
@@ -810,14 +979,24 @@ function setFiltroClienteRuta(cluster, ruta, val) {
 }
 
 function clientesFiltradosDeRuta(cluster, ruta) {
-  const lista = clientesDeRuta(cluster, ruta)
+  let lista = [...clientesDeRuta(cluster, ruta)]
+  if (filtroTendencia.value === 'caida') {
+    lista = lista.filter((c) => Number(c.dif_total || 0) < 0)
+  } else if (filtroTendencia.value === 'crecimiento') {
+    lista = lista.filter((c) => Number(c.dif_total || 0) > 0)
+  } else if (filtroTendencia.value === 'fuga') {
+    lista = lista.filter((c) => Number(c.total_ly || 0) > 0 && Number(c.total_ty || 0) <= 0)
+  }
   const q = filtroClienteRuta(cluster, ruta).trim().toLowerCase()
-  if (!q) return lista
-  return lista.filter((c) => {
-    const nombre = String(c.cliente || '').toLowerCase()
-    const idStr = String(c.cliente_id || '')
-    return nombre.includes(q) || idStr.includes(q)
-  })
+  if (q) {
+    lista = lista.filter((c) => {
+      const nombre = String(c.cliente || '').toLowerCase()
+      const idStr = String(c.cliente_id || '')
+      return nombre.includes(q) || idStr.includes(q)
+    })
+  }
+  lista.sort(compararNodos)
+  return lista
 }
 
 function onClickCluster(cluster) {
@@ -893,6 +1072,12 @@ function formatNum(val) {
 
 function formatDecimal(val) {
   return Number(val || 0).toLocaleString('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+}
+
+function formatDelta(val) {
+  const n = Number(val || 0)
+  const sign = n > 0 ? '+' : (n < 0 ? '-' : '')
+  return `${sign}${props.unidad} ${formatNum(Math.abs(n))}`
 }
 
 function formatPct(val) {
