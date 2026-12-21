@@ -232,7 +232,7 @@
         </button>
       </div>
 
-      <!-- ── CONTENIDO PRINCIPAL: GRÁFICO + FOCOS DE DECISIÓN + MATRIZ ── -->
+      <!-- ── CONTENIDO PRINCIPAL: GRÁFICO + MATRIZ + FOCOS DE DECISIÓN ── -->
       <template v-else-if="meses.length > 0 && sellOut">
         <SellOutTrendChart
           :meses="meses"
@@ -241,6 +241,21 @@
           :unidad="unidad"
           v-model:hoverMesIdx="hoverMesIdx"
           @seleccionar="seleccionGrafico = $event"
+        />
+
+        <SellOutMatrixTable
+          :meses="meses"
+          :sell-out="sellOut"
+          :clusters="clusters"
+          :clientes-por-ruta="clientesPorRuta"
+          :cargando-clientes-ruta="cargandoClientesRuta"
+          :unidad="unidad"
+          :fecha-inicio="fechaInicioAplicada"
+          :fecha-corte="fechaCorteAplicada"
+          :seleccion="seleccionGrafico"
+          v-model:hoverMesIdx="hoverMesIdx"
+          @seleccionar="seleccionGrafico = $event"
+          @cargar-clientes="cargarClientesRuta"
         />
 
         <!-- ── FOCOS DE DECISIÓN: TOP 5 CAÍDAS VS TOP 5 CRECIMIENTOS (Δ Bs) ── -->
@@ -337,21 +352,6 @@
             </div>
           </div>
         </section>
-
-        <SellOutMatrixTable
-          :meses="meses"
-          :sell-out="sellOut"
-          :clusters="clusters"
-          :clientes-por-ruta="clientesPorRuta"
-          :cargando-clientes-ruta="cargandoClientesRuta"
-          :unidad="unidad"
-          :fecha-inicio="fechaInicioAplicada"
-          :fecha-corte="fechaCorteAplicada"
-          :seleccion="seleccionGrafico"
-          v-model:hoverMesIdx="hoverMesIdx"
-          @seleccionar="seleccionGrafico = $event"
-          @cargar-clientes="cargarClientesRuta"
-        />
       </template>
 
       <!-- ── SIN DATOS ── -->

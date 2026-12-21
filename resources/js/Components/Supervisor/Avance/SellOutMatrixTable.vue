@@ -12,36 +12,8 @@
         </span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Filtros rápidos de tendencia -->
-        <div class="inline-flex items-center bg-black/[0.035] p-0.5 rounded-[9px] border border-black/[0.06] text-[10px]">
-          <button
-            v-for="f in FILTROS_TENDENCIA"
-            :key="f.id"
-            type="button"
-            @click="onSelectFiltroTendencia(f.id)"
-            class="px-2 py-0.5 rounded-[7px] font-semibold transition-all cursor-pointer"
-            :class="filtroTendencia === f.id ? f.activeClass : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            :title="f.title"
-          >
-            {{ f.label }}
-          </button>
-        </div>
-
-        <!-- Selector de ordenamiento -->
-        <select
-          v-model="ordenMatriz"
-          class="h-7 px-2 rounded-[9px] bg-white border border-black/[0.08] text-[10.5px] font-semibold text-[#1D1D1F] focus:outline-none focus:border-[#0071E3] cursor-pointer"
-          title="Ordenar filas de la matriz"
-        >
-          <option value="ty_desc">Orden: Sell Out TY</option>
-          <option value="caida_asc">Orden: Mayor caída (Δ {{ unidad }})</option>
-          <option value="crec_desc">Orden: Mayor crecimiento (Δ {{ unidad }})</option>
-          <option value="pct_asc">Orden: Menor % Crec.</option>
-          <option value="pct_desc">Orden: Mayor % Crec.</option>
-        </select>
-
-        <!-- Selector de Niveles (Cluster activo por defecto; Ruta y Cliente desactivados) -->
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <!-- Selector de Niveles (solo Cluster marcado por defecto) -->
         <div class="inline-flex items-center gap-1 bg-black/[0.035] p-0.5 rounded-[9px] border border-black/[0.06] text-[10.5px]">
           <span class="text-[9px] font-bold uppercase tracking-wider text-[#86868B] px-1.5">Niveles</span>
           <button
@@ -77,19 +49,6 @@
           class="text-[10.5px] font-semibold text-[#0071E3] hover:text-[#0077ED] transition-colors cursor-pointer"
         >
           {{ todoExpandido ? 'Colapsar todo' : 'Expandir todo' }}
-        </button>
-
-        <!-- Exportar Excel -->
-        <button
-          type="button"
-          @click="exportarExcel"
-          class="inline-flex items-center gap-1 h-7 px-2.5 rounded-[9px] bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-semibold transition-colors cursor-pointer shadow-2xs"
-          title="Descargar matriz Sell Out en Excel (.xlsx)"
-        >
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <span>Excel</span>
         </button>
       </div>
     </div>
@@ -225,8 +184,8 @@
           <!-- ══════════════════════════════════════════════════════════════════ -->
           <!-- NIVEL 1: CLUSTERS                                                  -->
           <!-- ══════════════════════════════════════════════════════════════════ -->
-          <template v-if="nivelesActivos.cluster && sellOutExpandido && clustersVisibles.length > 0">
-            <template v-for="cl in clustersVisibles" :key="'cl-' + cl.cluster">
+          <template v-if="nivelesActivos.cluster && sellOutExpandido && clusters.length > 0">
+            <template v-for="cl in clusters" :key="'cl-' + cl.cluster">
               <tr
                 @click="onClickCluster(cl.cluster)"
                 class="transition-colors cursor-pointer group"
@@ -327,8 +286,8 @@
               <!-- ══════════════════════════════════════════════════════════════ -->
               <!-- NIVEL 2: RUTAS DENTRO DEL CLUSTER                              -->
               <!-- ══════════════════════════════════════════════════════════════ -->
-              <template v-if="nivelesActivos.ruta && estaClusterExpandido(cl.cluster) && rutasDeCluster(cl).length">
-                <template v-for="rt in rutasDeCluster(cl)" :key="'rt-' + cl.cluster + '-' + rt.ruta">
+              <template v-if="nivelesActivos.ruta && estaClusterExpandido(cl.cluster) && cl.rutas?.length">
+                <template v-for="rt in cl.rutas" :key="'rt-' + cl.cluster + '-' + rt.ruta">
                   <tr
                     @click="onClickRuta(cl.cluster, rt.ruta)"
                     class="transition-colors cursor-pointer group"
@@ -626,7 +585,6 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import * as XLSX from 'xlsx'
 
 const props = defineProps({
   meses: { type: Array, default: () => [] },
@@ -642,109 +600,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['seleccionar', 'update:hoverMesIdx', 'cargar-clientes'])
-
-const FILTROS_TENDENCIA = [
-  { id: 'todos', label: 'Todos', title: 'Mostrar todos los registros', activeClass: 'bg-white text-[#1D1D1F] shadow-2xs font-bold' },
-  { id: 'caida', label: 'Caídas', title: 'Mostrar solo caídas (Δ < 0)', activeClass: 'bg-rose-600 text-white shadow-2xs font-bold' },
-  { id: 'crecimiento', label: 'Crec.', title: 'Mostrar solo crecimientos (Δ > 0)', activeClass: 'bg-emerald-600 text-white shadow-2xs font-bold' },
-  { id: 'fuga', label: 'Fuga', title: 'Clientes con venta LY > 0 y venta TY = 0', activeClass: 'bg-amber-600 text-white shadow-2xs font-bold' },
-]
-
-const filtroTendencia = ref('todos')
-const ordenMatriz = ref('ty_desc')
-
-function onSelectFiltroTendencia(id) {
-  filtroTendencia.value = id
-  if (id === 'fuga') {
-    nivelesActivos.value = { cluster: true, ruta: true, cliente: true }
-    sellOutExpandido.value = true
-    ordenMatriz.value = 'caida_asc'
-  }
-}
-
-function compararNodos(a, b) {
-  switch (ordenMatriz.value) {
-    case 'caida_asc':
-      return (Number(a.dif_total || 0) - Number(b.dif_total || 0)) || (Number(b.total_ly || 0) - Number(a.total_ly || 0))
-    case 'crec_desc':
-      return (Number(b.dif_total || 0) - Number(a.dif_total || 0)) || (Number(b.total_ty || 0) - Number(a.total_ty || 0))
-    case 'pct_asc':
-      return (Number(a.crec_total_pct || 0) - Number(b.crec_total_pct || 0)) || (Number(a.dif_total || 0) - Number(b.dif_total || 0))
-    case 'pct_desc':
-      return (Number(b.crec_total_pct || 0) - Number(a.crec_total_pct || 0)) || (Number(b.dif_total || 0) - Number(a.dif_total || 0))
-    default:
-      return (Number(b.total_ty || 0) - Number(a.total_ty || 0)) || (Number(b.total_ly || 0) - Number(a.total_ly || 0))
-  }
-}
-
-const clustersVisibles = computed(() => {
-  let list = [...(props.clusters || [])]
-  if (filtroTendencia.value === 'caida') {
-    list = list.filter((c) => Number(c.dif_total || 0) < 0 || (c.rutas || []).some((r) => Number(r.dif_total || 0) < 0))
-  } else if (filtroTendencia.value === 'crecimiento') {
-    list = list.filter((c) => Number(c.dif_total || 0) > 0 || (c.rutas || []).some((r) => Number(r.dif_total || 0) > 0))
-  }
-  if (ordenMatriz.value !== 'ty_desc') {
-    list.sort(compararNodos)
-  }
-  return list
-})
-
-function rutasDeCluster(cl) {
-  let list = [...(cl?.rutas || [])]
-  if (filtroTendencia.value === 'caida') {
-    list = list.filter((r) => Number(r.dif_total || 0) < 0)
-  } else if (filtroTendencia.value === 'crecimiento') {
-    list = list.filter((r) => Number(r.dif_total || 0) > 0)
-  }
-  list.sort(compararNodos)
-  return list
-}
-
-function exportarExcel() {
-  const filas = []
-  const agregarFila = (nivel, cluster, ruta, codigo, cliente, estado, nodo) => {
-    const row = {
-      Nivel: nivel,
-      Cluster: cluster,
-      Ruta: ruta,
-      Codigo: codigo,
-      Cliente: cliente,
-      Estado: estado,
-      [`Sell Out TY (${props.unidad})`]: Number(nodo.total_ty || 0),
-      [`Sell Out LY (${props.unidad})`]: Number(nodo.total_ly || 0),
-      [`Variacion (${props.unidad})`]: Number(nodo.dif_total || 0),
-      'Crecimiento (%)': Number(nodo.crec_total_pct || 0),
-      [`Drop Size TY (${props.unidad})`]: Number(nodo.drop_size_ty || 0),
-      'Clientes / Facturas': nivel === 'Cliente' ? Number(nodo.facturas_ty || 0) : Number(nodo.clientes_ty || 0),
-    }
-    for (const m of props.meses) {
-      row[`${m.nombre} ${String(m.anio).slice(2)} TY`] = Number(valorMesDe(nodo, m.key).ty || 0)
-    }
-    filas.push(row)
-  }
-
-  if (props.sellOut) {
-    agregarFila('Total', 'TOTAL', '', '', '', '', props.sellOut)
-  }
-
-  for (const cl of clustersVisibles.value) {
-    agregarFila('Cluster', cl.cluster, '', '', '', '', cl)
-    for (const rt of rutasDeCluster(cl)) {
-      agregarFila('Ruta', cl.cluster, rt.ruta, '', '', '', rt)
-      const clientes = clientesFiltradosDeRuta(cl.cluster, rt.ruta)
-      for (const cli of clientes) {
-        agregarFila('Cliente', cl.cluster, rt.ruta, cli.cliente_id || '', cli.cliente || '', cli.estado || '', cli)
-      }
-    }
-  }
-
-  const ws = XLSX.utils.json_to_sheet(filas)
-  const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, 'Sell Out')
-  const nombre = `SellOut_${props.fechaInicio || 'inicio'}_a_${props.fechaCorte || 'corte'}.xlsx`
-  XLSX.writeFile(wb, nombre)
-}
 
 watch(
   () => props.seleccion,
@@ -979,24 +834,14 @@ function setFiltroClienteRuta(cluster, ruta, val) {
 }
 
 function clientesFiltradosDeRuta(cluster, ruta) {
-  let lista = [...clientesDeRuta(cluster, ruta)]
-  if (filtroTendencia.value === 'caida') {
-    lista = lista.filter((c) => Number(c.dif_total || 0) < 0)
-  } else if (filtroTendencia.value === 'crecimiento') {
-    lista = lista.filter((c) => Number(c.dif_total || 0) > 0)
-  } else if (filtroTendencia.value === 'fuga') {
-    lista = lista.filter((c) => Number(c.total_ly || 0) > 0 && Number(c.total_ty || 0) <= 0)
-  }
+  const lista = clientesDeRuta(cluster, ruta)
   const q = filtroClienteRuta(cluster, ruta).trim().toLowerCase()
-  if (q) {
-    lista = lista.filter((c) => {
-      const nombre = String(c.cliente || '').toLowerCase()
-      const idStr = String(c.cliente_id || '')
-      return nombre.includes(q) || idStr.includes(q)
-    })
-  }
-  lista.sort(compararNodos)
-  return lista
+  if (!q) return lista
+  return lista.filter((c) => {
+    const nombre = String(c.cliente || '').toLowerCase()
+    const idStr = String(c.cliente_id || '')
+    return nombre.includes(q) || idStr.includes(q)
+  })
 }
 
 function onClickCluster(cluster) {
