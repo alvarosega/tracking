@@ -60,9 +60,9 @@
         :class="esDenso ? 'min-w-[780px]' : 'min-w-[540px]'"
       >
         <colgroup>
-          <col :class="nivelesActivos.cliente ? 'w-[220px]' : 'w-[156px]'" />
+          <col :class="anchoPrimeraColumna" />
           <col v-for="m in meses" :key="'col-' + m.key" />
-          <col class="w-[106px]" />
+          <col class="w-[104px]" />
         </colgroup>
 
         <thead>
@@ -102,39 +102,28 @@
             :class="!seleccion ? 'bg-blue-50/30' : 'hover:bg-blue-50/20'"
           >
             <td
-              class="sticky left-0 z-20 py-1.5 pl-2 pr-2 font-sans border-r border-black/[0.08] border-l-[3px] border-l-[#0071E3] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap transition-colors overflow-hidden"
+              class="sticky left-0 z-20 py-1.5 pl-2 pr-1.5 font-sans border-r border-black/[0.08] border-l-[3px] border-l-[#0071E3] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap transition-colors overflow-hidden"
               :class="!seleccion ? 'bg-[#F3F8FF]' : 'bg-white group-hover:bg-[#F9FBFF]'"
             >
-              <div class="flex items-center justify-between gap-1">
-                <div class="flex items-center gap-1 min-w-0">
-                  <button
-                    v-if="nivelesActivos.cluster && clusters.length > 0"
-                    type="button"
-                    @click.stop="sellOutExpandido = !sellOutExpandido"
-                    class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
-                    :title="sellOutExpandido ? 'Colapsar clusters' : 'Desplegar clusters'"
-                  >
-                    <svg
-                      class="w-3 h-3 transition-transform duration-150"
-                      :class="sellOutExpandido ? 'rotate-90 text-[#0071E3]' : ''"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                  <div class="min-w-0">
-                    <div class="font-bold text-[11px] text-[#1D1D1F] leading-tight truncate">ONE</div>
-                    <div class="text-[8.5px] font-medium text-[#86868B] leading-tight truncate">TY · % vs LY</div>
-                  </div>
-                </div>
-                <span
-                  v-if="clusters.length > 0"
-                  class="text-[9px] font-mono font-semibold text-[#6E6E73] bg-black/[0.045] px-1 py-0.5 rounded shrink-0"
+              <div class="flex items-center gap-1 min-w-0">
+                <button
+                  v-if="nivelesActivos.cluster && clusters.length > 0"
+                  type="button"
+                  @click.stop="sellOutExpandido = !sellOutExpandido"
+                  class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                  :title="sellOutExpandido ? 'Colapsar clusters' : 'Desplegar clusters'"
                 >
-                  {{ clusters.length }}
-                </span>
+                  <svg
+                    class="w-3 h-3 transition-transform duration-150"
+                    :class="sellOutExpandido ? 'rotate-90 text-[#0071E3]' : ''"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+                <span class="font-bold text-[11px] text-[#1D1D1F] leading-tight truncate">ONE</span>
               </div>
             </td>
 
@@ -191,41 +180,36 @@
                 :class="esClusterActivo(cl.cluster) ? 'bg-blue-50/45' : 'bg-[#FAFAFC]/70 hover:bg-blue-50/25'"
               >
                 <td
-                  class="sticky left-0 z-20 py-1.5 pl-3.5 pr-2 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap transition-colors overflow-hidden"
+                  class="sticky left-0 z-20 py-1.5 pl-3 pr-1.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap transition-colors overflow-hidden"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC] group-hover:bg-[#F3F8FF]'"
                 >
-                  <div class="flex items-center justify-between gap-1 pl-1.5 border-l-2 border-black/[0.09] min-w-0">
-                    <div class="flex items-center gap-0.5 min-w-0">
-                      <button
-                        v-if="nivelesActivos.ruta && cl.rutas?.length"
-                        type="button"
-                        @click.stop="toggleCluster(cl.cluster)"
-                        class="w-3.5 h-3.5 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
-                        :title="estaClusterExpandido(cl.cluster) ? 'Ocultar rutas' : 'Desplegar rutas'"
+                  <div class="flex items-center gap-0.5 pl-1.5 border-l-2 border-black/[0.09] min-w-0">
+                    <button
+                      v-if="nivelesActivos.ruta && cl.rutas?.length"
+                      type="button"
+                      @click.stop="toggleCluster(cl.cluster)"
+                      class="w-3.5 h-3.5 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                      :title="estaClusterExpandido(cl.cluster) ? 'Ocultar rutas' : 'Desplegar rutas'"
+                    >
+                      <svg
+                        class="w-2.5 h-2.5 transition-transform duration-150"
+                        :class="estaClusterExpandido(cl.cluster) ? 'rotate-90 text-[#0071E3]' : ''"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
                       >
-                        <svg
-                          class="w-2.5 h-2.5 transition-transform duration-150"
-                          :class="estaClusterExpandido(cl.cluster) ? 'rotate-90 text-[#0071E3]' : ''"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                      <span
-                        class="text-[10.5px] truncate"
-                        :class="esClusterActivo(cl.cluster) ? 'text-[#0071E3] font-bold' : 'text-[#1D1D1F] font-semibold'"
-                        :title="cl.cluster"
-                      >
-                        {{ cl.cluster }}
-                      </span>
-                      <span v-if="nivelesActivos.ruta && cl.rutas?.length" class="text-[8.5px] font-mono text-[#86868B] shrink-0">
-                        ({{ cl.rutas.length }})
-                      </span>
-                    </div>
-                    <span class="text-[8.5px] font-mono text-[#86868B] shrink-0" title="Participación sobre Sell Out TY">
-                      {{ Number(cl.share_pct || 0).toFixed(1) }}%
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                    <span
+                      class="text-[10.5px] font-mono tracking-tight truncate"
+                      :class="esClusterActivo(cl.cluster) ? 'text-[#0071E3] font-bold' : 'text-[#1D1D1F] font-semibold'"
+                      :title="cl.cluster"
+                    >
+                      {{ abreviarCluster(cl.cluster) }}
+                    </span>
+                    <span v-if="nivelesActivos.ruta && cl.rutas?.length" class="text-[8.5px] font-mono text-[#86868B] shrink-0">
+                      ({{ cl.rutas.length }})
                     </span>
                   </div>
                 </td>
@@ -283,72 +267,67 @@
                     :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-blue-50/45' : 'bg-white hover:bg-blue-50/20'"
                   >
                     <td
-                      class="sticky left-0 z-20 py-1 pl-5 pr-2 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors overflow-hidden"
+                      class="sticky left-0 z-20 py-1 pl-4 pr-1.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors overflow-hidden"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-white group-hover:bg-[#F9FBFF]'"
                     >
-                      <div class="flex items-center justify-between gap-1 pl-1.5 border-l border-black/[0.1] min-w-0">
-                        <div class="flex items-center gap-0.5 min-w-0">
-                          <button
-                            v-if="nivelesActivos.cliente"
-                            type="button"
-                            @click.stop="onToggleRuta(cl.cluster, rt.ruta)"
-                            class="w-3.5 h-3.5 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
-                            :title="estaRutaExpandida(cl.cluster, rt.ruta) ? 'Ocultar clientes' : 'Desplegar clientes'"
+                      <div class="flex items-center gap-0.5 pl-1.5 border-l border-black/[0.1] min-w-0">
+                        <button
+                          v-if="nivelesActivos.cliente"
+                          type="button"
+                          @click.stop="onToggleRuta(cl.cluster, rt.ruta)"
+                          class="w-3.5 h-3.5 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                          :title="estaRutaExpandida(cl.cluster, rt.ruta) ? 'Ocultar clientes' : 'Desplegar clientes'"
+                        >
+                          <svg
+                            v-if="estaCargandoRuta(cl.cluster, rt.ruta)"
+                            class="w-2.5 h-2.5 animate-spin text-[#0071E3]"
+                            fill="none"
+                            viewBox="0 0 24 24"
                           >
-                            <svg
-                              v-if="estaCargandoRuta(cl.cluster, rt.ruta)"
-                              class="w-2.5 h-2.5 animate-spin text-[#0071E3]"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                            >
-                              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                            </svg>
-                            <svg
-                              v-else
-                              class="w-2.5 h-2.5 transition-transform duration-150"
-                              :class="estaRutaExpandida(cl.cluster, rt.ruta) ? 'rotate-90 text-[#0071E3]' : ''"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                            </svg>
-                          </button>
-                          <span
-                            class="text-[10px] truncate"
-                            :class="esRutaActiva(cl.cluster, rt.ruta) ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-medium'"
-                            :title="rt.ruta"
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                          </svg>
+                          <svg
+                            v-else
+                            class="w-2.5 h-2.5 transition-transform duration-150"
+                            :class="estaRutaExpandida(cl.cluster, rt.ruta) ? 'rotate-90 text-[#0071E3]' : ''"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
                           >
-                            {{ rt.ruta }}
-                          </span>
-                          <span
-                            v-if="clientesDeRuta(cl.cluster, rt.ruta).length > 0"
-                            class="text-[8px] font-mono text-[#AEAEB2] shrink-0"
-                          >
-                            ({{ clientesDeRuta(cl.cluster, rt.ruta).length }})
-                          </span>
-                          <button
-                            type="button"
-                            @click.stop="copiarClientesRuta(cl.cluster, rt.ruta)"
-                            class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[8.5px] font-medium transition-colors cursor-pointer shrink-0"
-                            :class="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`
-                              ? 'bg-emerald-50 text-emerald-700 font-bold'
-                              : 'text-[#86868B] hover:text-[#0071E3] hover:bg-black/[0.05]'"
-                            :title="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}` ? 'Clientes copiados' : `Copiar todos los clientes de ${rt.ruta}`"
-                          >
-                            <svg v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`" class="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                            </svg>
-                            <svg v-else class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                            </svg>
-                            <span v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`">OK</span>
-                          </button>
-                        </div>
-                        <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro del cluster">
-                          {{ Number(rt.share_pct || 0).toFixed(1) }}%
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                          </svg>
+                        </button>
+                        <span
+                          class="text-[10px] truncate"
+                          :class="esRutaActiva(cl.cluster, rt.ruta) ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-medium'"
+                          :title="rt.ruta"
+                        >
+                          {{ rt.ruta }}
                         </span>
+                        <span
+                          v-if="clientesDeRuta(cl.cluster, rt.ruta).length > 0"
+                          class="text-[8px] font-mono text-[#AEAEB2] shrink-0"
+                        >
+                          ({{ clientesDeRuta(cl.cluster, rt.ruta).length }})
+                        </span>
+                        <button
+                          type="button"
+                          @click.stop="copiarClientesRuta(cl.cluster, rt.ruta)"
+                          class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[8.5px] font-medium transition-colors cursor-pointer shrink-0"
+                          :class="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`
+                            ? 'bg-emerald-50 text-emerald-700 font-bold'
+                            : 'text-[#86868B] hover:text-[#0071E3] hover:bg-black/[0.05]'"
+                          :title="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}` ? 'Clientes copiados' : `Copiar todos los clientes de ${rt.ruta}`"
+                        >
+                          <svg v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`" class="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                          </svg>
+                          <svg v-else class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                          <span v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`">OK</span>
+                        </button>
                       </div>
                     </td>
 
@@ -443,41 +422,36 @@
                         :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-blue-50/45' : 'bg-[#FCFDFE] hover:bg-blue-50/20'"
                       >
                         <td
-                          class="sticky left-0 z-20 py-1 pl-7 pr-2 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.02)] whitespace-nowrap transition-colors overflow-hidden"
+                          class="sticky left-0 z-20 py-1 pl-6 pr-1.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.02)] whitespace-nowrap transition-colors overflow-hidden"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FCFDFE] group-hover:bg-[#F9FBFF]'"
                         >
-                          <div class="flex items-center justify-between gap-1 pl-1.5 border-l border-dashed border-black/[0.12] min-w-0">
-                            <div class="flex items-center gap-0.5 min-w-0">
-                              <span
-                                class="text-[9.5px] truncate"
-                                :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
-                                :title="cli.cliente_id > 0 ? `${cli.cliente} (${cli.cliente_id})` : cli.cliente"
-                              >
-                                {{ cli.cliente }}
-                              </span>
-                              <button
-                                v-if="cli.cliente_id > 0"
-                                type="button"
-                                @click.stop="copiarCodigoCliente(cli)"
-                                class="inline-flex items-center gap-0.5 px-0.5 py-0.2 rounded font-mono text-[8.5px] transition-colors cursor-pointer shrink-0"
-                                :class="copiadoKey === `cli-${cli.cliente_key}`
-                                  ? 'bg-emerald-50 text-emerald-700 font-bold'
-                                  : 'text-[#86868B] hover:text-[#0071E3] hover:bg-blue-50/70'"
-                                :title="copiadoKey === `cli-${cli.cliente_key}` ? 'Código copiado' : `Copiar código ${cli.cliente_id}`"
-                              >
-                                <span>({{ cli.cliente_id }})</span>
-                              </button>
-                              <span
-                                v-if="cli.estado"
-                                class="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase tracking-tight shrink-0 border"
-                                :class="claseEstadoCliente(cli.estado)"
-                                :title="`Estado en padrón: ${cli.estado}`"
-                              >
-                                {{ cli.estado.slice(0, 3) }}
-                              </span>
-                            </div>
-                            <span class="text-[8px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
-                              {{ Number(cli.share_pct || 0).toFixed(1) }}%
+                          <div class="flex items-center gap-0.5 pl-1.5 border-l border-dashed border-black/[0.12] min-w-0">
+                            <span
+                              class="text-[9.5px] truncate"
+                              :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
+                              :title="cli.cliente_id > 0 ? `${cli.cliente} (${cli.cliente_id})` : cli.cliente"
+                            >
+                              {{ cli.cliente }}
+                            </span>
+                            <button
+                              v-if="cli.cliente_id > 0"
+                              type="button"
+                              @click.stop="copiarCodigoCliente(cli)"
+                              class="inline-flex items-center gap-0.5 px-0.5 py-0.2 rounded font-mono text-[8.5px] transition-colors cursor-pointer shrink-0"
+                              :class="copiadoKey === `cli-${cli.cliente_key}`
+                                ? 'bg-emerald-50 text-emerald-700 font-bold'
+                                : 'text-[#86868B] hover:text-[#0071E3] hover:bg-blue-50/70'"
+                              :title="copiadoKey === `cli-${cli.cliente_key}` ? 'Código copiado' : `Copiar código ${cli.cliente_id}`"
+                            >
+                              <span>({{ cli.cliente_id }})</span>
+                            </button>
+                            <span
+                              v-if="cli.estado"
+                              class="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase tracking-tight shrink-0 border"
+                              :class="claseEstadoCliente(cli.estado)"
+                              :title="`Estado en padrón: ${cli.estado}`"
+                            >
+                              {{ cli.estado.slice(0, 3) }}
                             </span>
                           </div>
                         </td>
@@ -589,6 +563,15 @@ const nivelesActivos = ref({
 const esDenso = computed(() => props.meses.length >= 9)
 const claseNumeroMes = computed(() => (esDenso.value ? 'text-[9.5px] tracking-tighter' : 'text-[10.5px]'))
 const claseNumeroTotal = computed(() => (esDenso.value ? 'text-[10px] tracking-tighter' : 'text-[11px]'))
+const anchoPrimeraColumna = computed(() => {
+  if (nivelesActivos.value.cliente) return 'w-[208px]'
+  if (nivelesActivos.value.ruta) return 'w-[126px]'
+  return 'w-[84px]'
+})
+
+function abreviarCluster(nombre) {
+  return String(nombre || '').trim().slice(0, 4).toUpperCase()
+}
 
 const tituloColumnaNiveles = computed(() => {
   const partes = ['ONE']
