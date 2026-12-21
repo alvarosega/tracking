@@ -124,7 +124,7 @@ export const navigationConfig = {
         },
         {
           id: 'cluster',
-          name: 'Cluster vs LY',
+          name: 'Sell Out',
           route: 'supervisor.avance.cluster',
           component: 'Supervisor/Avance/Cluster',
           icon: 'CubeTransparentIcon'

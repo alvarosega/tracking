@@ -55,7 +55,7 @@ class ModuleCatalogService
                 'submodules' => [
                     ['id' => 'cumplimiento', 'name' => 'Avance KPIs'],
                     ['id' => 'historico-preventas', 'name' => 'Preventas Históricas'],
-                    ['id' => 'cluster', 'name' => 'Cluster vs LY'],
+                    ['id' => 'cluster', 'name' => 'Sell Out'],
                     ['id' => 'paretos', 'name' => 'Paretos & Scoring'],
                     ['id' => 'entregas', 'name' => 'Avance Entregas'],
                     ['id' => 'bpc', 'name' => 'Sell Out y BPC'],

@@ -1,5 +1,5 @@
 <template>
-  <SupervisorLayout title="Avance > Cluster vs LY">
+  <SupervisorLayout title="Avance > Sell Out">
     <div class="space-y-3 font-sans">
       <!-- ── BARRA DE FILTROS (Inicio, Corte, Cluster, Jerarquía 1, 2 y 3) ── -->
       <section
