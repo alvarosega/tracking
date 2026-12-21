@@ -35,17 +35,17 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* ── 1. Atmósfera Apple Liquid Glass Engine (Fondo Azul Cristalino) ── */
+/* ── 1. Atmósfera Apple Liquid Glass Engine (Fondo Mesh Luminoso con Profundidad) ── */
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-  background-color: #E3EEF9;
+  background-color: #D7E6F8;
   background-image:
-    radial-gradient(at 0% 0%, rgba(0, 113, 227, 0.24) 0px, transparent 52%),
-    radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.22) 0px, transparent 48%),
-    radial-gradient(at 50% 22%, rgba(248, 252, 255, 0.85) 0px, transparent 55%),
-    radial-gradient(at 88% 88%, rgba(37, 99, 235, 0.18) 0px, transparent 46%),
-    radial-gradient(at 12% 88%, rgba(14, 165, 233, 0.16) 0px, transparent 46%),
-    radial-gradient(at 50% 100%, rgba(59, 130, 246, 0.12) 0px, transparent 44%);
+    radial-gradient(ellipse 58% 52% at 6% 8%, rgba(0, 113, 227, 0.44) 0px, rgba(0, 113, 227, 0.12) 45%, transparent 72%),
+    radial-gradient(ellipse 52% 48% at 94% 10%, rgba(14, 165, 233, 0.42) 0px, rgba(56, 189, 248, 0.12) 45%, transparent 70%),
+    radial-gradient(ellipse 46% 44% at 52% 38%, rgba(255, 255, 255, 0.92) 0px, transparent 68%),
+    radial-gradient(ellipse 54% 50% at 86% 88%, rgba(99, 102, 241, 0.34) 0px, rgba(59, 130, 246, 0.10) 48%, transparent 72%),
+    radial-gradient(ellipse 50% 48% at 14% 92%, rgba(6, 182, 212, 0.34) 0px, rgba(14, 165, 233, 0.10) 46%, transparent 70%),
+    radial-gradient(ellipse 40% 36% at 48% 82%, rgba(37, 99, 235, 0.22) 0px, transparent 68%);
   background-attachment: fixed;
   background-size: 100% 100%;
   color: #1D1D1F;
@@ -62,95 +62,100 @@ body {
   letter-spacing: -0.015em;
 }
 
-/* ── 2. Superficies de Vidrio Líquido (Tono Azul Sobrio) ── */
+/* ── 2. Superficies de Vidrio Líquido (Verdadero Glassmorphism Translúcido) ── */
 /* Tarjeta Contenedora Principal (sin transform: translateZ(0) para no romper position:fixed ni backdrop-filter anidados) */
 .apple-glass-card {
   background: linear-gradient(
     135deg,
-    rgba(244, 249, 255, 0.76) 0%,
-    rgba(226, 239, 255, 0.56) 100%
+    rgba(255, 255, 255, 0.50) 0%,
+    rgba(235, 245, 255, 0.28) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(195%) contrast(101%) !important;
-  backdrop-filter: blur(28px) saturate(195%) contrast(101%) !important;
-  border: 1px solid rgba(191, 219, 254, 0.78) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.04) !important;
+  backdrop-filter: blur(22px) saturate(210%) brightness(1.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
   box-shadow:
-    0 12px 34px -8px rgba(15, 45, 92, 0.08),
-    0 2px 10px -1px rgba(0, 113, 227, 0.05),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 0 0 1px rgba(219, 234, 254, 0.45) !important;
+    0 14px 36px -8px rgba(15, 38, 84, 0.14),
+    0 2px 10px -2px rgba(0, 113, 227, 0.08),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.60),
+    inset 0 -1px 0 0 rgba(147, 197, 253, 0.30) !important;
 }
 
 /* Barra Lateral y Paneles Fijos */
 .apple-glass-sidebar {
   background: linear-gradient(
     165deg,
-    rgba(236, 245, 255, 0.78) 0%,
-    rgba(216, 233, 253, 0.58) 100%
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(226, 240, 255, 0.30) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(44px) saturate(215%) contrast(102%) !important;
-  backdrop-filter: blur(44px) saturate(215%) contrast(102%) !important;
-  border-right: 1px solid rgba(191, 219, 254, 0.75) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(220%) brightness(1.03) !important;
+  backdrop-filter: blur(28px) saturate(220%) brightness(1.03) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.75) !important;
   box-shadow:
-    inset 1px 1px 0 0 rgba(255, 255, 255, 0.90),
-    inset -1px 0 0 0 rgba(0, 113, 227, 0.08),
-    10px 0 36px -6px rgba(15, 45, 92, 0.08) !important;
+    inset 1px 1px 0 0 rgba(255, 255, 255, 0.92),
+    inset -1px 0 0 0 rgba(0, 113, 227, 0.10),
+    12px 0 36px -8px rgba(15, 38, 84, 0.14) !important;
 }
 
 /* Barra Superior */
 .apple-glass-topbar {
   background: linear-gradient(
     180deg,
-    rgba(238, 246, 255, 0.80) 0%,
-    rgba(220, 236, 254, 0.60) 100%
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(232, 243, 255, 0.34) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(40px) saturate(210%) !important;
-  backdrop-filter: blur(40px) saturate(210%) !important;
-  border-bottom: 1px solid rgba(191, 219, 254, 0.75) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(215%) !important;
+  backdrop-filter: blur(26px) saturate(215%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
-    0 6px 24px -4px rgba(15, 45, 92, 0.06) !important;
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 8px 24px -6px rgba(15, 38, 84, 0.10) !important;
 }
 
 /* Píldoras de Control (inputs, selects, chips de filtro) */
 .apple-control-pill {
-  background: rgba(242, 248, 255, 0.74);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid rgba(191, 219, 254, 0.85);
+  background: rgba(255, 255, 255, 0.46);
+  -webkit-backdrop-filter: blur(16px) saturate(195%);
+  backdrop-filter: blur(16px) saturate(195%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
-    0 1px 4px rgba(15, 45, 92, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    0 2px 8px rgba(15, 38, 84, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
   transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .apple-control-pill:hover {
-  background: rgba(248, 251, 255, 0.95);
-  border-color: rgba(0, 113, 227, 0.36);
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(0, 113, 227, 0.42);
   box-shadow:
-    0 4px 14px rgba(0, 113, 227, 0.11),
+    0 6px 16px rgba(0, 113, 227, 0.14),
     inset 0 1px 0 #FFFFFF;
 }
 
 /* Desplegables flotantes (Dropdowns de rutas, canales, modales) */
 .glass-dropdown {
-  background: rgba(244, 249, 255, 0.92) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(210%) !important;
-  backdrop-filter: blur(36px) saturate(210%) !important;
-  border: 1px solid rgba(191, 219, 254, 0.90) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(236, 246, 255, 0.56) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(220%) !important;
+  backdrop-filter: blur(30px) saturate(220%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
   box-shadow:
-    0 20px 48px -10px rgba(15, 45, 92, 0.18),
-    0 4px 14px -2px rgba(0, 113, 227, 0.09),
-    inset 0 1px 0 0 #FFFFFF !important;
+    0 22px 52px -10px rgba(15, 38, 84, 0.22),
+    0 4px 16px -2px rgba(0, 113, 227, 0.12),
+    inset 0 1.5px 0 0 #FFFFFF !important;
 }
 
 /* Pestaña activa (Segmented Control / Subnav) */
 .glass-active-pill {
-  background: linear-gradient(180deg, #FFFFFF 0%, rgba(239, 246, 255, 0.95) 100%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(210%) !important;
-  backdrop-filter: blur(24px) saturate(210%) !important;
-  border: 1px solid rgba(191, 219, 254, 0.95) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(238, 246, 255, 0.78) 100%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(210%) !important;
+  backdrop-filter: blur(20px) saturate(210%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
   box-shadow:
-    0 3px 10px -1px rgba(0, 113, 227, 0.16),
-    0 1px 3px 0 rgba(15, 45, 92, 0.05),
+    0 4px 12px -2px rgba(0, 113, 227, 0.22),
+    0 1px 3px 0 rgba(15, 38, 84, 0.08),
     inset 0 1px 0 0 #FFFFFF !important;
   color: #0071E3 !important;
 }
@@ -158,9 +163,9 @@ body {
 /* ── 3. Transparencia de Tablas dentro de Tarjetas Glass ── */
 .apple-glass-card table thead,
 main table thead {
-  background: rgba(235, 243, 253, 0.82) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  backdrop-filter: blur(20px) saturate(185%);
+  background: rgba(255, 255, 255, 0.42) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(195%);
+  backdrop-filter: blur(18px) saturate(195%);
 }
 .apple-glass-card table thead tr,
 main table thead tr {
@@ -168,96 +173,105 @@ main table thead tr {
 }
 .apple-glass-card table thead th.sticky,
 main table thead th.sticky {
-  background: rgba(232, 241, 252, 0.92) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  backdrop-filter: blur(20px) saturate(185%);
+  background: rgba(235, 244, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(200%);
+  backdrop-filter: blur(20px) saturate(200%);
 }
 .apple-glass-card table tbody,
 main table tbody {
-  background: rgba(250, 252, 255, 0.42) !important;
+  background: transparent !important;
 }
 .apple-glass-card table tbody tr.bg-white,
 main table tbody tr.bg-white {
-  background-color: rgba(255, 255, 255, 0.36) !important;
+  background-color: rgba(255, 255, 255, 0.22) !important;
 }
 .apple-glass-card table tbody tr:hover,
 main table tbody tr:hover {
-  background-color: rgba(0, 113, 227, 0.065) !important;
+  background-color: rgba(0, 113, 227, 0.09) !important;
 }
 .apple-glass-card table tbody td.sticky,
 main table tbody td.sticky {
-  background: rgba(242, 248, 255, 0.88) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
+  background: rgba(242, 248, 255, 0.74) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(195%);
+  backdrop-filter: blur(18px) saturate(195%);
 }
 .apple-glass-card table tfoot,
 main table tfoot,
 .apple-glass-card table tfoot tr,
 main table tfoot tr {
-  background: rgba(235, 243, 253, 0.86) !important;
+  background: rgba(232, 242, 255, 0.64) !important;
 }
 
 /* ── 3.5 Unificación Glassmorphism Global (Tarjetas, Cabeceras, Paneles, Dropdowns, Modales y Mapas) ── */
 main :where(div, section, article, aside).bg-white.border:is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-card, .rounded-\[8px\], .rounded-\[10px\], .rounded-\[12px\], .rounded-\[14px\], .rounded-\[16px\], .rounded-\[18px\]):not(.fixed):not(.leaflet-popup-content-wrapper):not(.no-glass) {
   background: linear-gradient(
     135deg,
-    rgba(244, 249, 255, 0.78) 0%,
-    rgba(226, 239, 255, 0.58) 100%
+    rgba(255, 255, 255, 0.50) 0%,
+    rgba(235, 245, 255, 0.28) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
-  backdrop-filter: blur(24px) saturate(190%) !important;
-  border-color: rgba(191, 219, 254, 0.78) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.04) !important;
+  backdrop-filter: blur(22px) saturate(210%) brightness(1.04) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
   box-shadow:
-    0 10px 28px -8px rgba(15, 45, 92, 0.07),
-    0 2px 8px -1px rgba(0, 113, 227, 0.04),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.90) !important;
+    0 12px 32px -8px rgba(15, 38, 84, 0.13),
+    0 2px 8px -2px rgba(0, 113, 227, 0.07),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.55) !important;
 }
 
 /* Cabeceras y paneles laterales de vistas full-bleed (AltasEdiciones, Visor, Tracking, Ruteo) */
 main :where(header, aside).bg-white:not(.no-glass) {
   background: linear-gradient(
     160deg,
-    rgba(242, 248, 255, 0.82) 0%,
-    rgba(226, 239, 254, 0.68) 100%
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(230, 242, 255, 0.36) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(195%) !important;
-  backdrop-filter: blur(26px) saturate(195%) !important;
-  border-color: rgba(191, 219, 254, 0.75) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(210%) !important;
+  backdrop-filter: blur(24px) saturate(210%) !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
 }
 
 /* Barras sub-header bg-white dentro de vistas full-bleed */
 main > div > div.bg-white.border-b:not(.no-glass) {
-  background: rgba(240, 247, 255, 0.78) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
-  backdrop-filter: blur(22px) saturate(190%) !important;
-  border-color: rgba(191, 219, 254, 0.72) !important;
+  background: rgba(255, 255, 255, 0.50) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(205%) !important;
+  backdrop-filter: blur(22px) saturate(205%) !important;
+  border-color: rgba(255, 255, 255, 0.70) !important;
 }
 
 /* Dropdowns flotantes y modales fijos en todo el proyecto */
 :where(div, section).fixed.bg-white:is(.shadow-xl, .shadow-2xl):not(.no-glass) {
-  background: rgba(246, 250, 255, 0.90) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(205%) !important;
-  backdrop-filter: blur(32px) saturate(205%) !important;
-  border-color: rgba(191, 219, 254, 0.88) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(236, 246, 255, 0.58) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(215%) !important;
+  backdrop-filter: blur(28px) saturate(215%) !important;
+  border-color: rgba(255, 255, 255, 0.86) !important;
   box-shadow:
-    0 20px 48px -10px rgba(15, 45, 92, 0.18),
-    0 4px 14px -2px rgba(0, 113, 227, 0.08),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.95) !important;
+    0 22px 52px -10px rgba(15, 38, 84, 0.22),
+    0 4px 16px -2px rgba(0, 113, 227, 0.12),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95) !important;
 }
 
 /* Popups de Leaflet con Glassmorphism */
 .leaflet-popup-content-wrapper {
-  background: rgba(246, 250, 255, 0.90) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  border: 1px solid rgba(191, 219, 254, 0.88) !important;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(236, 246, 255, 0.60) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(210%) !important;
+  backdrop-filter: blur(20px) saturate(210%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
   border-radius: 14px !important;
   box-shadow:
-    0 12px 32px -6px rgba(15, 45, 92, 0.18),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.92) !important;
+    0 14px 36px -6px rgba(15, 38, 84, 0.20),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95) !important;
 }
 .leaflet-popup-tip {
-  background: rgba(246, 250, 255, 0.92) !important;
+  background: rgba(244, 249, 255, 0.82) !important;
 }
 
 /* Unificar botones primarios heredados (indigo / blue-600 / sky-600 / slate-900) al azul oficial #0071E3 */
