@@ -329,11 +329,11 @@ class IngestaHistoricoCommand extends Command
         $this->table(
             ['Métrica', 'Valor'],
             [
-                ['Total Leídas (Archivo)', number_format($totalLeidas, 0, '.', ',')],
-                ['Insertadas en BD (fact_ventas)', number_format($totalInsertadas, 0, '.', ',')],
-                ['Monto Bruto Leído (Archivo)', number_format($montoBrutoArchivo, 2, '.', ',')],
-                ['Monto Consolidado en BD (fact_ventas)', number_format($montoConsolidadoDb, 2, '.', ',')],
-                ['Diferencia de Cuadre', number_format($diferenciaCuadre, 2, '.', ',')],
+                ['Total Leídas (Archivo)', number_format($totalLeidas, 0, '.', ' ')],
+                ['Insertadas en BD (fact_ventas)', number_format($totalInsertadas, 0, '.', ' ')],
+                ['Monto Bruto Leído (Archivo)', number_format($montoBrutoArchivo, 2, '.', ' ')],
+                ['Monto Consolidado en BD (fact_ventas)', number_format($montoConsolidadoDb, 2, '.', ' ')],
+                ['Diferencia de Cuadre', number_format($diferenciaCuadre, 2, '.', ' ')],
             ]
         );
 

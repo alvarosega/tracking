@@ -195,9 +195,9 @@ class IngestVisitasHistoricoCommand extends Command
             ['Métrica', 'Valor'],
             [
                 ['Archivo', basename($resolvedPath)],
-                ['Filas Leídas', number_format($totalLeidas)],
-                ['Filas Insertadas', number_format($totalInsertadas)],
-                ['Filas Omitidas', number_format(max(0, $totalLeidas - $totalInsertadas))],
+                ['Filas Leídas', number_format($totalLeidas, 0, '.', ' ')],
+                ['Filas Insertadas', number_format($totalInsertadas, 0, '.', ' ')],
+                ['Filas Omitidas', number_format(max(0, $totalLeidas - $totalInsertadas), 0, '.', ' ')],
                 ['Rango Fechas', ($fechaMin ?? '-') . ' al ' . ($fechaMax ?? '-')],
             ]
         );

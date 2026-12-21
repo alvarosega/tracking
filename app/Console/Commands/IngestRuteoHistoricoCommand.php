@@ -177,9 +177,9 @@ class IngestRuteoHistoricoCommand extends Command
         $this->info("================================================================================");
         $this->line("  Archivos procesados exitosamente: {$procesadosConExito} de {$totalArchivos}");
         $this->line("  Tiempo total empleado: {$duracionTotal} segundos");
-        $this->line("  Total registros activos en pan_ruteo: " . number_format($totalVivo));
-        $this->line("  Total registros en snapshots históricos: " . number_format($totalSnapshots));
-        $this->line("  Total eventos generados en auditoria_ruteo_cambios: " . number_format($totalAuditoria));
+        $this->line("  Total registros activos en pan_ruteo: " . number_format($totalVivo, 0, '.', ' '));
+        $this->line("  Total registros en snapshots históricos: " . number_format($totalSnapshots, 0, '.', ' '));
+        $this->line("  Total eventos generados en auditoria_ruteo_cambios: " . number_format($totalAuditoria, 0, '.', ' '));
         $this->info("================================================================================");
 
         return Command::SUCCESS;

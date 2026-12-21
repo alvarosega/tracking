@@ -218,8 +218,8 @@ class ProcessVisitasIngestaAction
                     $alterado = true;
                     $discrepanciasFila[] = [
                         'tipo' => 'MONTO',
-                        'ant' => 'Bs ' . number_format($montoAnt, 2, '.', ''),
-                        'nuev' => 'Bs ' . number_format($montoNuevo, 2, '.', ''),
+                        'ant' => 'Bs ' . number_format($montoAnt, 2, '.', ' '),
+                        'nuev' => 'Bs ' . number_format($montoNuevo, 2, '.', ' '),
                         'm_ant' => $montoAnt,
                         'm_nuev' => $montoNuevo,
                     ];

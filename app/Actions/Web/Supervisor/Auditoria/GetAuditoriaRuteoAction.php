@@ -680,8 +680,8 @@ class GetAuditoriaRuteoAction
                     : 'Punto de venta suprimido de la base de ruteo.';
 
                 if ($historialVentas && ($historialVentas['total_5m'] ?? 0) > 0) {
-                    $prom = number_format((float) ($historialVentas['promedio_mensual'] ?? 0), 2, '.', ',');
-                    $tot = number_format((float) ($historialVentas['total_5m'] ?? 0), 2, '.', ',');
+                    $prom = number_format((float) ($historialVentas['promedio_mensual'] ?? 0), 2, '.', ' ');
+                    $tot = number_format((float) ($historialVentas['total_5m'] ?? 0), 2, '.', ' ');
                     $contextoImpacto = "Impacto comercial en riesgo: Promedio de Bs {$prom}/mes (Total 5 meses: Bs {$tot}).";
                     if (($historialVentas['promedio_mensual'] ?? 0) > 2000) {
                         $nivel = 'DANGER';

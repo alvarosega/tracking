@@ -4,6 +4,9 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from 'ziggy-js';
 import { Ziggy } from './ziggy';
 import axios from 'axios';
+import { installGlobalNumberFormat } from './Utils/formatNumber';
+
+installGlobalNumberFormat();
 
 window.axios = axios;
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';

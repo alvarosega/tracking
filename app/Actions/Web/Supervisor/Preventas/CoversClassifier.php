@@ -181,7 +181,7 @@ class CoversClassifier
             $resumenPartes[] = "Cover 2: {$cantPepsodent}u Pepsodent + {$toqueSedaBonifCant}u Toque de Seda 40ml bonif.";
         }
         if ($tieneCover3) {
-            $resumenPartes[] = "Cover 3: {$sedal40Cant}u Sedal 40ml (Bs " . number_format($sedal40DescTotal, 2) . " descuento 2x12)";
+            $resumenPartes[] = "Cover 3: {$sedal40Cant}u Sedal 40ml (Bs " . number_format($sedal40DescTotal, 2, '.', ' ') . " descuento 2x12)";
         }
         $resumenTexto = !empty($resumenPartes)
             ? implode(' | ', $resumenPartes)

@@ -48,12 +48,12 @@ class EvaluadorReglasAuditoriaService
         if ($total5m > 0 && ($ventasRecientes > 0 || $promedioMensual >= 300.0)) {
             $nivelRiesgo = 'ALTO';
             $codigo = 'INACTIVACION_ARBITRARIA';
-            $mensaje = 'CRÍTICO · Cliente Comprador Activo Inactivado (Promedio: Bs ' . number_format($promedioMensual, 2, '.', ',') . '/mes)';
+            $mensaje = 'CRÍTICO · Cliente Comprador Activo Inactivado (Promedio: Bs ' . number_format($promedioMensual, 2, '.', ' ') . '/mes)';
             $badgeCls = 'bg-[#FDF0EF] text-[#C9342C] border-[#FADCD5]';
         } elseif ($total5m > 0) {
             $nivelRiesgo = 'MEDIO';
             $codigo = 'INACTIVACION_CON_HISTORIA';
-            $mensaje = 'OBSERVACIÓN · Cliente con Venta Histórica Previa (Total 5M: Bs ' . number_format($total5m, 2, '.', ',') . ')';
+            $mensaje = 'OBSERVACIÓN · Cliente con Venta Histórica Previa (Total 5M: Bs ' . number_format($total5m, 2, '.', ' ') . ')';
             $badgeCls = 'bg-[#FFF8E6] text-[#B7791F] border-[#FCE8B3]';
         } else {
             $nivelRiesgo = 'BAJO';
@@ -95,7 +95,7 @@ class EvaluadorReglasAuditoriaService
         } elseif ($promedioMensual >= 1000.0) {
             $nivelRiesgo = 'MEDIO';
             $codigo = 'TRASLADO_CLIENTE_CLAVE';
-            $mensaje = 'CLIENTE CLAVE · Transferencia de Alto Volumen (Bs ' . number_format($promedioMensual, 2, '.', ',') . '/mes)';
+            $mensaje = 'CLIENTE CLAVE · Transferencia de Alto Volumen (Bs ' . number_format($promedioMensual, 2, '.', ' ') . '/mes)';
             $badgeCls = 'bg-[#EBF5FF] text-[#0071E3] border-[#B3D7FF]';
         } else {
             $nivelRiesgo = 'BAJO';
@@ -216,12 +216,12 @@ class EvaluadorReglasAuditoriaService
         if ($tipo === 'NUEVO' && $total5m > 0) {
             $nivelRiesgo = 'ALTO';
             $codigo = 'FALSA_ALTA_CON_VENTAS';
-            $mensaje = 'ALERTA CRÍTICA · Registrado como NUEVO pero tiene Ventas Históricas (Bs ' . number_format($total5m, 2, '.', ',') . ')';
+            $mensaje = 'ALERTA CRÍTICA · Registrado como NUEVO pero tiene Ventas Históricas (Bs ' . number_format($total5m, 2, '.', ' ') . ')';
             $badgeCls = 'bg-[#FDF0EF] text-[#C9342C] border-[#FADCD5]';
         } elseif ($tipo === 'REACTIVADO' && $total5m > 0) {
             $nivelRiesgo = 'MEDIO';
             $codigo = 'REACTIVADO_CON_VENTAS';
-            $mensaje = 'REACTIVADO · Histórico Previo de Bs ' . number_format($total5m, 2, '.', ',') . ' en 5 meses';
+            $mensaje = 'REACTIVADO · Histórico Previo de Bs ' . number_format($total5m, 2, '.', ' ') . ' en 5 meses';
             $badgeCls = 'bg-[#EBF5FF] text-[#0071E3] border-[#B3D7FF]';
         } elseif ($tipo === 'NUEVO') {
             $nivelRiesgo = 'BAJO';
