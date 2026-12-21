@@ -81,20 +81,102 @@ body {
     inset 0 -1px 0 0 rgba(147, 197, 253, 0.30) !important;
 }
 
-/* Barra Lateral y Paneles Fijos */
-.apple-glass-sidebar {
-  background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(226, 240, 255, 0.30) 100%
-  ) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(220%) brightness(1.03) !important;
-  backdrop-filter: blur(28px) saturate(220%) brightness(1.03) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.75) !important;
+/* Barra Lateral con Neumorphism Suave (armónico con la paleta azul fría) */
+.neu-sidebar {
+  background: #E6EEF8 !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.72) !important;
   box-shadow:
-    inset 1px 1px 0 0 rgba(255, 255, 255, 0.92),
-    inset -1px 0 0 0 rgba(0, 113, 227, 0.10),
-    12px 0 36px -8px rgba(15, 38, 84, 0.14) !important;
+    8px 0 24px -4px rgba(140, 162, 192, 0.42),
+    inset -1px 0 0 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+.neu-surface-raised {
+  background: linear-gradient(145deg, #ECF3FC, #DCE6F4);
+  box-shadow:
+    4px 4px 9px rgba(160, 179, 204, 0.50),
+    -4px -4px 9px rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.neu-btn {
+  background: linear-gradient(145deg, #EDF4FC, #DCE6F4);
+  box-shadow:
+    3px 3px 6px rgba(160, 179, 204, 0.48),
+    -3px -3px 6px rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.60);
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.neu-btn:hover {
+  box-shadow:
+    4px 4px 8px rgba(154, 174, 201, 0.54),
+    -4px -4px 8px rgba(255, 255, 255, 0.96);
+}
+.neu-btn:active,
+.neu-btn-pressed {
+  background: linear-gradient(145deg, #DCE6F4, #ECF3FC);
+  box-shadow:
+    inset 3px 3px 6px rgba(155, 175, 202, 0.56),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.92);
+  border-color: rgba(191, 219, 254, 0.45);
+}
+
+.neu-nav-item {
+  background: #E6EEF8;
+  box-shadow:
+    3px 3px 7px rgba(160, 179, 204, 0.44),
+    -3px -3px 7px rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  color: #3A3A3C;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.neu-nav-item:hover {
+  background: linear-gradient(145deg, #ECF3FC, #DFE9F6);
+  color: #1D1D1F;
+  box-shadow:
+    4px 4px 9px rgba(154, 174, 201, 0.50),
+    -4px -4px 9px rgba(255, 255, 255, 0.95);
+}
+.neu-nav-item:active {
+  box-shadow:
+    inset 3px 3px 6px rgba(155, 175, 202, 0.52),
+    inset -3px -3px 6px rgba(255, 255, 255, 0.90);
+}
+
+.neu-nav-item-active {
+  background: linear-gradient(145deg, #DCE6F4, #EDF4FC);
+  box-shadow:
+    inset 3px 3px 7px rgba(152, 173, 202, 0.58),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(0, 113, 227, 0.18);
+  color: #0071E3;
+}
+
+.neu-submenu-tray {
+  background: #E1EAF6;
+  box-shadow:
+    inset 3px 3px 7px rgba(156, 176, 204, 0.48),
+    inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+.neu-sub-item {
+  color: #5A6270;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.neu-sub-item:hover {
+  color: #1D1D1F;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.neu-sub-item-active {
+  background: linear-gradient(145deg, #EEF5FD, #DFE9F6);
+  color: #0071E3;
+  font-weight: 700;
+  box-shadow:
+    2.5px 2.5px 5px rgba(156, 176, 204, 0.46),
+    -2.5px -2.5px 5px rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.70);
 }
 
 /* Barra Superior */

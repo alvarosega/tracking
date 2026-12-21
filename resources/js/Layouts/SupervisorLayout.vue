@@ -103,7 +103,7 @@
     <aside
       @mouseenter="onSidebarMouseEnter"
       @mouseleave="onSidebarMouseLeave"
-      class="fixed top-0 left-0 bottom-0 z-[1100] apple-glass-sidebar flex flex-col justify-between transition-all duration-200 ease-out h-[100dvh] w-[82vw] max-w-[300px] md:w-64 md:max-w-none"
+      class="fixed top-0 left-0 bottom-0 z-[1100] neu-sidebar flex flex-col justify-between transition-all duration-200 ease-out h-[100dvh] w-[82vw] max-w-[300px] md:w-64 md:max-w-none"
       :class="[
         // Móvil: drawer táctil
         isMobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
@@ -111,16 +111,16 @@
         isSidebarPinned
           ? 'md:sticky md:translate-x-0 md:shadow-none md:z-40'
           : (isHoverExpanded
-              ? 'md:fixed md:translate-x-0 md:shadow-[12px_0_38px_rgba(15,23,42,0.16)]'
+              ? 'md:fixed md:translate-x-0 md:shadow-[14px_0_38px_rgba(15,38,84,0.18)]'
               : 'md:fixed md:-translate-x-full md:shadow-none md:pointer-events-none')
       ]"
     >
       <div class="flex flex-col flex-1 min-h-0 safe-top">
         <!-- Logo / Header de Marca del Sidebar -->
-        <div class="h-14 border-b border-white/60 flex items-center justify-between shrink-0 bg-white/40 px-3.5">
+        <div class="h-14 border-b border-white/70 flex items-center justify-between shrink-0 px-3.5">
           <!-- Título y Badge -->
           <div class="flex items-center space-x-2.5 truncate">
-            <div class="w-7 h-7 rounded-lg bg-[#0071E3] text-white flex items-center justify-center font-mono text-xs font-bold shadow-xs shrink-0">
+            <div class="w-7 h-7 rounded-[9px] bg-[#0071E3] text-white flex items-center justify-center font-mono text-xs font-bold shadow-[2px_2px_6px_rgba(0,113,227,0.38),-2px_-2px_5px_rgba(255,255,255,0.85)] shrink-0">
               SV
             </div>
             <div class="truncate">
@@ -141,8 +141,8 @@
           <button
             type="button"
             @click="toggleSidebarPin"
-            class="hidden md:flex items-center justify-center w-7 h-7 rounded-[8px] apple-control-pill active:scale-95 transition-all cursor-pointer shrink-0"
-            :class="isSidebarPinned ? 'text-[#0071E3] bg-[#0071E3]/10 border-[#0071E3]/30' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
+            class="hidden md:flex items-center justify-center w-7 h-7 rounded-[9px] neu-btn cursor-pointer shrink-0"
+            :class="isSidebarPinned ? 'neu-btn-pressed text-[#0071E3]' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             :title="isSidebarPinned ? 'Desfijar menú (ocultar automáticamente al quitar el mouse)' : 'Fijar menú lateral'"
           >
             <svg v-if="isSidebarPinned" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
@@ -157,7 +157,7 @@
           <button
             type="button"
             @click="isMobileMenuOpen = false"
-            class="md:hidden text-[#6E6E73] hover:text-[#1D1D1F] p-1.5 rounded-lg active:scale-95 cursor-pointer apple-control-pill"
+            class="md:hidden text-[#6E6E73] hover:text-[#1D1D1F] p-1.5 rounded-[9px] cursor-pointer neu-btn"
             aria-label="Cerrar menú"
           >
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -167,7 +167,7 @@
         </div>
 
         <!-- Lista de Navegación del Sidebar -->
-        <nav class="p-2 md:p-2.5 space-y-1 overflow-y-auto flex-1 scroll-touch custom-scroll">
+        <nav class="p-3 space-y-2 overflow-y-auto flex-1 scroll-touch custom-scroll">
           <template v-for="item in visibleMainMenu" :key="item.id">
             <div>
               <!-- Ítem con submódulos: el título completo actúa como acordeón desplegable (no navega) -->
@@ -175,10 +175,8 @@
                 v-if="getVisibleSubmodules(item).length > 0"
                 type="button"
                 @click="toggleSubmenu(item.id)"
-                class="w-full group flex items-center justify-between text-xs font-medium rounded-lg transition-all px-3 py-2 cursor-pointer text-left select-none"
-                :class="isItemActive(item)
-                  ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] font-semibold'
-                  : 'text-ink-secondary hover:text-ink hover:bg-white/60'"
+                class="w-full group flex items-center justify-between text-xs font-semibold rounded-[12px] px-3 py-2.5 cursor-pointer text-left select-none"
+                :class="isItemActive(item) ? 'neu-nav-item-active font-bold' : 'neu-nav-item'"
                 :title="item.name"
                 :aria-expanded="isSubmenuExpanded(item.id)"
               >
@@ -186,11 +184,11 @@
                   <!-- Iconos SVG minimalistas -->
                   <svg
                     class="w-4 h-4 shrink-0 transition-colors"
-                    :class="isItemActive(item) ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'"
+                    :class="isItemActive(item) ? 'text-[#0071E3]' : 'text-[#6E6E73] group-hover:text-[#0071E3]'"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
-                    stroke-width="1.8"
+                    stroke-width="1.9"
                   >
                     <path v-if="item.id === 'inicio'" stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                     <path v-else-if="item.id === 'ruteo'" stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934a1.12 1.12 0 01-1.006 0L9.503 3.31a1.12 1.12 0 00-1.006 0L3.623 5.748A1.125 1.125 0 003 6.754v12.37c0 .836.88 1.38 1.628 1.006l3.869-1.934a1.12 1.12 0 011.006 0l4.994 2.497a1.12 1.12 0 001.006 0z" />
@@ -230,20 +228,18 @@
                 v-else
                 :href="getRouteHref(item)"
                 @click="onNavLinkClick"
-                class="group flex items-center justify-between text-xs font-medium rounded-lg transition-all px-3 py-2"
-                :class="isItemActive(item)
-                  ? 'bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] font-semibold'
-                  : 'text-ink-secondary hover:text-ink hover:bg-white/60'"
+                class="group flex items-center justify-between text-xs font-semibold rounded-[12px] px-3 py-2.5"
+                :class="isItemActive(item) ? 'neu-nav-item-active font-bold' : 'neu-nav-item'"
                 :title="item.name"
               >
                 <div class="flex items-center space-x-2.5 flex-1 min-w-0">
                   <svg
                     class="w-4 h-4 shrink-0 transition-colors"
-                    :class="isItemActive(item) ? 'text-white' : 'text-slate-400 group-hover:text-slate-700'"
+                    :class="isItemActive(item) ? 'text-[#0071E3]' : 'text-[#6E6E73] group-hover:text-[#0071E3]'"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
-                    stroke-width="1.8"
+                    stroke-width="1.9"
                   >
                     <path v-if="item.id === 'inicio'" stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                     <path v-else stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
@@ -252,10 +248,10 @@
                 </div>
               </Link>
 
-              <!-- Lista de Submódulos Desplegables (lateral/drawer) -->
+              <!-- Lista de Submódulos Desplegables en bandeja Neumorphic inset -->
               <div
                 v-if="getVisibleSubmodules(item).length > 0 && isSubmenuExpanded(item.id)"
-                class="pl-6 pr-1 py-1 space-y-0.5 border-l-2 border-black/[0.08] ml-4 mt-0.5 block"
+                class="mt-2 mx-1 p-1.5 space-y-1 rounded-[12px] neu-submenu-tray block"
               >
                 <template v-for="(sub, subIdx) in getVisibleSubmodules(item)" :key="sub.id || sub.route">
                   <!-- Separador de grupo si corresponde -->
@@ -267,14 +263,12 @@
                   </div>
                   <Link
                     :href="resolveSubRoute(sub)"
-                    class="flex items-center justify-between px-2.5 py-1.5 text-[11px] rounded-[7px] transition-colors"
-                    :class="isSubActive(sub)
-                      ? 'bg-[#0071E3]/10 text-[#0071E3] font-bold'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-white/50 font-medium'"
+                    class="flex items-center justify-between px-2.5 py-1.5 text-[11px] rounded-[9px]"
+                    :class="isSubActive(sub) ? 'neu-sub-item-active' : 'neu-sub-item font-medium'"
                     @click="onNavLinkClick"
                   >
                     <span class="truncate">{{ sub.name }}</span>
-                    <span v-if="isSubActive(sub)" class="w-1.5 h-1.5 rounded-full bg-[#0071E3] shrink-0"></span>
+                    <span v-if="isSubActive(sub)" class="w-1.5 h-1.5 rounded-full bg-[#0071E3] shadow-[0_0_6px_rgba(0,113,227,0.75)] shrink-0"></span>
                   </Link>
                 </template>
               </div>
@@ -283,9 +277,9 @@
         </nav>
       </div>
 
-      <!-- Footer de Sesión Minimalista -->
-      <div class="p-2.5 md:p-3 border-t border-white/60 bg-white/30 shrink-0 safe-bottom">
-        <div class="apple-control-pill rounded-card p-2 flex items-center justify-between">
+      <!-- Footer de Sesión Neumorphic -->
+      <div class="p-3 border-t border-white/70 shrink-0 safe-bottom">
+        <div class="neu-surface-raised rounded-[14px] p-2.5 flex items-center justify-between">
           <!-- Datos de usuario -->
           <div class="overflow-hidden pr-2 block">
             <div class="flex items-center space-x-1.5">
@@ -318,7 +312,7 @@
             href="/logout"
             method="post"
             as="button"
-            class="p-2 text-ink-tertiary hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer active:scale-95 shrink-0"
+            class="p-2 text-ink-tertiary hover:text-rose-600 rounded-[10px] neu-btn cursor-pointer shrink-0"
             title="Cerrar Sesión"
           >
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
