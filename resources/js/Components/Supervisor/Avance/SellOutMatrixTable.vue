@@ -1,14 +1,14 @@
 <template>
   <section class="apple-glass-card rounded-[16px] border border-black/[0.06] shadow-xs overflow-hidden">
     <!-- Cabecera de la Matriz -->
-    <div class="px-4 py-3 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 bg-white/60">
+    <div class="px-3.5 py-2 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 bg-white/60">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
-        <h2 class="text-xs font-bold text-[#1D1D1F] uppercase tracking-tight">
+        <h2 class="text-[11.5px] font-bold text-[#1D1D1F] uppercase tracking-tight">
           Matriz Sell Out (TY vs LY)
         </h2>
-        <span class="text-[9.5px] font-mono font-semibold text-[#6E6E73] bg-black/[0.04] px-1.5 py-0.5 rounded">
-          {{ unidad }} · Δ {{ unidad }} · %
+        <span class="text-[9px] font-mono font-semibold text-[#6E6E73] bg-black/[0.04] px-1.5 py-0.5 rounded">
+          {{ unidad }} · % vs LY
         </span>
       </div>
 
@@ -53,12 +53,21 @@
       </div>
     </div>
 
-    <!-- Tabla Financiera Unificada (TY + % Crec arriba, LY abajo en cada celda) -->
+    <!-- Tabla Financiera Compacta (sin scroll horizontal en escritorio) -->
     <div class="overflow-x-auto custom-scroll">
-      <table class="w-full text-left border-separate border-spacing-0 text-[11.5px]">
+      <table
+        class="w-full table-fixed text-left border-separate border-spacing-0"
+        :class="esDenso ? 'min-w-[780px]' : 'min-w-[540px]'"
+      >
+        <colgroup>
+          <col :class="nivelesActivos.cliente ? 'w-[220px]' : 'w-[156px]'" />
+          <col v-for="m in meses" :key="'col-' + m.key" />
+          <col class="w-[106px]" />
+        </colgroup>
+
         <thead>
-          <tr class="bg-[#F8F8FA] text-[#6E6E73] text-[10px] font-bold uppercase tracking-wider">
-            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2.5 px-4 border-b border-r border-black/[0.08] min-w-[300px] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F]">
+          <tr class="bg-[#F8F8FA] text-[#6E6E73] text-[9.5px] font-bold uppercase tracking-wider">
+            <th class="sticky left-0 z-30 bg-[#F8F8FA] py-2 px-2.5 border-b border-r border-black/[0.08] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] text-[#1D1D1F] truncate">
               {{ tituloColumnaNiveles }}
             </th>
             <th
@@ -66,18 +75,18 @@
               :key="m.key"
               @mouseenter="$emit('update:hoverMesIdx', idx)"
               @mouseleave="$emit('update:hoverMesIdx', null)"
-              class="py-2.5 px-3 text-right border-b border-black/[0.08] whitespace-nowrap font-mono transition-colors"
+              class="py-2 px-1 text-right border-b border-black/[0.08] whitespace-nowrap font-mono transition-colors"
               :class="hoverMesIdx === idx ? 'bg-blue-50/70 text-[#0071E3]' : ''"
               :title="`${m.etiqueta} vs ${m.etiqueta_ly}`"
             >
-              <div class="text-[#1D1D1F]" :class="hoverMesIdx === idx ? '!text-[#0071E3]' : ''">
+              <div class="text-[#1D1D1F] leading-tight" :class="[hoverMesIdx === idx ? '!text-[#0071E3]' : '', esDenso ? 'text-[9.5px]' : 'text-[10px]']">
                 {{ m.nombre }} {{ String(m.anio).slice(2) }}
               </div>
-              <div v-if="!m.es_cerrado" class="text-[8.5px] font-sans font-semibold text-[#0071E3] normal-case tracking-normal">
+              <div v-if="!m.es_cerrado" class="text-[8px] font-sans font-semibold text-[#0071E3] normal-case tracking-normal leading-tight">
                 al {{ m.ty_fin.slice(8, 10) }}
               </div>
             </th>
-            <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2.5 px-4 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]" title="Monto acumulado, Drop Size y Clientes únicos del periodo">
+            <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2 px-2 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]" title="Monto acumulado, % crecimiento y diferencia vs LY">
               Total
             </th>
           </tr>
@@ -85,7 +94,7 @@
 
         <tbody class="divide-y divide-black/[0.05] bg-white font-mono tabular-nums">
           <!-- ══════════════════════════════════════════════════════════════════ -->
-          <!-- NIVEL 0: SELL OUT UNIFICADO (TY vs LY juntos en cada columna)      -->
+          <!-- NIVEL 0: SELL OUT UNIFICADO                                        -->
           <!-- ══════════════════════════════════════════════════════════════════ -->
           <tr
             @click="$emit('seleccionar', null)"
@@ -93,20 +102,20 @@
             :class="!seleccion ? 'bg-blue-50/30' : 'hover:bg-blue-50/20'"
           >
             <td
-              class="sticky left-0 z-20 py-2.5 pl-3 pr-3.5 font-sans border-r border-black/[0.08] border-l-[3px] border-l-[#0071E3] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap transition-colors"
+              class="sticky left-0 z-20 py-1.5 pl-2 pr-2 font-sans border-r border-black/[0.08] border-l-[3px] border-l-[#0071E3] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.06)] whitespace-nowrap transition-colors overflow-hidden"
               :class="!seleccion ? 'bg-[#F3F8FF]' : 'bg-white group-hover:bg-[#F9FBFF]'"
             >
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1 min-w-0">
                   <button
                     v-if="nivelesActivos.cluster && clusters.length > 0"
                     type="button"
                     @click.stop="sellOutExpandido = !sellOutExpandido"
-                    class="w-5 h-5 rounded-[6px] hover:bg-black/[0.07] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                    class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#6E6E73] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
                     :title="sellOutExpandido ? 'Colapsar clusters' : 'Desplegar clusters'"
                   >
                     <svg
-                      class="w-3.5 h-3.5 transition-transform duration-150"
+                      class="w-3 h-3 transition-transform duration-150"
                       :class="sellOutExpandido ? 'rotate-90 text-[#0071E3]' : ''"
                       fill="none"
                       stroke="currentColor"
@@ -115,14 +124,14 @@
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
                   </button>
-                  <div>
-                    <div class="font-bold text-[12px] text-[#1D1D1F] leading-tight">ONE</div>
-                    <div class="text-[9.5px] font-medium text-[#86868B] leading-tight">Monto · Drop · Clientes</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-[11px] text-[#1D1D1F] leading-tight truncate">ONE</div>
+                    <div class="text-[8.5px] font-medium text-[#86868B] leading-tight truncate">TY · % vs LY</div>
                   </div>
                 </div>
                 <span
                   v-if="clusters.length > 0"
-                  class="text-[9.5px] font-mono font-semibold text-[#6E6E73] bg-black/[0.045] px-1.5 py-0.5 rounded-[5px]"
+                  class="text-[9px] font-mono font-semibold text-[#6E6E73] bg-black/[0.045] px-1 py-0.5 rounded shrink-0"
                 >
                   {{ clusters.length }}
                 </span>
@@ -134,48 +143,38 @@
               :key="'so-' + m.key"
               @mouseenter="$emit('update:hoverMesIdx', idx)"
               @mouseleave="$emit('update:hoverMesIdx', null)"
-              class="py-2 px-3 text-right whitespace-nowrap transition-colors"
+              class="py-1.5 px-1 text-right whitespace-nowrap transition-colors overflow-hidden"
               :class="hoverMesIdx === idx ? 'bg-blue-50/50' : ''"
               :title="tooltipNodo(sellOut, 'ONE Total', m)"
             >
-              <div class="inline-flex flex-col items-end">
-                <div class="inline-flex items-center justify-end gap-1.5">
-                  <span class="font-bold text-[#1D1D1F]">{{ formatNum(valorMesDe(sellOut, m.key).ty) }}</span>
-                  <span
-                    class="min-w-[44px] text-right text-[9.5px] font-bold px-1 py-0.5 rounded-[4px] bg-blue-50/80 text-[#0071E3]"
-                    title="Drop Size"
-                  >
-                    {{ formatDecimal(valorMesDe(sellOut, m.key).drop_size_ty) }}
-                  </span>
-                </div>
-                <div class="inline-flex items-center justify-end gap-1.5 text-[10px] text-[#86868B] mt-0.5">
-                  <span>{{ formatNum(valorMesDe(sellOut, m.key).clientes_ty) }} cli.</span>
-                  <span class="min-w-[44px]"></span>
-                </div>
+              <div class="flex flex-col items-end leading-tight">
+                <span class="font-bold text-[#1D1D1F]" :class="claseNumeroMes">
+                  {{ formatNum(valorMesDe(sellOut, m.key).ty) }}
+                </span>
+                <span class="text-[8.5px] font-bold mt-0.5" :class="colorVariacion(valorMesDe(sellOut, m.key).crec_pct)">
+                  {{ formatPct(valorMesDe(sellOut, m.key).crec_pct) }}
+                </span>
               </div>
             </td>
 
-            <!-- Total Consolidado del Periodo (TY, % Crec y Δ Bs) -->
+            <!-- Total Consolidado del Periodo -->
             <td
-              class="sticky right-0 z-20 py-2 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]"
+              class="sticky right-0 z-20 py-1.5 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)] overflow-hidden"
               :class="!seleccion ? 'bg-[#EDF5FF]' : 'bg-[#F8F8FA]'"
               :title="`TY: ${unidad} ${formatNum(sellOut.total_ty)} | LY: ${unidad} ${formatNum(sellOut.total_ly)} | Δ: ${formatDelta(sellOut.dif_total)} | Drop: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} | Cli: ${formatNum(sellOut.clientes_ty)}`"
             >
-              <div class="inline-flex flex-col items-end">
-                <div class="inline-flex items-center justify-end gap-1.5">
-                  <span class="font-bold text-[#1D1D1F]">{{ formatNum(sellOut.total_ty) }}</span>
-                  <span
-                    class="min-w-[46px] text-right text-[10px] font-bold px-1.5 py-0.5 rounded-[5px]"
-                    :class="pillCrecimiento(sellOut.crec_total_pct)"
-                  >
+              <div class="flex flex-col items-end leading-tight">
+                <span class="font-bold text-[#1D1D1F]" :class="claseNumeroTotal">
+                  {{ formatNum(sellOut.total_ty) }}
+                </span>
+                <div class="inline-flex items-center justify-end gap-1 text-[8.5px] font-bold mt-0.5">
+                  <span :class="colorVariacion(sellOut.crec_total_pct)">
                     {{ formatPct(sellOut.crec_total_pct) }}
                   </span>
-                </div>
-                <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] mt-0.5">
-                  <span class="font-semibold" :class="colorVariacion(sellOut.dif_total)">
-                    {{ formatDelta(sellOut.dif_total) }}
+                  <span class="text-[#86868B] font-normal">·</span>
+                  <span :class="colorVariacion(sellOut.dif_total)">
+                    {{ formatDeltaCompacto(sellOut.dif_total) }}
                   </span>
-                  <span class="text-[#86868B]">· {{ formatNum(sellOut.clientes_ty) }} cli.</span>
                 </div>
               </div>
             </td>
@@ -192,20 +191,20 @@
                 :class="esClusterActivo(cl.cluster) ? 'bg-blue-50/45' : 'bg-[#FAFAFC]/70 hover:bg-blue-50/25'"
               >
                 <td
-                  class="sticky left-0 z-20 py-2 pl-6 pr-3.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap transition-colors"
+                  class="sticky left-0 z-20 py-1.5 pl-3.5 pr-2 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.04)] whitespace-nowrap transition-colors overflow-hidden"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC] group-hover:bg-[#F3F8FF]'"
                 >
-                  <div class="flex items-center justify-between gap-2 pl-2 border-l-2 border-black/[0.09]">
-                    <div class="flex items-center gap-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1 pl-1.5 border-l-2 border-black/[0.09] min-w-0">
+                    <div class="flex items-center gap-0.5 min-w-0">
                       <button
                         v-if="nivelesActivos.ruta && cl.rutas?.length"
                         type="button"
                         @click.stop="toggleCluster(cl.cluster)"
-                        class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                        class="w-3.5 h-3.5 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
                         :title="estaClusterExpandido(cl.cluster) ? 'Ocultar rutas' : 'Desplegar rutas'"
                       >
                         <svg
-                          class="w-3 h-3 transition-transform duration-150"
+                          class="w-2.5 h-2.5 transition-transform duration-150"
                           :class="estaClusterExpandido(cl.cluster) ? 'rotate-90 text-[#0071E3]' : ''"
                           fill="none"
                           stroke="currentColor"
@@ -214,18 +213,18 @@
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                         </svg>
                       </button>
-                      <span v-else class="w-4 h-4 shrink-0"></span>
                       <span
-                        class="text-[11.5px] truncate"
+                        class="text-[10.5px] truncate"
                         :class="esClusterActivo(cl.cluster) ? 'text-[#0071E3] font-bold' : 'text-[#1D1D1F] font-semibold'"
+                        :title="cl.cluster"
                       >
                         {{ cl.cluster }}
                       </span>
-                      <span v-if="nivelesActivos.ruta && cl.rutas?.length" class="text-[9px] font-mono text-[#86868B]">
+                      <span v-if="nivelesActivos.ruta && cl.rutas?.length" class="text-[8.5px] font-mono text-[#86868B] shrink-0">
                         ({{ cl.rutas.length }})
                       </span>
                     </div>
-                    <span class="text-[9.5px] font-mono text-[#86868B] shrink-0" title="Participación sobre Sell Out TY">
+                    <span class="text-[8.5px] font-mono text-[#86868B] shrink-0" title="Participación sobre Sell Out TY">
                       {{ Number(cl.share_pct || 0).toFixed(1) }}%
                     </span>
                   </div>
@@ -236,48 +235,38 @@
                   :key="'cl-' + cl.cluster + '-' + m.key"
                   @mouseenter="$emit('update:hoverMesIdx', idx)"
                   @mouseleave="$emit('update:hoverMesIdx', null)"
-                  class="py-1.5 px-3 text-right whitespace-nowrap transition-colors"
+                  class="py-1.5 px-1 text-right whitespace-nowrap transition-colors overflow-hidden"
                   :class="hoverMesIdx === idx ? 'bg-blue-50/45' : ''"
                   :title="tooltipNodo(cl, cl.cluster, m)"
                 >
-                  <div class="inline-flex flex-col items-end">
-                    <div class="inline-flex items-center justify-end gap-1.5">
-                      <span class="font-semibold text-[#1D1D1F]">{{ formatNum(valorMesDe(cl, m.key).ty) }}</span>
-                      <span
-                        class="min-w-[44px] text-right text-[9.5px] font-semibold text-[#0071E3]"
-                        title="Drop Size"
-                      >
-                        {{ formatDecimal(valorMesDe(cl, m.key).drop_size_ty) }}
-                      </span>
-                    </div>
-                    <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#86868B]">
-                      <span>{{ formatNum(valorMesDe(cl, m.key).clientes_ty) }} cli.</span>
-                      <span class="min-w-[44px]"></span>
-                    </div>
+                  <div class="flex flex-col items-end leading-tight">
+                    <span class="font-semibold text-[#1D1D1F]" :class="claseNumeroMes">
+                      {{ formatNum(valorMesDe(cl, m.key).ty) }}
+                    </span>
+                    <span class="text-[8.5px] font-semibold mt-0.5" :class="colorVariacion(valorMesDe(cl, m.key).crec_pct)">
+                      {{ formatPct(valorMesDe(cl, m.key).crec_pct) }}
+                    </span>
                   </div>
                 </td>
 
                 <!-- Total Cluster -->
                 <td
-                  class="sticky right-0 z-20 py-1.5 px-4 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.05)]"
+                  class="sticky right-0 z-20 py-1.5 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.05)] overflow-hidden"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#F5F5F7]'"
                   :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)} | Δ: ${formatDelta(cl.dif_total)} | Drop: ${unidad} ${formatDecimal(cl.drop_size_ty)} | Cli: ${formatNum(cl.clientes_ty)}`"
                 >
-                  <div class="inline-flex flex-col items-end">
-                    <div class="inline-flex items-center justify-end gap-1.5">
-                      <span class="font-semibold text-[#1D1D1F]">{{ formatNum(cl.total_ty) }}</span>
-                      <span
-                        class="min-w-[46px] text-right text-[9.5px] font-bold"
-                        :class="colorVariacion(cl.crec_total_pct)"
-                      >
+                  <div class="flex flex-col items-end leading-tight">
+                    <span class="font-semibold text-[#1D1D1F]" :class="claseNumeroTotal">
+                      {{ formatNum(cl.total_ty) }}
+                    </span>
+                    <div class="inline-flex items-center justify-end gap-1 text-[8.5px] font-semibold mt-0.5">
+                      <span :class="colorVariacion(cl.crec_total_pct)">
                         {{ formatPct(cl.crec_total_pct) }}
                       </span>
-                    </div>
-                    <div class="inline-flex items-center justify-end gap-1.5 text-[9px]">
-                      <span class="font-semibold" :class="colorVariacion(cl.dif_total)">
-                        {{ formatDelta(cl.dif_total) }}
+                      <span class="text-[#AEAEB2] font-normal">·</span>
+                      <span :class="colorVariacion(cl.dif_total)">
+                        {{ formatDeltaCompacto(cl.dif_total) }}
                       </span>
-                      <span class="text-[#86868B]">· {{ formatNum(cl.clientes_ty) }} cli.</span>
                     </div>
                   </div>
                 </td>
@@ -294,21 +283,21 @@
                     :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-blue-50/45' : 'bg-white hover:bg-blue-50/20'"
                   >
                     <td
-                      class="sticky left-0 z-20 py-1.5 pl-10 pr-3.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors"
+                      class="sticky left-0 z-20 py-1 pl-5 pr-2 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.03)] whitespace-nowrap transition-colors overflow-hidden"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-white group-hover:bg-[#F9FBFF]'"
                     >
-                      <div class="flex items-center justify-between gap-2 pl-2 border-l border-black/[0.1]">
-                        <div class="flex items-center gap-1 min-w-0">
+                      <div class="flex items-center justify-between gap-1 pl-1.5 border-l border-black/[0.1] min-w-0">
+                        <div class="flex items-center gap-0.5 min-w-0">
                           <button
                             v-if="nivelesActivos.cliente"
                             type="button"
                             @click.stop="onToggleRuta(cl.cluster, rt.ruta)"
-                            class="w-4 h-4 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
+                            class="w-3.5 h-3.5 rounded hover:bg-black/[0.07] inline-flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer shrink-0"
                             :title="estaRutaExpandida(cl.cluster, rt.ruta) ? 'Ocultar clientes' : 'Desplegar clientes'"
                           >
                             <svg
                               v-if="estaCargandoRuta(cl.cluster, rt.ruta)"
-                              class="w-3 h-3 animate-spin text-[#0071E3]"
+                              class="w-2.5 h-2.5 animate-spin text-[#0071E3]"
                               fill="none"
                               viewBox="0 0 24 24"
                             >
@@ -317,7 +306,7 @@
                             </svg>
                             <svg
                               v-else
-                              class="w-3 h-3 transition-transform duration-150"
+                              class="w-2.5 h-2.5 transition-transform duration-150"
                               :class="estaRutaExpandida(cl.cluster, rt.ruta) ? 'rotate-90 text-[#0071E3]' : ''"
                               fill="none"
                               stroke="currentColor"
@@ -327,36 +316,37 @@
                             </svg>
                           </button>
                           <span
-                            class="text-[11px] truncate"
+                            class="text-[10px] truncate"
                             :class="esRutaActiva(cl.cluster, rt.ruta) ? 'text-[#0071E3] font-bold' : 'text-[#3A3A3C] font-medium'"
+                            :title="rt.ruta"
                           >
                             {{ rt.ruta }}
                           </span>
                           <span
                             v-if="clientesDeRuta(cl.cluster, rt.ruta).length > 0"
-                            class="text-[8.5px] font-mono text-[#AEAEB2]"
+                            class="text-[8px] font-mono text-[#AEAEB2] shrink-0"
                           >
                             ({{ clientesDeRuta(cl.cluster, rt.ruta).length }})
                           </span>
                           <button
                             type="button"
                             @click.stop="copiarClientesRuta(cl.cluster, rt.ruta)"
-                            class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-medium transition-colors cursor-pointer shrink-0"
+                            class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[8.5px] font-medium transition-colors cursor-pointer shrink-0"
                             :class="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`
                               ? 'bg-emerald-50 text-emerald-700 font-bold'
                               : 'text-[#86868B] hover:text-[#0071E3] hover:bg-black/[0.05]'"
                             :title="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}` ? 'Clientes copiados' : `Copiar todos los clientes de ${rt.ruta}`"
                           >
-                            <svg v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`" class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`" class="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                             </svg>
-                            <svg v-else class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg v-else class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                             </svg>
-                            <span v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`">Copiado</span>
+                            <span v-if="copiadoKey === `ruta-${claveRuta(cl.cluster, rt.ruta)}`">OK</span>
                           </button>
                         </div>
-                        <span class="text-[9px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro del cluster">
+                        <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro del cluster">
                           {{ Number(rt.share_pct || 0).toFixed(1) }}%
                         </span>
                       </div>
@@ -367,48 +357,38 @@
                       :key="'rt-' + cl.cluster + '-' + rt.ruta + '-' + m.key"
                       @mouseenter="$emit('update:hoverMesIdx', idx)"
                       @mouseleave="$emit('update:hoverMesIdx', null)"
-                      class="py-1.5 px-3 text-right text-[11px] whitespace-nowrap transition-colors"
+                      class="py-1 px-1 text-right whitespace-nowrap transition-colors overflow-hidden"
                       :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
                       :title="tooltipNodo(rt, `${cl.cluster} · ${rt.ruta}`, m)"
                     >
-                      <div class="inline-flex flex-col items-end">
-                        <div class="inline-flex items-center justify-end gap-1.5">
-                          <span class="text-[#1D1D1F] font-medium">{{ formatNum(valorMesDe(rt, m.key).ty) }}</span>
-                          <span
-                            class="min-w-[44px] text-right text-[9px] font-semibold text-[#0071E3]"
-                            title="Drop Size"
-                          >
-                            {{ formatDecimal(valorMesDe(rt, m.key).drop_size_ty) }}
-                          </span>
-                        </div>
-                        <div class="inline-flex items-center justify-end gap-1.5 text-[9.5px] text-[#AEAEB2]">
-                          <span>{{ formatNum(valorMesDe(rt, m.key).clientes_ty) }} cli.</span>
-                          <span class="min-w-[44px]"></span>
-                        </div>
+                      <div class="flex flex-col items-end leading-tight">
+                        <span class="text-[#1D1D1F] font-medium" :class="claseNumeroMes">
+                          {{ formatNum(valorMesDe(rt, m.key).ty) }}
+                        </span>
+                        <span class="text-[8.5px] font-semibold mt-0.5" :class="colorVariacion(valorMesDe(rt, m.key).crec_pct)">
+                          {{ formatPct(valorMesDe(rt, m.key).crec_pct) }}
+                        </span>
                       </div>
                     </td>
 
                     <!-- Total Ruta -->
                     <td
-                      class="sticky right-0 z-20 py-1.5 px-4 text-right text-[11px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.04)]"
+                      class="sticky right-0 z-20 py-1 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.04)] overflow-hidden"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
                       :title="`TY: ${unidad} ${formatNum(rt.total_ty)} | LY: ${unidad} ${formatNum(rt.total_ly)} | Δ: ${formatDelta(rt.dif_total)} | Drop: ${unidad} ${formatDecimal(rt.drop_size_ty)} | Cli: ${formatNum(rt.clientes_ty)}`"
                     >
-                      <div class="inline-flex flex-col items-end">
-                        <div class="inline-flex items-center justify-end gap-1.5">
-                          <span class="font-medium text-[#1D1D1F]">{{ formatNum(rt.total_ty) }}</span>
-                          <span
-                            class="min-w-[46px] text-right text-[9px] font-bold"
-                            :class="colorVariacion(rt.crec_total_pct)"
-                          >
+                      <div class="flex flex-col items-end leading-tight">
+                        <span class="font-medium text-[#1D1D1F]" :class="claseNumeroTotal">
+                          {{ formatNum(rt.total_ty) }}
+                        </span>
+                        <div class="inline-flex items-center justify-end gap-1 text-[8.5px] font-semibold mt-0.5">
+                          <span :class="colorVariacion(rt.crec_total_pct)">
                             {{ formatPct(rt.crec_total_pct) }}
                           </span>
-                        </div>
-                        <div class="inline-flex items-center justify-end gap-1.5 text-[9px]">
-                          <span class="font-semibold" :class="colorVariacion(rt.dif_total)">
-                            {{ formatDelta(rt.dif_total) }}
+                          <span class="text-[#AEAEB2] font-normal">·</span>
+                          <span :class="colorVariacion(rt.dif_total)">
+                            {{ formatDeltaCompacto(rt.dif_total) }}
                           </span>
-                          <span class="text-[#AEAEB2]">· {{ formatNum(rt.clientes_ty) }} cli.</span>
                         </div>
                       </div>
                     </td>
@@ -422,7 +402,7 @@
                     <tr v-if="estaCargandoRuta(cl.cluster, rt.ruta)" class="bg-[#FCFDFE]">
                       <td
                         :colspan="meses.length + 2"
-                        class="sticky left-0 z-20 py-2.5 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]"
+                        class="sticky left-0 z-20 py-2 pl-8 pr-3 font-sans text-[10px] text-[#86868B]"
                       >
                         <div class="inline-flex items-center gap-2">
                           <span class="w-3 h-3 border-2 border-[#0071E3] border-t-transparent rounded-full animate-spin"></span>
@@ -437,7 +417,7 @@
                       class="bg-[#F8F9FB]"
                     >
                       <td
-                        class="sticky left-0 z-20 bg-[#F8F9FB] py-1.5 pl-16 pr-3.5 font-sans border-r border-black/[0.07]"
+                        class="sticky left-0 z-20 bg-[#F8F9FB] py-1 pl-7 pr-2 font-sans border-r border-black/[0.07]"
                       >
                         <input
                           :value="filtroClienteRuta(cl.cluster, rt.ruta)"
@@ -445,10 +425,10 @@
                           @click.stop
                           type="text"
                           placeholder="Filtrar cliente..."
-                          class="w-full px-2 py-1 text-[10.5px] bg-white border border-black/[0.08] rounded-[6px] focus:outline-none focus:border-[#0071E3] text-[#1D1D1F] placeholder-[#AEAEB2]"
+                          class="w-full px-1.5 py-0.5 text-[10px] bg-white border border-black/[0.08] rounded-[5px] focus:outline-none focus:border-[#0071E3] text-[#1D1D1F] placeholder-[#AEAEB2]"
                         />
                       </td>
-                      <td :colspan="meses.length + 1" class="bg-[#F8F9FB] px-3 py-1.5 font-sans text-[10px] text-[#86868B]">
+                      <td :colspan="meses.length + 1" class="bg-[#F8F9FB] px-2 py-1 font-sans text-[9.5px] text-[#86868B]">
                         {{ clientesFiltradosDeRuta(cl.cluster, rt.ruta).length }} de {{ clientesDeRuta(cl.cluster, rt.ruta).length }} clientes
                       </td>
                     </tr>
@@ -463,13 +443,13 @@
                         :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-blue-50/45' : 'bg-[#FCFDFE] hover:bg-blue-50/20'"
                       >
                         <td
-                          class="sticky left-0 z-20 py-1.5 pl-16 pr-3.5 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.02)] whitespace-nowrap transition-colors"
+                          class="sticky left-0 z-20 py-1 pl-7 pr-2 font-sans border-r border-black/[0.07] shadow-[2px_0_6px_-2px_rgba(0,0,0,0.02)] whitespace-nowrap transition-colors overflow-hidden"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FCFDFE] group-hover:bg-[#F9FBFF]'"
                         >
-                          <div class="flex items-center justify-between gap-2 pl-2.5 border-l border-dashed border-black/[0.12]">
-                            <div class="flex items-center gap-1 min-w-0">
+                          <div class="flex items-center justify-between gap-1 pl-1.5 border-l border-dashed border-black/[0.12] min-w-0">
+                            <div class="flex items-center gap-0.5 min-w-0">
                               <span
-                                class="text-[10.5px] truncate max-w-[165px]"
+                                class="text-[9.5px] truncate"
                                 :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'text-[#0071E3] font-bold' : 'text-[#6E6E73]'"
                                 :title="cli.cliente_id > 0 ? `${cli.cliente} (${cli.cliente_id})` : cli.cliente"
                               >
@@ -479,30 +459,24 @@
                                 v-if="cli.cliente_id > 0"
                                 type="button"
                                 @click.stop="copiarCodigoCliente(cli)"
-                                class="inline-flex items-center gap-0.5 px-1 py-0.5 rounded font-mono text-[9.5px] transition-colors cursor-pointer shrink-0"
+                                class="inline-flex items-center gap-0.5 px-0.5 py-0.2 rounded font-mono text-[8.5px] transition-colors cursor-pointer shrink-0"
                                 :class="copiadoKey === `cli-${cli.cliente_key}`
                                   ? 'bg-emerald-50 text-emerald-700 font-bold'
                                   : 'text-[#86868B] hover:text-[#0071E3] hover:bg-blue-50/70'"
                                 :title="copiadoKey === `cli-${cli.cliente_key}` ? 'Código copiado' : `Copiar código ${cli.cliente_id}`"
                               >
                                 <span>({{ cli.cliente_id }})</span>
-                                <svg v-if="copiadoKey === `cli-${cli.cliente_key}`" class="w-2.5 h-2.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                                </svg>
-                                <svg v-else class="w-2.5 h-2.5 opacity-60 group-hover:opacity-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                </svg>
                               </button>
                               <span
                                 v-if="cli.estado"
-                                class="px-1.5 py-0.2 rounded text-[8.5px] font-bold uppercase tracking-tight shrink-0 border"
+                                class="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase tracking-tight shrink-0 border"
                                 :class="claseEstadoCliente(cli.estado)"
                                 :title="`Estado en padrón: ${cli.estado}`"
                               >
-                                {{ cli.estado }}
+                                {{ cli.estado.slice(0, 3) }}
                               </span>
                             </div>
-                            <span class="text-[8.5px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
+                            <span class="text-[8px] font-mono text-[#AEAEB2] shrink-0" title="Participación dentro de la ruta">
                               {{ Number(cli.share_pct || 0).toFixed(1) }}%
                             </span>
                           </div>
@@ -513,61 +487,53 @@
                           :key="'cli-' + cli.cliente_key + '-' + m.key"
                           @mouseenter="$emit('update:hoverMesIdx', idx)"
                           @mouseleave="$emit('update:hoverMesIdx', null)"
-                          class="py-1.5 px-3 text-right text-[10.5px] whitespace-nowrap transition-colors"
+                          class="py-1 px-1 text-right whitespace-nowrap transition-colors overflow-hidden"
                           :class="hoverMesIdx === idx ? 'bg-blue-50/40' : ''"
                           :title="tooltipNodo(cli, `${cl.cluster} · ${rt.ruta} · ${cli.cliente}`, m, true)"
                         >
-                          <div class="inline-flex flex-col items-end">
-                            <div class="inline-flex items-center justify-end gap-1.5">
-                              <span class="text-[#3A3A3C]">{{ formatNum(valorMesDe(cli, m.key).ty) }}</span>
-                              <span
-                                class="min-w-[44px] text-right text-[9px] font-semibold text-[#0071E3]"
-                                title="Drop Size"
-                              >
-                                {{ formatDecimal(valorMesDe(cli, m.key).drop_size_ty) }}
-                              </span>
-                            </div>
-                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px] text-[#AEAEB2]">
-                              <span>{{ formatNum(valorMesDe(cli, m.key).facturas_ty) }} fac.</span>
-                              <span class="min-w-[44px]"></span>
-                            </div>
+                          <div class="flex flex-col items-end leading-tight">
+                            <span class="text-[#3A3A3C]" :class="claseNumeroMes">
+                              {{ formatNum(valorMesDe(cli, m.key).ty) }}
+                            </span>
+                            <span class="text-[8px] font-semibold mt-0.5" :class="colorVariacion(valorMesDe(cli, m.key).crec_pct)">
+                              {{ formatPct(valorMesDe(cli, m.key).crec_pct) }}
+                            </span>
                           </div>
                         </td>
 
                         <!-- Total Cliente -->
                         <td
-                          class="sticky right-0 z-20 py-1.5 px-4 text-right text-[10.5px] border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)]"
+                          class="sticky right-0 z-20 py-1 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)] overflow-hidden"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
                           :title="`TY: ${unidad} ${formatNum(cli.total_ty)} | LY: ${unidad} ${formatNum(cli.total_ly)} | Δ: ${formatDelta(cli.dif_total)} | Drop: ${unidad} ${formatDecimal(cli.drop_size_ty)} | Fac: ${formatNum(cli.facturas_ty)}`"
                         >
-                          <div class="inline-flex flex-col items-end">
-                            <div class="inline-flex items-center justify-end gap-1.5">
+                          <div class="flex flex-col items-end leading-tight">
+                            <div class="inline-flex items-center justify-end gap-1">
                               <span
                                 v-if="cli.total_ly > 0 && cli.total_ty <= 0"
-                                class="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200"
+                                class="px-1 rounded text-[7.5px] font-bold uppercase bg-rose-50 text-rose-700 border border-rose-200"
                               >
                                 Fuga
                               </span>
-                              <span class="font-medium text-[#3A3A3C]">{{ formatNum(cli.total_ty) }}</span>
-                              <span
-                                class="min-w-[46px] text-right text-[9px] font-bold"
-                                :class="colorVariacion(cli.crec_total_pct)"
-                              >
-                                {{ formatPct(cli.crec_total_pct) }}
+                              <span class="font-medium text-[#3A3A3C]" :class="claseNumeroTotal">
+                                {{ formatNum(cli.total_ty) }}
                               </span>
                             </div>
-                            <div class="inline-flex items-center justify-end gap-1.5 text-[9px]">
-                              <span class="font-semibold" :class="colorVariacion(cli.dif_total)">
-                                {{ formatDelta(cli.dif_total) }}
+                            <div class="inline-flex items-center justify-end gap-1 text-[8px] font-semibold mt-0.5">
+                              <span :class="colorVariacion(cli.crec_total_pct)">
+                                {{ formatPct(cli.crec_total_pct) }}
                               </span>
-                              <span class="text-[#AEAEB2]">· {{ formatNum(cli.facturas_ty) }} fac.</span>
+                              <span class="text-[#AEAEB2] font-normal">·</span>
+                              <span :class="colorVariacion(cli.dif_total)">
+                                {{ formatDeltaCompacto(cli.dif_total) }}
+                              </span>
                             </div>
                           </div>
                         </td>
                       </tr>
 
                       <tr v-if="clientesFiltradosDeRuta(cl.cluster, rt.ruta).length === 0" class="bg-[#FCFDFE]">
-                        <td :colspan="meses.length + 2" class="py-2 pl-16 pr-4 font-sans text-[10.5px] text-[#86868B]">
+                        <td :colspan="meses.length + 2" class="py-1.5 pl-8 pr-3 font-sans text-[10px] text-[#86868B]">
                           Sin clientes coincidentes en esta ruta.
                         </td>
                       </tr>
@@ -619,6 +585,10 @@ const nivelesActivos = ref({
   ruta: false,
   cliente: false,
 })
+
+const esDenso = computed(() => props.meses.length >= 9)
+const claseNumeroMes = computed(() => (esDenso.value ? 'text-[9.5px] tracking-tighter' : 'text-[10.5px]'))
+const claseNumeroTotal = computed(() => (esDenso.value ? 'text-[10px] tracking-tighter' : 'text-[11px]'))
 
 const tituloColumnaNiveles = computed(() => {
   const partes = ['ONE']
@@ -908,7 +878,7 @@ function tooltipNodo(nodo, titulo, m, esCliente = false) {
   const extra = esCliente
     ? `Facturas: ${formatNum(v.facturas_ty)}`
     : `Clientes: ${formatNum(v.clientes_ty)} (${formatNum(v.facturas_ty)} fac.)`
-  return `${titulo} · ${m.etiqueta} | Monto: ${props.unidad} ${formatNum(v.ty)} | Drop Size: ${props.unidad} ${formatDecimal(v.drop_size_ty)} | ${extra}`
+  return `${titulo} · ${m.etiqueta} | TY: ${props.unidad} ${formatNum(v.ty)} | LY: ${props.unidad} ${formatNum(v.ly)} (${formatPct(v.crec_pct)}) | Drop: ${props.unidad} ${formatDecimal(v.drop_size_ty)} | ${extra}`
 }
 
 function formatNum(val) {
@@ -923,6 +893,15 @@ function formatDelta(val) {
   const n = Number(val || 0)
   const sign = n > 0 ? '+' : (n < 0 ? '-' : '')
   return `${sign}${props.unidad} ${formatNum(Math.abs(n))}`
+}
+
+function formatDeltaCompacto(val) {
+  const n = Number(val || 0)
+  const sign = n > 0 ? '+' : (n < 0 ? '-' : '')
+  const abs = Math.abs(n)
+  if (abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(1)}M`
+  if (abs >= 1_000) return `${sign}${(abs / 1_000).toFixed(0)}K`
+  return `${sign}${abs.toFixed(0)}`
 }
 
 function formatPct(val) {
