@@ -13,6 +13,7 @@ class GetAvanceCoversAction
      * Calcula la matriz dinámica de Acumulado Covers desde fact_ventas:
      * - Nivel 1: códigos distintos encontrados en fact_ventas.escala_producto
      * - Nivel 2: clusters (fact_ventas.cluster_t) donde se facturó cada código
+     * - Nivel 3: rutas (fact_ventas.ruta) dentro de cada cluster
      *
      * @param string|null $fechaInicio
      * @param string|null $fechaCorte
@@ -109,7 +110,7 @@ class GetAvanceCoversAction
 
         $filas = $query->get();
 
-        // 4. Agregación en 2 niveles: Nivel 1 (código escala_producto) -> Nivel 2 (cluster_t)
+        // 4. Agregación en 3 niveles: Nivel 1 (código escala_producto) -> Nivel 2 (cluster_t) -> Nivel 3 (ruta)
         $codigosMap = [];
         $globalClientesSet = [];
         $globalClustersSet = [];
@@ -118,11 +119,15 @@ class GetAvanceCoversAction
         $totalDescuento = 0.0;
 
         foreach ($filas as $row) {
+            $rutaDisplay = strtoupper(trim((string) ($row->ruta ?? '')));
+            if ($rutaDisplay === '') {
+                $rutaDisplay = 'SIN RUTA';
+            }
+
             if ($filtrarCanales) {
-                $rKey = strtoupper(trim((string) ($row->ruta ?? '')));
                 $canalVenta = strtoupper(trim((string) ($row->canal ?? '')));
-                $canalEval = ($rKey !== '' && isset($dimCanalesPorRuta[$rKey]))
-                    ? $dimCanalesPorRuta[$rKey]
+                $canalEval = ($rutaDisplay !== 'SIN RUTA' && isset($dimCanalesPorRuta[$rutaDisplay]))
+                    ? $dimCanalesPorRuta[$rutaDisplay]
                     : ($canalVenta !== '' ? $canalVenta : 'SC');
                 if (!in_array($canalEval, $canalesFilterClean, true)) {
                     continue;
@@ -164,6 +169,17 @@ class GetAvanceCoversAction
                     'unidades' => 0,
                     'venta_bs' => 0.0,
                     'descuento_bs' => 0.0,
+                    'rutas' => [],
+                ];
+            }
+
+            if (!isset($codigosMap[$codigoKey]['clusters'][$clusterKey]['rutas'][$rutaDisplay])) {
+                $codigosMap[$codigoKey]['clusters'][$clusterKey]['rutas'][$rutaDisplay] = [
+                    'ruta' => $rutaDisplay,
+                    'clientes_set' => [],
+                    'unidades' => 0,
+                    'venta_bs' => 0.0,
+                    'descuento_bs' => 0.0,
                 ];
             }
 
@@ -171,6 +187,7 @@ class GetAvanceCoversAction
                 $globalClientesSet[$cid] = true;
                 $codigosMap[$codigoKey]['clientes_set'][$cid] = true;
                 $codigosMap[$codigoKey]['clusters'][$clusterKey]['clientes_set'][$cid] = true;
+                $codigosMap[$codigoKey]['clusters'][$clusterKey]['rutas'][$rutaDisplay]['clientes_set'][$cid] = true;
             }
 
             $globalClustersSet[$clusterKey] = true;
@@ -182,6 +199,10 @@ class GetAvanceCoversAction
             $codigosMap[$codigoKey]['clusters'][$clusterKey]['unidades'] += $unidades;
             $codigosMap[$codigoKey]['clusters'][$clusterKey]['venta_bs'] += $venta;
             $codigosMap[$codigoKey]['clusters'][$clusterKey]['descuento_bs'] += $descuento;
+
+            $codigosMap[$codigoKey]['clusters'][$clusterKey]['rutas'][$rutaDisplay]['unidades'] += $unidades;
+            $codigosMap[$codigoKey]['clusters'][$clusterKey]['rutas'][$rutaDisplay]['venta_bs'] += $venta;
+            $codigosMap[$codigoKey]['clusters'][$clusterKey]['rutas'][$rutaDisplay]['descuento_bs'] += $descuento;
 
             $totalUnidades += $unidades;
             $totalVenta += $venta;
@@ -204,6 +225,36 @@ class GetAvanceCoversAction
                 $descuentoCl = round((float) $clData['descuento_bs'], 2);
                 $unidadesCl = (int) $clData['unidades'];
                 $valorShareCl = $ventaCod > 0 ? $ventaCl : (float) $unidadesCl;
+                $baseClShare = $ventaCl > 0 ? $ventaCl : ($unidadesCl > 0 ? (float) $unidadesCl : 0.0);
+
+                $rutasLista = [];
+                foreach ($clData['rutas'] as $rtData) {
+                    $ventaRt = round((float) $rtData['venta_bs'], 2);
+                    $descuentoRt = round((float) $rtData['descuento_bs'], 2);
+                    $unidadesRt = (int) $rtData['unidades'];
+                    $valorShareRt = $ventaCl > 0 ? $ventaRt : (float) $unidadesRt;
+
+                    $rutasLista[] = [
+                        'ruta' => $rtData['ruta'],
+                        'clientes' => count($rtData['clientes_set']),
+                        'unidades' => $unidadesRt,
+                        'venta_bs' => $ventaRt,
+                        'descuento_bs' => $descuentoRt,
+                        'share_pct' => $baseClShare > 0 ? round(($valorShareRt / $baseClShare) * 100, 1) : 0.0,
+                    ];
+                }
+
+                usort($rutasLista, function (array $a, array $b): int {
+                    $cmp = $b['venta_bs'] <=> $a['venta_bs'];
+                    if ($cmp !== 0) {
+                        return $cmp;
+                    }
+                    $cmpU = $b['unidades'] <=> $a['unidades'];
+                    if ($cmpU !== 0) {
+                        return $cmpU;
+                    }
+                    return strcmp($a['ruta'], $b['ruta']);
+                });
 
                 $clustersLista[] = [
                     'cluster' => $clData['cluster'],
@@ -212,6 +263,8 @@ class GetAvanceCoversAction
                     'venta_bs' => $ventaCl,
                     'descuento_bs' => $descuentoCl,
                     'share_pct' => $baseCodShare > 0 ? round(($valorShareCl / $baseCodShare) * 100, 1) : 0.0,
+                    'rutas_count' => count($rutasLista),
+                    'rutas' => $rutasLista,
                 ];
             }
 

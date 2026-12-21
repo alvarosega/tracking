@@ -6,11 +6,11 @@
 
       <!-- Barra de Control de la Matriz -->
       <div class="apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="relative w-52 sm:w-64">
+        <div class="relative w-56 sm:w-72">
           <input
             v-model="filtroTexto"
             type="text"
-            placeholder="Buscar código o cluster..."
+            placeholder="Buscar código, cluster o ruta..."
             class="w-full pl-7 pr-2.5 py-1 text-xs rounded-[8px] bg-black/[0.04] border-0 text-[#1D1D1F] placeholder-[#86868B] focus:ring-1 focus:ring-[#0071E3] focus:bg-white transition-all font-medium"
           />
           <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -52,7 +52,7 @@
               <tr class="bg-[#F8F8FA] border-b border-black/[0.07] text-[10px] font-bold text-[#6E6E73] uppercase tracking-wider">
                 <th class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('codigo')">
                   <div class="flex items-center gap-1">
-                    <span>Código / Cluster</span>
+                    <span>Código / Cluster / Ruta</span>
                     <span v-if="columnaOrden === 'codigo'" class="text-[#0071E3]">{{ ordenAsc ? '▲' : '▼' }}</span>
                   </div>
                 </th>
@@ -138,42 +138,95 @@
 
                 <!-- Nivel 2: Clusters (fact_ventas.cluster_t) donde se facturó el código -->
                 <template v-if="estaExpandido(cod.codigo)">
-                  <tr
-                    v-for="cl in cod.clusters"
-                    :key="`${cod.codigo}::${cl.cluster}`"
-                    class="bg-[#FAFAFC] hover:bg-blue-50/20 transition-colors"
-                  >
-                    <td class="py-1.5 pl-9 pr-3 whitespace-nowrap">
-                      <div class="flex items-center gap-2 pl-2 border-l-2 border-[#0071E3]/30">
-                        <span class="text-[11px] font-semibold text-[#3A3A3C]">
-                          {{ cl.cluster }}
-                        </span>
-                      </div>
-                    </td>
-                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-[#0071E3] font-medium">
-                      {{ fmt(cl.clientes) }}
-                    </td>
-                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-[#3A3A3C]">
-                      {{ fmt(cl.unidades) }}
-                    </td>
-                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] font-medium text-[#1D1D1F]">
-                      {{ fmtBs(cl.venta_bs) }}
-                    </td>
-                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-amber-700/90">
-                      {{ fmtBs(cl.descuento_bs) }}
-                    </td>
-                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-[#6E6E73]">
-                      <div class="flex items-center justify-end gap-2">
-                        <div class="w-14 h-1 rounded-full bg-black/[0.06] overflow-hidden hidden sm:block">
-                          <div
-                            class="h-full rounded-full bg-[#0071E3]/55"
-                            :style="{ width: `${Math.min(100, Number(cl.share_pct || 0))}%` }"
-                          ></div>
+                  <template v-for="cl in cod.clusters" :key="`${cod.codigo}::${cl.cluster}`">
+                    <tr
+                      @click="toggleExpandirCluster(cod.codigo, cl.cluster)"
+                      class="bg-[#FAFAFC] hover:bg-blue-50/25 transition-colors cursor-pointer"
+                      :class="estaClusterExpandido(cod.codigo, cl.cluster) ? '!bg-blue-50/20' : ''"
+                    >
+                      <td class="py-1.5 pl-8 pr-3 whitespace-nowrap">
+                        <div class="flex items-center gap-1.5 pl-2 border-l-2 border-[#0071E3]/30">
+                          <span
+                            class="w-4 h-4 rounded hover:bg-black/[0.06] inline-flex items-center justify-center text-[#86868B] transition-transform duration-150 shrink-0"
+                            :class="estaClusterExpandido(cod.codigo, cl.cluster) ? 'rotate-90 text-[#0071E3]' : ''"
+                          >
+                            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                            </svg>
+                          </span>
+                          <span class="text-[11px] font-semibold text-[#3A3A3C]">
+                            {{ cl.cluster }}
+                          </span>
+                          <span class="text-[9px] font-mono text-[#86868B] bg-black/[0.04] px-1.5 py-0.2 rounded">
+                            {{ cl.rutas_count || (cl.rutas ? cl.rutas.length : 0) }} {{ (cl.rutas_count || (cl.rutas ? cl.rutas.length : 0)) === 1 ? 'ruta' : 'rutas' }}
+                          </span>
                         </div>
-                        <span class="w-11 text-right">{{ fmtPct(cl.share_pct) }}</span>
-                      </div>
-                    </td>
-                  </tr>
+                      </td>
+                      <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-[#0071E3] font-medium">
+                        {{ fmt(cl.clientes) }}
+                      </td>
+                      <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-[#3A3A3C]">
+                        {{ fmt(cl.unidades) }}
+                      </td>
+                      <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] font-medium text-[#1D1D1F]">
+                        {{ fmtBs(cl.venta_bs) }}
+                      </td>
+                      <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-amber-700/90">
+                        {{ fmtBs(cl.descuento_bs) }}
+                      </td>
+                      <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-[#6E6E73]">
+                        <div class="flex items-center justify-end gap-2">
+                          <div class="w-14 h-1 rounded-full bg-black/[0.06] overflow-hidden hidden sm:block">
+                            <div
+                              class="h-full rounded-full bg-[#0071E3]/55"
+                              :style="{ width: `${Math.min(100, Number(cl.share_pct || 0))}%` }"
+                            ></div>
+                          </div>
+                          <span class="w-11 text-right">{{ fmtPct(cl.share_pct) }}</span>
+                        </div>
+                      </td>
+                    </tr>
+
+                    <!-- Nivel 3: Rutas (fact_ventas.ruta) dentro del Cluster -->
+                    <template v-if="estaClusterExpandido(cod.codigo, cl.cluster)">
+                      <tr
+                        v-for="rt in cl.rutas || []"
+                        :key="`${cod.codigo}::${cl.cluster}::${rt.ruta}`"
+                        class="bg-white hover:bg-blue-50/15 transition-colors"
+                      >
+                        <td class="py-1.5 pl-14 pr-3 whitespace-nowrap">
+                          <div class="flex items-center gap-1.5 pl-2 border-l border-dashed border-black/[0.14]">
+                            <span class="font-mono text-[10.5px] font-medium text-[#6E6E73]">
+                              {{ rt.ruta }}
+                            </span>
+                          </div>
+                        </td>
+                        <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-[#0071E3]/85">
+                          {{ fmt(rt.clientes) }}
+                        </td>
+                        <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-[#6E6E73]">
+                          {{ fmt(rt.unidades) }}
+                        </td>
+                        <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-[#3A3A3C]">
+                          {{ fmtBs(rt.venta_bs) }}
+                        </td>
+                        <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-amber-700/80">
+                          {{ fmtBs(rt.descuento_bs) }}
+                        </td>
+                        <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10px] text-[#86868B]">
+                          <div class="flex items-center justify-end gap-2">
+                            <div class="w-14 h-1 rounded-full bg-black/[0.05] overflow-hidden hidden sm:block">
+                              <div
+                                class="h-full rounded-full bg-[#0071E3]/35"
+                                :style="{ width: `${Math.min(100, Number(rt.share_pct || 0))}%` }"
+                              ></div>
+                            </div>
+                            <span class="w-11 text-right">{{ fmtPct(rt.share_pct) }}</span>
+                          </div>
+                        </td>
+                      </tr>
+                    </template>
+                  </template>
                 </template>
               </template>
             </tbody>
@@ -236,6 +289,7 @@ const columnaOrden = ref('venta_bs')
 const ordenAsc = ref(false)
 
 const codigosExpandidos = reactive(new Set())
+const clustersExpandidos = reactive(new Set())
 
 const fmt = (v) => (Number(v) || 0).toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 const fmtBs = (v) => `Bs ${(Number(v) || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -253,6 +307,23 @@ function toggleExpandir(codigo) {
   }
 }
 
+function claveCluster(codigo, cluster) {
+  return `${codigo}::${cluster}`
+}
+
+function estaClusterExpandido(codigo, cluster) {
+  return clustersExpandidos.has(claveCluster(codigo, cluster))
+}
+
+function toggleExpandirCluster(codigo, cluster) {
+  const key = claveCluster(codigo, cluster)
+  if (clustersExpandidos.has(key)) {
+    clustersExpandidos.delete(key)
+  } else {
+    clustersExpandidos.add(key)
+  }
+}
+
 const todoExpandido = computed(() => {
   if (codigosFiltrados.value.length === 0) return false
   return codigosFiltrados.value.every(c => codigosExpandidos.has(c.codigo))
@@ -261,8 +332,14 @@ const todoExpandido = computed(() => {
 function toggleExpandirTodo() {
   if (todoExpandido.value) {
     codigosExpandidos.clear()
+    clustersExpandidos.clear()
   } else {
-    codigosFiltrados.value.forEach(c => codigosExpandidos.add(c.codigo))
+    codigosFiltrados.value.forEach(c => {
+      codigosExpandidos.add(c.codigo)
+      ;(c.clusters || []).forEach(cl => {
+        clustersExpandidos.add(claveCluster(c.codigo, cl.cluster))
+      })
+    })
   }
 }
 
@@ -283,10 +360,22 @@ const codigosFiltrados = computed(() => {
     list = list
       .map(c => {
         const matchCodigo = String(c.codigo || '').toLowerCase().includes(q)
-        const clustersMatch = (c.clusters || []).filter(cl =>
-          String(cl.cluster || '').toLowerCase().includes(q)
-        )
         if (matchCodigo) return c
+
+        const clustersMatch = (c.clusters || [])
+          .map(cl => {
+            const matchCluster = String(cl.cluster || '').toLowerCase().includes(q)
+            if (matchCluster) return cl
+            const rutasMatch = (cl.rutas || []).filter(rt =>
+              String(rt.ruta || '').toLowerCase().includes(q)
+            )
+            if (rutasMatch.length > 0) {
+              return { ...cl, rutas: rutasMatch }
+            }
+            return null
+          })
+          .filter(Boolean)
+
         if (clustersMatch.length > 0) {
           return { ...c, clusters: clustersMatch }
         }
@@ -312,6 +401,7 @@ async function consultarCovers() {
   cargando.value = true
   errorMsg.value = ''
   codigosExpandidos.clear()
+  clustersExpandidos.clear()
 
   try {
     const payload = {
