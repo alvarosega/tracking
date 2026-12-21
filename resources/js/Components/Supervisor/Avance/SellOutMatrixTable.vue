@@ -5,10 +5,10 @@
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
         <h2 class="text-[11.5px] font-bold text-[#1D1D1F] uppercase tracking-tight">
-          Matriz Sell Out (TY vs LY)
+          Matriz Drop Size
         </h2>
         <span class="text-[9px] font-mono font-semibold text-[#6E6E73] bg-black/[0.04] px-1.5 py-0.5 rounded">
-          {{ unidad }} · % vs LY
+          Drop ({{ unidad }}) · Clientes
         </span>
       </div>
 
@@ -62,7 +62,7 @@
         <colgroup>
           <col :class="anchoPrimeraColumna" />
           <col v-for="m in meses" :key="'col-' + m.key" />
-          <col class="w-[104px]" />
+          <col class="w-[82px]" />
         </colgroup>
 
         <thead>
@@ -86,7 +86,7 @@
                 al {{ m.ty_fin.slice(8, 10) }}
               </div>
             </th>
-            <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2 px-2 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]" title="Monto acumulado, % crecimiento y diferencia vs LY">
+            <th class="sticky right-0 z-30 bg-[#F2F2F5] py-2 px-2 text-right border-b border-l border-black/[0.08] whitespace-nowrap font-mono text-[#1D1D1F] shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)]" title="Drop Size y Clientes únicos del periodo">
               Total
             </th>
           </tr>
@@ -138,10 +138,10 @@
             >
               <div class="flex flex-col items-end leading-tight">
                 <span class="font-bold text-[#1D1D1F]" :class="claseNumeroMes">
-                  {{ formatNum(valorMesDe(sellOut, m.key).ty) }}
+                  {{ formatDecimal(valorMesDe(sellOut, m.key).drop_size_ty) }}
                 </span>
-                <span class="text-[8.5px] font-bold mt-0.5" :class="colorVariacion(valorMesDe(sellOut, m.key).crec_pct)">
-                  {{ formatPct(valorMesDe(sellOut, m.key).crec_pct) }}
+                <span class="text-[8.5px] font-medium text-[#86868B] mt-0.5">
+                  {{ formatNum(valorMesDe(sellOut, m.key).clientes_ty) }} cli.
                 </span>
               </div>
             </td>
@@ -150,21 +150,15 @@
             <td
               class="sticky right-0 z-20 py-1.5 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.06)] overflow-hidden"
               :class="!seleccion ? 'bg-[#EDF5FF]' : 'bg-[#F8F8FA]'"
-              :title="`TY: ${unidad} ${formatNum(sellOut.total_ty)} | LY: ${unidad} ${formatNum(sellOut.total_ly)} | Δ: ${formatDelta(sellOut.dif_total)} | Drop: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} | Cli: ${formatNum(sellOut.clientes_ty)}`"
+              :title="`Drop: ${unidad} ${formatDecimal(sellOut.drop_size_ty)} | Cli: ${formatNum(sellOut.clientes_ty)} | TY: ${unidad} ${formatNum(sellOut.total_ty)} | LY: ${unidad} ${formatNum(sellOut.total_ly)}`"
             >
               <div class="flex flex-col items-end leading-tight">
-                <span class="font-bold text-[#1D1D1F]" :class="claseNumeroTotal">
-                  {{ formatNum(sellOut.total_ty) }}
+                <span class="font-bold text-[#0071E3]" :class="claseNumeroTotal">
+                  {{ formatDecimal(sellOut.drop_size_ty) }}
                 </span>
-                <div class="inline-flex items-center justify-end gap-1 text-[8.5px] font-bold mt-0.5">
-                  <span :class="colorVariacion(sellOut.crec_total_pct)">
-                    {{ formatPct(sellOut.crec_total_pct) }}
-                  </span>
-                  <span class="text-[#86868B] font-normal">·</span>
-                  <span :class="colorVariacion(sellOut.dif_total)">
-                    {{ formatDeltaCompacto(sellOut.dif_total) }}
-                  </span>
-                </div>
+                <span class="text-[8.5px] font-medium text-[#86868B] mt-0.5">
+                  {{ formatNum(sellOut.clientes_ty) }} cli.
+                </span>
               </div>
             </td>
           </tr>
@@ -225,10 +219,10 @@
                 >
                   <div class="flex flex-col items-end leading-tight">
                     <span class="font-semibold text-[#1D1D1F]" :class="claseNumeroMes">
-                      {{ formatNum(valorMesDe(cl, m.key).ty) }}
+                      {{ formatDecimal(valorMesDe(cl, m.key).drop_size_ty) }}
                     </span>
-                    <span class="text-[8.5px] font-semibold mt-0.5" :class="colorVariacion(valorMesDe(cl, m.key).crec_pct)">
-                      {{ formatPct(valorMesDe(cl, m.key).crec_pct) }}
+                    <span class="text-[8.5px] font-medium text-[#86868B] mt-0.5">
+                      {{ formatNum(valorMesDe(cl, m.key).clientes_ty) }} cli.
                     </span>
                   </div>
                 </td>
@@ -237,21 +231,15 @@
                 <td
                   class="sticky right-0 z-20 py-1.5 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.05)] overflow-hidden"
                   :class="esClusterActivo(cl.cluster) ? 'bg-[#EDF5FF]' : 'bg-[#F5F5F7]'"
-                  :title="`TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)} | Δ: ${formatDelta(cl.dif_total)} | Drop: ${unidad} ${formatDecimal(cl.drop_size_ty)} | Cli: ${formatNum(cl.clientes_ty)}`"
+                  :title="`Drop: ${unidad} ${formatDecimal(cl.drop_size_ty)} | Cli: ${formatNum(cl.clientes_ty)} | TY: ${unidad} ${formatNum(cl.total_ty)} | LY: ${unidad} ${formatNum(cl.total_ly)}`"
                 >
                   <div class="flex flex-col items-end leading-tight">
-                    <span class="font-semibold text-[#1D1D1F]" :class="claseNumeroTotal">
-                      {{ formatNum(cl.total_ty) }}
+                    <span class="font-semibold text-[#0071E3]" :class="claseNumeroTotal">
+                      {{ formatDecimal(cl.drop_size_ty) }}
                     </span>
-                    <div class="inline-flex items-center justify-end gap-1 text-[8.5px] font-semibold mt-0.5">
-                      <span :class="colorVariacion(cl.crec_total_pct)">
-                        {{ formatPct(cl.crec_total_pct) }}
-                      </span>
-                      <span class="text-[#AEAEB2] font-normal">·</span>
-                      <span :class="colorVariacion(cl.dif_total)">
-                        {{ formatDeltaCompacto(cl.dif_total) }}
-                      </span>
-                    </div>
+                    <span class="text-[8.5px] font-medium text-[#86868B] mt-0.5">
+                      {{ formatNum(cl.clientes_ty) }} cli.
+                    </span>
                   </div>
                 </td>
               </tr>
@@ -342,10 +330,10 @@
                     >
                       <div class="flex flex-col items-end leading-tight">
                         <span class="text-[#1D1D1F] font-medium" :class="claseNumeroMes">
-                          {{ formatNum(valorMesDe(rt, m.key).ty) }}
+                          {{ formatDecimal(valorMesDe(rt, m.key).drop_size_ty) }}
                         </span>
-                        <span class="text-[8.5px] font-semibold mt-0.5" :class="colorVariacion(valorMesDe(rt, m.key).crec_pct)">
-                          {{ formatPct(valorMesDe(rt, m.key).crec_pct) }}
+                        <span class="text-[8.5px] text-[#AEAEB2] mt-0.5">
+                          {{ formatNum(valorMesDe(rt, m.key).clientes_ty) }} cli.
                         </span>
                       </div>
                     </td>
@@ -354,21 +342,15 @@
                     <td
                       class="sticky right-0 z-20 py-1 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.04)] overflow-hidden"
                       :class="esRutaActiva(cl.cluster, rt.ruta) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                      :title="`TY: ${unidad} ${formatNum(rt.total_ty)} | LY: ${unidad} ${formatNum(rt.total_ly)} | Δ: ${formatDelta(rt.dif_total)} | Drop: ${unidad} ${formatDecimal(rt.drop_size_ty)} | Cli: ${formatNum(rt.clientes_ty)}`"
+                      :title="`Drop: ${unidad} ${formatDecimal(rt.drop_size_ty)} | Cli: ${formatNum(rt.clientes_ty)} | TY: ${unidad} ${formatNum(rt.total_ty)} | LY: ${unidad} ${formatNum(rt.total_ly)}`"
                     >
                       <div class="flex flex-col items-end leading-tight">
-                        <span class="font-medium text-[#1D1D1F]" :class="claseNumeroTotal">
-                          {{ formatNum(rt.total_ty) }}
+                        <span class="font-medium text-[#0071E3]" :class="claseNumeroTotal">
+                          {{ formatDecimal(rt.drop_size_ty) }}
                         </span>
-                        <div class="inline-flex items-center justify-end gap-1 text-[8.5px] font-semibold mt-0.5">
-                          <span :class="colorVariacion(rt.crec_total_pct)">
-                            {{ formatPct(rt.crec_total_pct) }}
-                          </span>
-                          <span class="text-[#AEAEB2] font-normal">·</span>
-                          <span :class="colorVariacion(rt.dif_total)">
-                            {{ formatDeltaCompacto(rt.dif_total) }}
-                          </span>
-                        </div>
+                        <span class="text-[8.5px] text-[#AEAEB2] mt-0.5">
+                          {{ formatNum(rt.clientes_ty) }} cli.
+                        </span>
                       </div>
                     </td>
                   </tr>
@@ -467,10 +449,10 @@
                         >
                           <div class="flex flex-col items-end leading-tight">
                             <span class="text-[#3A3A3C]" :class="claseNumeroMes">
-                              {{ formatNum(valorMesDe(cli, m.key).ty) }}
+                              {{ formatDecimal(valorMesDe(cli, m.key).drop_size_ty) }}
                             </span>
-                            <span class="text-[8px] font-semibold mt-0.5" :class="colorVariacion(valorMesDe(cli, m.key).crec_pct)">
-                              {{ formatPct(valorMesDe(cli, m.key).crec_pct) }}
+                            <span class="text-[8px] text-[#AEAEB2] mt-0.5">
+                              {{ formatNum(valorMesDe(cli, m.key).facturas_ty) }} fac.
                             </span>
                           </div>
                         </td>
@@ -479,7 +461,7 @@
                         <td
                           class="sticky right-0 z-20 py-1 px-2 text-right border-l border-black/[0.08] whitespace-nowrap shadow-[-2px_0_6px_-2px_rgba(0,0,0,0.03)] overflow-hidden"
                           :class="esClienteActivo(cl.cluster, rt.ruta, cli.cliente_key) ? 'bg-[#EDF5FF]' : 'bg-[#FAFAFC]'"
-                          :title="`TY: ${unidad} ${formatNum(cli.total_ty)} | LY: ${unidad} ${formatNum(cli.total_ly)} | Δ: ${formatDelta(cli.dif_total)} | Drop: ${unidad} ${formatDecimal(cli.drop_size_ty)} | Fac: ${formatNum(cli.facturas_ty)}`"
+                          :title="`Drop: ${unidad} ${formatDecimal(cli.drop_size_ty)} | Fac: ${formatNum(cli.facturas_ty)} | TY: ${unidad} ${formatNum(cli.total_ty)} | LY: ${unidad} ${formatNum(cli.total_ly)}`"
                         >
                           <div class="flex flex-col items-end leading-tight">
                             <div class="inline-flex items-center justify-end gap-1">
@@ -489,19 +471,13 @@
                               >
                                 Fuga
                               </span>
-                              <span class="font-medium text-[#3A3A3C]" :class="claseNumeroTotal">
-                                {{ formatNum(cli.total_ty) }}
+                              <span class="font-medium text-[#0071E3]" :class="claseNumeroTotal">
+                                {{ formatDecimal(cli.drop_size_ty) }}
                               </span>
                             </div>
-                            <div class="inline-flex items-center justify-end gap-1 text-[8px] font-semibold mt-0.5">
-                              <span :class="colorVariacion(cli.crec_total_pct)">
-                                {{ formatPct(cli.crec_total_pct) }}
-                              </span>
-                              <span class="text-[#AEAEB2] font-normal">·</span>
-                              <span :class="colorVariacion(cli.dif_total)">
-                                {{ formatDeltaCompacto(cli.dif_total) }}
-                              </span>
-                            </div>
+                            <span class="text-[8px] text-[#AEAEB2] mt-0.5">
+                              {{ formatNum(cli.facturas_ty) }} fac.
+                            </span>
                           </div>
                         </td>
                       </tr>
