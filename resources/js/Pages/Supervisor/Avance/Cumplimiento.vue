@@ -2,7 +2,10 @@
   <SupervisorLayout :title="tituloPagina">
     <div class="space-y-2.5 font-sans">
       <!-- Barra Superior de Filtros Transversales -->
-      <AvanceFiltrosBar @consultar="ejecutarConsulta">
+      <AvanceFiltrosBar
+        :modo-vendedor="esModoVendedorActivo && (esVolumenKpi || modoActivo === 'resumen')"
+        @consultar="ejecutarConsulta"
+      >
         <template #after-rutas>
           <!-- Selector Único para evaluar por Ruta o por Vendedor (KPI Volumen y Resumen Multi-KPI) al lado de los filtros -->
           <div
@@ -4939,6 +4942,7 @@ import { useAvanceStore } from '@/Stores/avanceStore'
 
 const props = defineProps({
   catalogo_rutas: { type: Array, default: () => [] },
+  catalogo_vendedores: { type: Array, default: () => [] },
   canales: { type: Array, default: () => [] },
   meses: { type: Array, default: () => [] },
   fecha_inicio_default: { type: String, default: '' },
@@ -4983,7 +4987,7 @@ function setEvaluarPorVendedor(val) {
   if (store.filtrosAplicados) {
     store.filtrosAplicados.evaluarPorVendedor = flag
   }
-  if (cambio && modoActivo.value === 'resumen') {
+  if (cambio && (modoActivo.value === 'resumen' || esVolumenKpi.value)) {
     store.cargarCumplimiento(apiDataUrl.value)
   }
 }

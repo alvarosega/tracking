@@ -64,7 +64,8 @@ class GetAvanceCumplimientoDataAction
         int $frecuenciaMinima = 1,
         int $cantidadMinima = 1,
         bool $validarApp = false,
-        bool $evaluarPorVendedor = false
+        bool $evaluarPorVendedor = false,
+        array $vendedores = []
     ): array {
         $modoTemporal = in_array(strtolower($modoTemporal), ['acumulado', 'diario'], true) ? strtolower($modoTemporal) : 'acumulado';
         $mesesHistorico = max(1, min(8, $mesesHistorico));
@@ -234,7 +235,28 @@ class GetAvanceCumplimientoDataAction
 
         // 5. Definición del Universo de Rutas con Filtros Transparentes
         $canalesFiltroSet = array_flip(array_map('strtoupper', array_map('trim', array_filter($canales, fn ($c) => $c && !in_array(strtoupper(trim($c)), ['TODOS', 'TODAS'], true)))));
-        $rutasFiltroSet = array_flip(array_map('strtoupper', array_map('trim', array_filter($rutas, fn ($r) => $r && !in_array(strtoupper(trim($r)), ['TODAS', 'TODOS'], true)))));
+        $rutasFiltroSet = $evaluarPorVendedor
+            ? []
+            : array_flip(array_map('strtoupper', array_map('trim', array_filter($rutas, fn ($r) => $r && !in_array(strtoupper(trim($r)), ['TODAS', 'TODOS'], true)))));
+
+        $vendedoresNinguno = false;
+        $vendedoresFiltroSet = [];
+        if ($evaluarPorVendedor && !empty($vendedores)) {
+            foreach ($vendedores as $vRaw) {
+                $vStr = trim((string) $vRaw);
+                if ($vStr === '__NINGUNO__') {
+                    $vendedoresNinguno = true;
+                    break;
+                }
+                if ($vStr === '' || in_array(strtoupper($vStr), ['TODOS', 'TODAS'], true)) {
+                    continue;
+                }
+                $vNorm = $this->normalizarVendedor($vStr);
+                if ($vNorm !== '') {
+                    $vendedoresFiltroSet[$vNorm] = true;
+                }
+            }
+        }
 
         $universo = [];
         foreach ($rutasCatalogo as $rName => $rMeta) {
@@ -463,7 +485,7 @@ class GetAvanceCumplimientoDataAction
 
                 foreach ($acumVolVendedor as $vKey => $kpisVend) {
                     if (!isset($vendedoresResumen[$vKey])) {
-                        if ($hayFiltroCanalORuta && empty($vendedorFacturoEnUniverso[$vKey])) {
+                        if ($hayFiltroCanalORuta && empty($vendedorFacturoEnUniverso[$vKey]) && empty($vendedoresFiltroSet[$vKey])) {
                             continue;
                         }
                         $canalesVend = $canalesFacturadosVendedor[$vKey] ?? ['SC' => true];
@@ -474,6 +496,16 @@ class GetAvanceCumplimientoDataAction
                             'metas' => [],
                         ];
                     }
+                }
+
+                if ($vendedoresNinguno) {
+                    $vendedoresResumen = [];
+                } elseif (!empty($vendedoresFiltroSet)) {
+                    $vendedoresResumen = array_filter(
+                        $vendedoresResumen,
+                        fn ($_, $k) => isset($vendedoresFiltroSet[$k]),
+                        ARRAY_FILTER_USE_BOTH
+                    );
                 }
 
                 foreach ($vendedoresResumen as $vKey => $vData) {
@@ -1020,7 +1052,7 @@ class GetAvanceCumplimientoDataAction
 
         foreach ($acumVolVendedor as $vKey => $kpisVend) {
             if (!isset($rutasPorVendedor[$vKey])) {
-                if ($hayFiltroCanalORuta && empty($vendedorFacturoEnUniverso[$vKey])) {
+                if ($hayFiltroCanalORuta && empty($vendedorFacturoEnUniverso[$vKey]) && empty($vendedoresFiltroSet[$vKey])) {
                     continue;
                 }
                 $montoKpiVend = (float) ($kpisVend[$clave] ?? 0.0);
@@ -1036,6 +1068,16 @@ class GetAvanceCumplimientoDataAction
                     'meta_dia' => 0.0,
                 ];
             }
+        }
+
+        if ($vendedoresNinguno) {
+            $rutasPorVendedor = [];
+        } elseif (!empty($vendedoresFiltroSet)) {
+            $rutasPorVendedor = array_filter(
+                $rutasPorVendedor,
+                fn ($_, $k) => isset($vendedoresFiltroSet[$k]),
+                ARRAY_FILTER_USE_BOTH
+            );
         }
 
         $matrizVendedores = [];

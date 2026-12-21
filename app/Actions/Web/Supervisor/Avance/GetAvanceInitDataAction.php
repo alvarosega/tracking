@@ -16,9 +16,12 @@ class GetAvanceInitDataAction
 
     /**
      * Devuelve el catálogo inicial para los filtros del módulo de Avance / Cumplimiento.
+     * Tanto rutas como vendedores se extraen de fact_ventas; dim_rutas solo se usa
+     * para asignar canal y agrupar la relación ruta <-> vendedor.
      *
      * @return array{
      *     catalogo_rutas: \Illuminate\Support\Collection,
+     *     catalogo_vendedores: array<int, array{vendedor: string, canal: string, canales: array<int, string>, rutas: array<int, string>}>,
      *     canales: array<int, string>,
      *     meses: array<int, array{valor: string, etiqueta: string}>,
      *     fecha_inicio: string,
@@ -30,7 +33,7 @@ class GetAvanceInitDataAction
     public function execute(): array
     {
         $catalogoData = $this->catalogoAction->execute();
-        $catalogoRutas = $catalogoData['catalogo'];
+        $catalogoDim = $catalogoData['catalogo'];
 
         // Canales oficiales limpios desde dim_rutas (excluyendo números y asegurando 'SC')
         $canalesRaw = $catalogoData['canales'] ?? [];
@@ -45,39 +48,120 @@ class GetAvanceInitDataAction
         $canales = array_keys($canalesLimpios);
         sort($canales);
 
-        // Enriquecer dinámicamente con rutas de fact_ventas asignándolas a 'SC' (Sin Canal)
-        try {
-            $rutasExistentes = $catalogoRutas->pluck('ruta')->map(fn ($r) => strtoupper(trim((string) $r)))->flip()->toArray();
+        // Mapa auxiliar desde dim_rutas: solo para asignar canal y agrupar vendedor <-> ruta
+        $dimPorRuta = [];
+        $dimPorVendedor = [];
+        foreach ($catalogoDim as $item) {
+            $rUpper = strtoupper(trim((string) ($item['ruta'] ?? '')));
+            $cUpper = strtoupper(trim((string) ($item['canal'] ?? 'SC')));
+            if ($cUpper === '' || is_numeric($cUpper)) {
+                $cUpper = 'SC';
+            }
+            $vClean = trim((string) preg_replace('/\s+/', ' ', (string) ($item['vendedor'] ?? '')));
+            if ($rUpper !== '') {
+                $dimPorRuta[$rUpper] = [
+                    'canal' => $cUpper,
+                    'vendedor' => $vClean !== '' ? $vClean : 'No Asignado',
+                ];
+            }
+            if ($vClean !== '' && strtoupper($vClean) !== 'NO ASIGNADO') {
+                $vKey = mb_strtolower($vClean);
+                if (!isset($dimPorVendedor[$vKey])) {
+                    $dimPorVendedor[$vKey] = ['canales' => [], 'rutas' => []];
+                }
+                $dimPorVendedor[$vKey]['canales'][$cUpper] = true;
+                if ($rUpper !== '') {
+                    $dimPorVendedor[$vKey]['rutas'][$rUpper] = true;
+                }
+            }
+        }
 
-            $rutasFactVentas = DB::connection('supervisor')->table('fact_ventas')
-                ->whereNotNull('ruta')
-                ->where(DB::raw("TRIM(ruta)"), '!=', '')
+        // Extraer rutas y vendedores estrictamente desde fact_ventas
+        $catalogoArray = [];
+        $catalogoVendedores = [];
+        try {
+            $paresFactVentas = DB::connection('supervisor')->table('fact_ventas')
+                ->where(function ($q): void {
+                    $q->where(function ($q1): void {
+                        $q1->whereNotNull('ruta')->where(DB::raw("TRIM(ruta)"), '!=', '');
+                    })->orWhere(function ($q2): void {
+                        $q2->whereNotNull('vendedor')->where(DB::raw("TRIM(vendedor)"), '!=', '');
+                    });
+                })
                 ->select([
-                    DB::raw("TRIM(UPPER(ruta)) as ruta"),
-                    DB::raw("COALESCE(NULLIF(TRIM(vendedor), ''), 'No Asignado') as vendedor"),
+                    DB::raw("TRIM(UPPER(COALESCE(ruta, ''))) as ruta"),
+                    DB::raw("TRIM(COALESCE(vendedor, '')) as vendedor"),
                 ])
                 ->distinct()
                 ->get();
 
-            $catalogoArray = $catalogoRutas->toArray();
+            $rutasMap = [];
+            $vendedoresMap = [];
 
-            foreach ($rutasFactVentas as $rf) {
-                $rUpper = $rf->ruta;
-                if (!isset($rutasExistentes[$rUpper])) {
-                    $catalogoArray[] = [
-                        'ruta' => $rUpper,
-                        'canal' => 'SC',
-                        'vendedor' => $rf->vendedor,
-                    ];
-                    $rutasExistentes[$rUpper] = true;
+            foreach ($paresFactVentas as $pf) {
+                $rUpper = trim((string) ($pf->ruta ?? ''));
+                $vClean = trim((string) preg_replace('/\s+/', ' ', (string) ($pf->vendedor ?? '')));
+                $dimInfo = $rUpper !== '' ? ($dimPorRuta[$rUpper] ?? null) : null;
+                $canalRuta = $dimInfo['canal'] ?? 'SC';
+
+                if ($rUpper !== '') {
+                    if (!isset($rutasMap[$rUpper])) {
+                        $vRuta = ($dimInfo && $dimInfo['vendedor'] !== 'No Asignado')
+                            ? $dimInfo['vendedor']
+                            : ($vClean !== '' ? $vClean : 'No Asignado');
+                        $rutasMap[$rUpper] = [
+                            'ruta' => $rUpper,
+                            'canal' => $canalRuta,
+                            'vendedor' => $vRuta,
+                        ];
+                    } elseif ($rutasMap[$rUpper]['vendedor'] === 'No Asignado' && $vClean !== '') {
+                        $rutasMap[$rUpper]['vendedor'] = $vClean;
+                    }
+                }
+
+                if ($vClean !== '') {
+                    $vKey = mb_strtolower($vClean);
+                    if (!isset($vendedoresMap[$vKey])) {
+                        $vendedoresMap[$vKey] = [
+                            'vendedor' => $vClean,
+                            'canales' => $dimPorVendedor[$vKey]['canales'] ?? [],
+                            'rutas' => $dimPorVendedor[$vKey]['rutas'] ?? [],
+                        ];
+                    }
+                    if ($rUpper !== '') {
+                        $vendedoresMap[$vKey]['rutas'][$rUpper] = true;
+                        $vendedoresMap[$vKey]['canales'][$canalRuta] = true;
+                    }
                 }
             }
 
+            $catalogoArray = array_values($rutasMap);
             usort($catalogoArray, fn ($a, $b) => strcmp((string) ($a['ruta'] ?? ''), (string) ($b['ruta'] ?? '')));
-            $catalogoRutas = collect($catalogoArray);
+
+            foreach ($vendedoresMap as $vItem) {
+                $canalesV = array_keys($vItem['canales']);
+                if (empty($canalesV)) {
+                    $canalesV = ['SC'];
+                } else {
+                    sort($canalesV);
+                }
+                $rutasV = array_keys($vItem['rutas']);
+                sort($rutasV);
+
+                $catalogoVendedores[] = [
+                    'vendedor' => $vItem['vendedor'],
+                    'canal' => $canalesV[0] ?? 'SC',
+                    'canales' => $canalesV,
+                    'rutas' => $rutasV,
+                ];
+            }
+            usort($catalogoVendedores, fn ($a, $b) => strcasecmp($a['vendedor'], $b['vendedor']));
         } catch (\Throwable $e) {
-            // Silencioso en caso de no conexión temporal
+            // Fallback seguro en caso de error temporal de conexión
+            $catalogoArray = $catalogoDim->toArray();
         }
+
+        $catalogoRutas = collect($catalogoArray);
 
         // Última fecha registrada en fact_ventas con venta neta
         $maxFechaRaw = DB::connection('supervisor')->table('fact_ventas')
@@ -98,6 +182,7 @@ class GetAvanceInitDataAction
 
         return [
             'catalogo_rutas' => $catalogoRutas,
+            'catalogo_vendedores' => $catalogoVendedores,
             'canales' => $canales,
             'meses' => $meses,
             'fecha_inicio' => $fechaInicio,

@@ -54,6 +54,7 @@ class SupervisorAvanceController extends Controller
 
         return Inertia::render('Supervisor/Avance/Cumplimiento', [
             'catalogo_rutas' => $initData['catalogo_rutas'],
+            'catalogo_vendedores' => $initData['catalogo_vendedores'] ?? [],
             'canales' => $initData['canales'],
             'meses' => $initData['meses'],
             'fecha_inicio_default' => $initData['fecha_inicio'],
@@ -248,6 +249,7 @@ class SupervisorAvanceController extends Controller
         $fechaCorte = $request->input('fecha_corte') ? (string) $request->input('fecha_corte') : null;
         $canales = (array) $request->input('canales', []);
         $rutas = (array) $request->input('rutas', []);
+        $vendedores = (array) $request->input('vendedores', []);
         $modoTemporal = (string) $request->input('modo_temporal', 'acumulado');
         $omitirUnitarios = filter_var($request->input('omitir_unitarios_3m', false), FILTER_VALIDATE_BOOLEAN);
         $mesesHistorico = max(1, min(8, (int) $request->input('meses_historico', 3)));
@@ -272,7 +274,8 @@ class SupervisorAvanceController extends Controller
             frecuenciaMinima: $frecuenciaMinima,
             cantidadMinima: $cantidadMinima,
             validarApp: $validarApp,
-            evaluarPorVendedor: $evaluarPorVendedor
+            evaluarPorVendedor: $evaluarPorVendedor,
+            vendedores: $vendedores
         );
 
         return response()->json($data);

@@ -141,8 +141,73 @@
         </div>
       </div>
 
+      <!-- Selector de Vendedores (cuando Ver: Por Vendedor está activo) -->
+      <div v-if="props.modoVendedor" class="relative inline-block text-left min-w-0" :class="menuRutasAbierto ? 'z-[101]' : 'z-10'" ref="rutasDropdownRef">
+        <button
+          type="button"
+          @click="menuRutasAbierto = !menuRutasAbierto; if (menuRutasAbierto) menuCanalAbierto = false"
+          class="w-full md:w-auto flex items-center justify-between md:justify-start gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1.5 md:py-1 text-[11px] font-semibold text-[#1D1D1F] cursor-pointer"
+        >
+          <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Vendedores:</span>
+          <span class="max-w-[130px] truncate text-[11px] font-bold text-[#0071E3]">{{ etiquetaVendedoresSeleccionados }}</span>
+          <svg
+            class="w-3 h-3 text-[#86868B] transition-transform duration-200 pointer-events-none shrink-0"
+            :class="menuRutasAbierto ? 'rotate-180 text-[#0071E3]' : ''"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <!-- Dropdown Vendedores -->
+        <div
+          v-if="menuRutasAbierto"
+          class="absolute top-full right-0 md:left-0 md:right-auto mt-2 w-[min(calc(100vw-2rem),17rem)] md:w-72 glass-dropdown rounded-[14px] z-[102] p-2 space-y-1 shadow-float"
+        >
+          <div class="flex items-center justify-between px-1.5 pb-1.5 border-b border-black/[0.06] text-[10px]">
+            <button type="button" @click="seleccionarTodosVendedores" class="text-[#0071E3] font-bold hover:underline cursor-pointer">Marcar todos</button>
+            <button type="button" @click="deseleccionarTodosVendedores" class="text-[#86868B] font-semibold hover:underline cursor-pointer">Desmarcar todos</button>
+          </div>
+
+          <div class="relative pt-0.5">
+            <input
+              v-model="filtroTextoVendedor"
+              type="text"
+              placeholder="Buscar vendedor..."
+              class="w-full text-[10px] bg-white/70 rounded-[8px] px-2.5 py-1.5 focus:outline-none font-medium border border-black/[0.06] placeholder-[#86868B]"
+            />
+          </div>
+
+          <div class="max-h-52 overflow-y-auto custom-scroll space-y-0.5 pt-1">
+            <label
+              v-for="v in vendedoresOpcionesFiltradas"
+              :key="v.vendedor"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px] transition-colors"
+            >
+              <input
+                type="checkbox"
+                :checked="esVendedorMarcado(v.vendedor)"
+                @change="toggleVendedor(v.vendedor)"
+                class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer shrink-0"
+              />
+              <span class="font-bold text-[#1D1D1F] truncate flex-1" :title="v.vendedor">
+                {{ v.vendedor }}
+                <span v-if="v.rutas && v.rutas.length > 0" class="font-normal text-[9.5px] text-[#86868B] ml-1">({{ v.rutas.slice(0, 2).join(', ') }}{{ v.rutas.length > 2 ? ' +' + (v.rutas.length - 2) : '' }})</span>
+              </span>
+            </label>
+          </div>
+
+          <div class="pt-1.5 border-t border-black/[0.06] flex items-center justify-between text-[9px] text-[#86868B] px-1">
+            <span>{{ vendedoresFiltradosPorCanal.length }} vendedores</span>
+            <button type="button" @click="menuRutasAbierto = false" class="font-bold text-[#1D1D1F] hover:text-[#0071E3] cursor-pointer">Cerrar</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Selector de Rutas (Multiselección) -->
-      <div class="relative inline-block text-left min-w-0" :class="menuRutasAbierto ? 'z-[101]' : 'z-10'" ref="rutasDropdownRef">
+      <div v-else class="relative inline-block text-left min-w-0" :class="menuRutasAbierto ? 'z-[101]' : 'z-10'" ref="rutasDropdownRef">
         <button
           type="button"
           @click="menuRutasAbierto = !menuRutasAbierto; if (menuRutasAbierto) menuCanalAbierto = false"
@@ -260,6 +325,7 @@ import { useAvanceStore } from '@/Stores/avanceStore'
 
 const props = defineProps({
   menuExtraAbierto: { type: Boolean, default: false },
+  modoVendedor: { type: Boolean, default: false },
 })
 
 const store = useAvanceStore()
@@ -270,6 +336,7 @@ const menuCanalAbierto = ref(false)
 const rutasDropdownRef = ref(null)
 const menuRutasAbierto = ref(false)
 const filtroTextoRuta = ref('')
+const filtroTextoVendedor = ref('')
 const filtrosMovilAbiertos = ref(false)
 
 const canalesDisponiblesLimpios = computed(() => {
@@ -380,6 +447,68 @@ function seleccionarTodas() {
 
 function deseleccionarTodas() {
   store.rutasSeleccionadas = ['__NINGUNA__']
+}
+
+const vendedoresFiltradosPorCanal = computed(() => {
+  return store.vendedoresPermitidosPorCanal || []
+})
+
+const vendedoresOpcionesFiltradas = computed(() => {
+  const lista = vendedoresFiltradosPorCanal.value
+  if (!filtroTextoVendedor.value.trim()) return lista
+  const q = filtroTextoVendedor.value.toLowerCase().trim()
+  return lista.filter(v =>
+    (v.vendedor && v.vendedor.toLowerCase().includes(q)) ||
+    (Array.isArray(v.rutas) && v.rutas.some(r => String(r).toLowerCase().includes(q)))
+  )
+})
+
+const etiquetaVendedoresSeleccionados = computed(() => {
+  const sel = store.vendedoresSeleccionados || []
+  if (sel.includes('__NINGUNO__')) return 'Ninguno'
+  const total = vendedoresFiltradosPorCanal.value.length
+  if (sel.length === 0 || (total > 0 && sel.length >= total)) return 'TODOS'
+  if (sel.length === 1) return sel[0]
+  return `${sel.length} de ${total}`
+})
+
+function esVendedorMarcado(vendedor) {
+  const sel = store.vendedoresSeleccionados || []
+  if (sel.includes('__NINGUNO__')) return false
+  if (sel.length === 0) return true
+  const vNorm = String(vendedor).trim().toUpperCase()
+  return sel.map(v => String(v).trim().toUpperCase()).includes(vNorm)
+}
+
+function toggleVendedor(vendedor) {
+  const todos = vendedoresFiltradosPorCanal.value.map(v => v.vendedor)
+  const sel = (store.vendedoresSeleccionados || []).filter(v => v !== '__NINGUNO__')
+  const vNorm = String(vendedor).trim().toUpperCase()
+  let actuales = []
+
+  if (!store.vendedoresSeleccionados || store.vendedoresSeleccionados.length === 0 || store.vendedoresSeleccionados.length >= todos.length) {
+    actuales = todos.filter(v => String(v).trim().toUpperCase() !== vNorm)
+  } else if (sel.map(v => String(v).trim().toUpperCase()).includes(vNorm)) {
+    actuales = sel.filter(v => String(v).trim().toUpperCase() !== vNorm)
+  } else {
+    actuales = [...sel, vendedor]
+  }
+
+  if (actuales.length === 0) {
+    store.vendedoresSeleccionados = ['__NINGUNO__']
+  } else if (actuales.length >= todos.length) {
+    store.vendedoresSeleccionados = []
+  } else {
+    store.vendedoresSeleccionados = actuales
+  }
+}
+
+function seleccionarTodosVendedores() {
+  store.vendedoresSeleccionados = []
+}
+
+function deseleccionarTodosVendedores() {
+  store.vendedoresSeleccionados = ['__NINGUNO__']
 }
 
 function onFechaCorteChange() {

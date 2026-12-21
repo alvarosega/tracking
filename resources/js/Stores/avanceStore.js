@@ -17,6 +17,8 @@ const canalesSeleccionados = ref([]) // [] representa TODOS los canales disponib
 const canalesDisponibles = ref([])
 const catalogoRutas = ref([])
 const rutasSeleccionadas = ref([]) // [] representa TODAS las rutas de los canales activos
+const catalogoVendedores = ref([])
+const vendedoresSeleccionados = ref([]) // [] representa TODOS los vendedores de los canales activos
 const busqueda = ref('')
 const diasCalendario = ref(null)
 
@@ -27,6 +29,7 @@ const filtrosAplicados = ref({
   canalSeleccionado: 'TODOS',
   canalesSeleccionados: [],
   rutasSeleccionadas: [],
+  vendedoresSeleccionados: [],
   busqueda: '',
   evaluarPorVendedor: typeof window !== 'undefined' ? localStorage.getItem('avance_vol_general_por_vendedor') === 'true' : false,
   validarApp: false
@@ -82,6 +85,54 @@ const rutasPermitidasPorCanal = computed(() => {
   })
 })
 
+const vendedoresPermitidosPorCanal = computed(() => {
+  const cat = catalogoVendedores.value || []
+  const cSel = canalesSeleccionados.value || []
+  const cDisp = canalesDisponibles.value || []
+
+  if (cSel.includes('__NINGUNO__')) return []
+  if (cSel.length === 0) return cat
+  if (cDisp.length > 0 && cSel.length >= cDisp.length) return cat
+
+  const setC = new Set(cSel.map(norm))
+  return cat.filter(item => {
+    const canalesItem = Array.isArray(item.canales) && item.canales.length > 0
+      ? item.canales.map(norm)
+      : [norm(item.canal || 'SC')]
+    return canalesItem.some(c => setC.has(c))
+  })
+})
+
+function sincronizarVendedoresConCanales() {
+  const cSel = canalesSeleccionados.value || []
+  const permitidos = (vendedoresPermitidosPorCanal.value || []).map(item => norm(item.vendedor))
+  const permitidosSet = new Set(permitidos)
+
+  if (cSel.includes('__NINGUNO__')) {
+    vendedoresSeleccionados.value = ['__NINGUNO__']
+    return
+  }
+
+  if (vendedoresSeleccionados.value.includes('__NINGUNO__')) {
+    vendedoresSeleccionados.value = []
+    return
+  }
+
+  if (!Array.isArray(vendedoresSeleccionados.value) || vendedoresSeleccionados.value.length === 0) {
+    vendedoresSeleccionados.value = []
+    return
+  }
+
+  const validos = vendedoresSeleccionados.value.filter(v => permitidosSet.has(norm(v)))
+  if (validos.length === 0) {
+    vendedoresSeleccionados.value = []
+  } else if (permitidos.length > 0 && validos.length >= permitidos.length) {
+    vendedoresSeleccionados.value = []
+  } else {
+    vendedoresSeleccionados.value = validos
+  }
+}
+
 function sincronizarRutasConCanales() {
   const cSel = canalesSeleccionados.value || []
   const permitidas = (rutasPermitidasPorCanal.value || []).map(item => norm(item.ruta))
@@ -127,6 +178,7 @@ function sincronizarRutasConCanales() {
 
 function aplicarFiltros() {
   sincronizarRutasConCanales()
+  sincronizarVendedoresConCanales()
 
   if (fechaCorte.value && typeof fechaCorte.value === 'string' && fechaCorte.value.length >= 7) {
     const ym = fechaCorte.value.slice(0, 7)
@@ -143,6 +195,7 @@ function aplicarFiltros() {
     canalSeleccionado: canalSeleccionado.value || 'TODOS',
     canalesSeleccionados: [...(canalesSeleccionados.value || [])],
     rutasSeleccionadas: [...(rutasSeleccionadas.value || [])],
+    vendedoresSeleccionados: [...(vendedoresSeleccionados.value || [])],
     busqueda: String(busqueda.value || '').trim(),
     evaluarPorVendedor: Boolean(evaluarPorVendedor.value),
     validarApp: Boolean(validarApp.value)
@@ -190,6 +243,7 @@ function guardarEstado() {
       canalSeleccionado: canalSeleccionado.value || 'TODOS',
       canalesSeleccionados: canalesSeleccionados.value || [],
       rutasSeleccionadas: rutasSeleccionadas.value || [],
+      vendedoresSeleccionados: vendedoresSeleccionados.value || [],
       busqueda: busqueda.value || '',
       vistaCumplimiento: vistaCumplimiento.value,
       kpiActivo: kpiActivo.value,
@@ -245,10 +299,35 @@ function configurarRutas(listaObjetosRuta) {
   sincronizarRutasConCanales()
 }
 
+function configurarVendedores(listaVendedores) {
+  const mapaUnico = new Map()
+  ;(listaVendedores || []).forEach(item => {
+    const v = String(item.vendedor || '').trim()
+    const c = String(item.canal || 'SC').trim()
+    const canalesArr = Array.isArray(item.canales) && item.canales.length > 0 ? item.canales : [c]
+    const rutasArr = Array.isArray(item.rutas) ? item.rutas : []
+    if (v && !mapaUnico.has(norm(v))) {
+      mapaUnico.set(norm(v), { vendedor: v, canal: c, canales: canalesArr, rutas: rutasArr })
+    }
+  })
+
+  catalogoVendedores.value = Array.from(mapaUnico.values()).sort((a, b) =>
+    a.vendedor.localeCompare(b.vendedor, undefined, { numeric: true })
+  )
+
+  if (!Array.isArray(vendedoresSeleccionados.value)) {
+    vendedoresSeleccionados.value = []
+  }
+  sincronizarVendedoresConCanales()
+}
+
 function inicializarDesdeStorage(props = {}) {
   // 1. Cargar catálogos
   if (props.catalogo_rutas && Array.isArray(props.catalogo_rutas)) {
     configurarRutas(props.catalogo_rutas)
+  }
+  if (props.catalogo_vendedores && Array.isArray(props.catalogo_vendedores)) {
+    configurarVendedores(props.catalogo_vendedores)
   }
   if (props.canales && Array.isArray(props.canales)) {
     configurarCanales(props.canales)
@@ -288,6 +367,9 @@ function inicializarDesdeStorage(props = {}) {
     if (Array.isArray(guardado.rutasSeleccionadas)) {
       rutasSeleccionadas.value = guardado.rutasSeleccionadas
     }
+    if (Array.isArray(guardado.vendedoresSeleccionados)) {
+      vendedoresSeleccionados.value = guardado.vendedoresSeleccionados
+    }
   } else {
     // Primera carga sin almacenamiento previo
     if (props.fecha_inicio_default) fechaInicio.value = props.fecha_inicio_default
@@ -296,10 +378,12 @@ function inicializarDesdeStorage(props = {}) {
     canalesSeleccionados.value = []
     canalSeleccionado.value = 'TODOS'
     rutasSeleccionadas.value = []
+    vendedoresSeleccionados.value = []
   }
 
   // 3. Coherencia y filtros aplicados
   sincronizarRutasConCanales()
+  sincronizarVendedoresConCanales()
   aplicarFiltros()
 }
 
@@ -325,6 +409,7 @@ watch(
   canalesSeleccionados,
   () => {
     sincronizarRutasConCanales()
+    sincronizarVendedoresConCanales()
     guardarEstado()
   },
   { deep: true }
@@ -332,6 +417,14 @@ watch(
 
 watch(
   rutasSeleccionadas,
+  () => {
+    guardarEstado()
+  },
+  { deep: true }
+)
+
+watch(
+  vendedoresSeleccionados,
   () => {
     guardarEstado()
   },
@@ -361,13 +454,15 @@ async function cargarCumplimiento(endpointUrl = '/supervisor/avance/cumplimiento
       fInicio = `${fCorte.slice(0, 7)}-01`
     }
 
+    const esVendedor = Boolean(evaluarPorVendedor.value)
     const res = await axios.post(endpointUrl || '/supervisor/avance/cumplimiento/data', {
       vista: vistaCumplimiento.value,
       kpi: kpiActivo.value,
       fecha_inicio: fInicio,
       fecha_corte: fCorte,
       canales: Array.isArray(filtrosAplicados.value.canalesSeleccionados) ? filtrosAplicados.value.canalesSeleccionados : (canalesSeleccionados.value || []),
-      rutas: Array.isArray(filtrosAplicados.value.rutasSeleccionadas) ? filtrosAplicados.value.rutasSeleccionadas : (rutasSeleccionadas.value || []),
+      rutas: esVendedor ? [] : (Array.isArray(filtrosAplicados.value.rutasSeleccionadas) ? filtrosAplicados.value.rutasSeleccionadas : (rutasSeleccionadas.value || [])),
+      vendedores: esVendedor ? (Array.isArray(filtrosAplicados.value.vendedoresSeleccionados) ? filtrosAplicados.value.vendedoresSeleccionados : (vendedoresSeleccionados.value || [])) : [],
       modo_temporal: modoTemporalCumplimiento.value,
       omitir_unitarios_3m: Boolean(omitirUnitarios3m.value),
       meses_historico: Number(mesesHistorico.value) || 3,
@@ -375,7 +470,7 @@ async function cargarCumplimiento(endpointUrl = '/supervisor/avance/cumplimiento
       cantidad_minima: Math.max(1, Number(cantidadMinima.value) || 1),
       validar_app: Boolean(validarApp.value),
       estricto_horario: Boolean(validarApp.value),
-      evaluar_por_vendedor: Boolean(evaluarPorVendedor.value)
+      evaluar_por_vendedor: esVendedor
     })
     datosCumplimiento.value = res.data
     if (res.data?.dias_calendario) {
@@ -400,6 +495,9 @@ export function useAvanceStore() {
     catalogoRutas,
     rutasSeleccionadas,
     rutasPermitidasPorCanal,
+    catalogoVendedores,
+    vendedoresSeleccionados,
+    vendedoresPermitidosPorCanal,
     busqueda,
     diasCalendario,
     filtrosAplicados,
@@ -423,7 +521,9 @@ export function useAvanceStore() {
     init: inicializarDesdeStorage,
     configurarCanales,
     configurarRutas,
+    configurarVendedores,
     sincronizarRutasConCanales,
+    sincronizarVendedoresConCanales,
     cargarDiasHabiles,
     cargarCumplimiento
   })
