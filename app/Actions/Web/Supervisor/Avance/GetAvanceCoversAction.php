@@ -9,14 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 class GetAvanceCoversAction
 {
-    private const UMBRAL_COVERS_PCT = 50.0;
-
     /**
-     * Calcula la matriz consolidada de covers por ruta en el rango mensual o personalizado
-     * extrayendo las ventas directamente de la tabla fact_ventas y clasificando por escala_producto:
-     * - Cover 1: COD-SHTDB1126 (Sedal SH)
-     * - Cover 2: COD-PEPTDB1126 (Pepsodent)
-     * - Cover 3: SEDAL-SCHT 3-0323- TDB / SEDAL-SCHT 3-0323 - TDB (Sedal Sachet)
+     * Calcula la matriz dinámica de Acumulado Covers desde fact_ventas:
+     * - Nivel 1: códigos distintos encontrados en fact_ventas.escala_producto
+     * - Nivel 2: clusters (fact_ventas.cluster_t) donde se facturó cada código
      *
      * @param string|null $fechaInicio
      * @param string|null $fechaCorte
@@ -33,7 +29,7 @@ class GetAvanceCoversAction
         @ini_set('memory_limit', '512M');
         @set_time_limit(180);
 
-        // 1. Fechas del Rango Evaluado desde fact_ventas
+        // 1. Fechas del rango evaluado desde fact_ventas
         if (!$fechaCorte) {
             $maxFecha = DB::connection('supervisor')->table('fact_ventas')
                 ->where(function ($q): void {
@@ -58,255 +54,251 @@ class GetAvanceCoversAction
             $fechaCorte = $temp;
         }
 
-        // 2. Catálogo de Rutas desde dim_rutas
-        $dimRutasRaw = DB::connection('supervisor')->table('dim_rutas')->get();
-        $dimRutas = [];
-        foreach ($dimRutasRaw as $dr) {
-            $rKey = strtoupper(trim((string) $dr->ruta));
-            $dimRutas[$rKey] = [
-                'vendedor' => trim((string) ($dr->vendedor ?: 'No Asignado')),
-                'canal' => trim((string) ($dr->canal ?: 'GENERAL')),
-            ];
+        $rutasFilterClean = array_values(array_filter(array_map(fn ($r) => strtoupper(trim((string) $r)), $rutas)));
+        $canalesFilterClean = array_values(array_filter(array_map(fn ($c) => strtoupper(trim((string) $c)), $canales)));
+
+        if (in_array('__NINGUNA__', $rutasFilterClean, true) || in_array('__NINGUNO__', $canalesFilterClean, true)) {
+            return $this->respuestaVacia($fechaInicio, $fechaCorte);
         }
 
-        // 3. Consulta de ventas en el rango desde fact_ventas
+        // 2. Mapa auxiliar de canal por ruta (dim_rutas) solo para filtrar por canal
+        $filtrarCanales = !empty($canalesFilterClean) && !in_array('TODOS', $canalesFilterClean, true);
+        $dimCanalesPorRuta = [];
+        if ($filtrarCanales) {
+            $dimRutasRaw = DB::connection('supervisor')->table('dim_rutas')
+                ->select([
+                    DB::raw("TRIM(UPPER(ruta)) as ruta_clean"),
+                    DB::raw("COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC') as canal_clean"),
+                ])
+                ->get();
+            foreach ($dimRutasRaw as $dr) {
+                $c = (string) $dr->canal_clean;
+                $dimCanalesPorRuta[(string) $dr->ruta_clean] = is_numeric($c) ? 'SC' : $c;
+            }
+        }
+
+        // 3. Consulta agrupada desde fact_ventas (solo filas con escala_producto no vacío)
         $query = DB::connection('supervisor')->table('fact_ventas')
             ->where('fecha_norm', '>=', $fechaInicio)
             ->where('fecha_norm', '<=', $fechaCorte)
+            ->whereNotNull('escala_producto')
+            ->where(DB::raw("TRIM(escala_producto)"), '!=', '')
             ->where(function ($q): void {
                 $q->where('monto_final', '>', 0)
                   ->orWhere('descuento', '>', 0);
             })
             ->where(function ($q): void {
                 $q->whereNull('revertida')->orWhere('revertida', '!=', 'Si');
-            })
-            ->select([
-                'fecha_norm',
-                DB::raw("COALESCE(NULLIF(TRIM(UPPER(ruta)), ''), 'SIN RUTA') as ruta"),
-                'cliente_id',
-                'cliente',
-                'codigo',
-                'producto',
-                'categoria',
-                'cantidad',
-                'descuento',
-                'monto_final',
-                'monto',
-                'escala_producto',
-                'canal',
-                'vendedor',
-            ]);
+            });
 
-        $rutasFilterClean = array_values(array_filter(array_map(fn ($r) => strtoupper(trim((string) $r)), $rutas)));
-        if (!empty($rutasFilterClean) && !in_array('TODAS', $rutasFilterClean, true) && !in_array('__NINGUNA__', $rutasFilterClean, true)) {
+        if (!empty($rutasFilterClean) && !in_array('TODAS', $rutasFilterClean, true)) {
             $query->whereIn(DB::raw("TRIM(UPPER(ruta))"), $rutasFilterClean);
         }
 
-        $canalesFilterClean = array_values(array_filter(array_map(fn ($c) => strtoupper(trim((string) $c)), $canales)));
-        $filtrarCanales = !empty($canalesFilterClean) && !in_array('TODOS', $canalesFilterClean, true) && !in_array('__NINGUNO__', $canalesFilterClean, true);
+        $selectCols = [
+            DB::raw("TRIM(escala_producto) as codigo"),
+            DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER') as cluster"),
+            'cliente_id',
+            DB::raw("SUM(COALESCE(cantidad, 0)) as unidades"),
+            DB::raw("SUM(COALESCE(monto_final, monto, 0)) as venta_bs"),
+            DB::raw("SUM(COALESCE(descuento, 0)) as descuento_bs"),
+        ];
 
-        $ventas = $query->orderBy('ruta')->orderBy('cliente_id')->orderBy('fecha_norm')->get();
+        $groupCols = [
+            DB::raw("TRIM(escala_producto)"),
+            DB::raw("COALESCE(NULLIF(TRIM(cluster_t), ''), 'SIN CLUSTER')"),
+            'cliente_id',
+        ];
 
-        // 4. Agrupar por ruta -> cliente_id
-        $rutasMap = [];
+        if ($filtrarCanales) {
+            $selectCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(ruta)), ''), 'SIN RUTA') as ruta_clean");
+            $selectCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC') as canal_venta");
+            $groupCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(ruta)), ''), 'SIN RUTA')");
+            $groupCols[] = DB::raw("COALESCE(NULLIF(TRIM(UPPER(canal)), ''), 'SC')");
+        }
 
-        foreach ($ventas as $r) {
-            $rKey = strtoupper(trim((string) $r->ruta));
-            $canalRuta = $dimRutas[$rKey]['canal'] ?? trim((string) ($r->canal ?: 'GENERAL'));
-            $vendedorRuta = $dimRutas[$rKey]['vendedor'] ?? trim((string) ($r->vendedor ?: 'No Asignado'));
+        $filas = $query
+            ->select($selectCols)
+            ->groupBy($groupCols)
+            ->get();
 
-            if ($filtrarCanales && !in_array(strtoupper($canalRuta), $canalesFilterClean, true)) {
+        // 4. Agregación en 2 niveles: Nivel 1 (código escala_producto) -> Nivel 2 (cluster_t)
+        $codigosMap = [];
+        $globalClientesSet = [];
+        $globalClustersSet = [];
+        $totalUnidades = 0;
+        $totalVenta = 0.0;
+        $totalDescuento = 0.0;
+
+        foreach ($filas as $row) {
+            if ($filtrarCanales) {
+                $rKey = (string) ($row->ruta_clean ?? 'SIN RUTA');
+                $canalEval = $dimCanalesPorRuta[$rKey] ?? (string) ($row->canal_venta ?? 'SC');
+                if (!in_array(strtoupper($canalEval), $canalesFilterClean, true)) {
+                    continue;
+                }
+            }
+
+            $codigoDisplay = trim((string) ($row->codigo ?? ''));
+            if ($codigoDisplay === '') {
                 continue;
             }
+            $codigoKey = mb_strtoupper($codigoDisplay);
 
-            $cid = (int) $r->cliente_id;
+            $clusterDisplay = trim((string) ($row->cluster ?? ''));
+            if ($clusterDisplay === '') {
+                $clusterDisplay = 'SIN CLUSTER';
+            }
+            $clusterKey = mb_strtoupper($clusterDisplay);
 
-            if (!isset($rutasMap[$rKey])) {
-                $rutasMap[$rKey] = [
-                    'ruta' => $rKey,
-                    'vendedor' => $vendedorRuta,
-                    'canal' => $canalRuta,
-                    'clientes' => [],
-                    'descuento_total' => 0.0,
-                    'monto_total' => 0.0,
-                    'cover1_cantidad' => 0,
-                    'cover2_cantidad' => 0,
-                    'cover3_cantidad' => 0,
-                    'cantidad_total_covers' => 0,
-                    'cantidad_total' => 0,
+            $cid = (int) ($row->cliente_id ?? 0);
+            $unidades = (int) ($row->unidades ?? 0);
+            $venta = (float) ($row->venta_bs ?? 0.0);
+            $descuento = (float) ($row->descuento_bs ?? 0.0);
+
+            if (!isset($codigosMap[$codigoKey])) {
+                $codigosMap[$codigoKey] = [
+                    'codigo' => $codigoDisplay,
+                    'clientes_set' => [],
+                    'unidades' => 0,
+                    'venta_bs' => 0.0,
+                    'descuento_bs' => 0.0,
+                    'clusters' => [],
                 ];
             }
 
-            if (!isset($rutasMap[$rKey]['clientes'][$cid])) {
-                $rutasMap[$rKey]['clientes'][$cid] = [
-                    'cliente_id' => $cid,
-                    'cliente' => (string) ($r->cliente ?: 'Cliente #' . $cid),
-                    'tiene_cover1' => false,
-                    'tiene_cover2' => false,
-                    'tiene_cover3' => false,
-                    'tiene_cover' => false,
-                    'cantidad_cover1' => 0,
-                    'cantidad_cover2' => 0,
-                    'cantidad_cover3' => 0,
-                    'cantidad_covers' => 0,
-                    'cantidad_total' => 0,
-                    'descuento' => 0.0,
-                    'monto' => 0.0,
+            if (!isset($codigosMap[$codigoKey]['clusters'][$clusterKey])) {
+                $codigosMap[$codigoKey]['clusters'][$clusterKey] = [
+                    'cluster' => $clusterDisplay,
+                    'clientes_set' => [],
+                    'unidades' => 0,
+                    'venta_bs' => 0.0,
+                    'descuento_bs' => 0.0,
                 ];
             }
 
-            $montoRow = (float) ($r->monto_final ?? ($r->monto ?? 0.0));
-            $descRow = (float) ($r->descuento ?? 0.0);
-            $cantRow = (int) ($r->cantidad ?? 0);
-
-            $rutasMap[$rKey]['monto_total'] += $montoRow;
-            $rutasMap[$rKey]['cantidad_total'] += $cantRow;
-            $rutasMap[$rKey]['clientes'][$cid]['monto'] += $montoRow;
-            $rutasMap[$rKey]['clientes'][$cid]['cantidad_total'] += $cantRow;
-
-            // Clasificación precisa por escala_producto según los códigos solicitados
-            $escalaNorm = strtoupper(trim((string) ($r->escala_producto ?? '')));
-            $escalaSinEspacios = str_replace(' ', '', $escalaNorm);
-
-            // Cover 1: COD-SHTDB1126
-            $esCover1 = str_contains($escalaSinEspacios, 'COD-SHTDB1126');
-
-            // Cover 2: COD-PEPTDB1126
-            $esCover2 = str_contains($escalaSinEspacios, 'COD-PEPTDB1126');
-
-            // Cover 3: SEDAL-SCHT 3-0323 - TDB (Sedal Sachet 40ml)
-            $esCover3 = str_contains($escalaSinEspacios, 'SEDAL-SCHT3-0323-TDB')
-                || (str_contains($escalaSinEspacios, 'SEDAL-SCHT') && str_contains($escalaSinEspacios, '0323'));
-
-            if ($esCover1) {
-                $rutasMap[$rKey]['clientes'][$cid]['tiene_cover1'] = true;
-                $rutasMap[$rKey]['clientes'][$cid]['cantidad_cover1'] += $cantRow;
-                $rutasMap[$rKey]['cover1_cantidad'] += $cantRow;
-            }
-            if ($esCover2) {
-                $rutasMap[$rKey]['clientes'][$cid]['tiene_cover2'] = true;
-                $rutasMap[$rKey]['clientes'][$cid]['cantidad_cover2'] += $cantRow;
-                $rutasMap[$rKey]['cover2_cantidad'] += $cantRow;
-            }
-            if ($esCover3) {
-                $rutasMap[$rKey]['clientes'][$cid]['tiene_cover3'] = true;
-                $rutasMap[$rKey]['clientes'][$cid]['cantidad_cover3'] += $cantRow;
-                $rutasMap[$rKey]['cover3_cantidad'] += $cantRow;
+            if ($cid > 0) {
+                $globalClientesSet[$cid] = true;
+                $codigosMap[$codigoKey]['clientes_set'][$cid] = true;
+                $codigosMap[$codigoKey]['clusters'][$clusterKey]['clientes_set'][$cid] = true;
             }
 
-            if ($esCover1 || $esCover2 || $esCover3) {
-                $rutasMap[$rKey]['clientes'][$cid]['tiene_cover'] = true;
-                $rutasMap[$rKey]['clientes'][$cid]['cantidad_covers'] += $cantRow;
-                $rutasMap[$rKey]['cantidad_total_covers'] += $cantRow;
-                $rutasMap[$rKey]['descuento_total'] += $descRow;
-                $rutasMap[$rKey]['clientes'][$cid]['descuento'] += $descRow;
-            }
+            $globalClustersSet[$clusterKey] = true;
+
+            $codigosMap[$codigoKey]['unidades'] += $unidades;
+            $codigosMap[$codigoKey]['venta_bs'] += $venta;
+            $codigosMap[$codigoKey]['descuento_bs'] += $descuento;
+
+            $codigosMap[$codigoKey]['clusters'][$clusterKey]['unidades'] += $unidades;
+            $codigosMap[$codigoKey]['clusters'][$clusterKey]['venta_bs'] += $venta;
+            $codigosMap[$codigoKey]['clusters'][$clusterKey]['descuento_bs'] += $descuento;
+
+            $totalUnidades += $unidades;
+            $totalVenta += $venta;
+            $totalDescuento += $descuento;
         }
 
-        // 5. Consolidar métricas por ruta y totales globales
-        $rutasConsolidadas = [];
-        $totalGlobalClientes = 0;
-        $totalGlobalConCover = 0;
-        $totalGlobalCover1 = 0;
-        $totalGlobalCover2 = 0;
-        $totalGlobalCover3 = 0;
-        $totalGlobalCover1Cantidad = 0;
-        $totalGlobalCover2Cantidad = 0;
-        $totalGlobalCover3Cantidad = 0;
-        $totalGlobalCantidadCovers = 0;
-        $totalGlobalCantidad = 0;
-        $totalGlobalDescuento = 0.0;
-        $totalGlobalMonto = 0.0;
+        // 5. Consolidar respuesta ordenada por venta descendente
+        $codigosLista = [];
+        $baseGlobalShare = $totalVenta > 0 ? $totalVenta : ($totalUnidades > 0 ? (float) $totalUnidades : 0.0);
 
-        foreach ($rutasMap as $rKey => $rData) {
-            $clientesTotal = count($rData['clientes']);
-            $clientesConCover = 0;
-            $clientesCover1 = 0;
-            $clientesCover2 = 0;
-            $clientesCover3 = 0;
+        foreach ($codigosMap as $cData) {
+            $ventaCod = round((float) $cData['venta_bs'], 2);
+            $descuentoCod = round((float) $cData['descuento_bs'], 2);
+            $unidadesCod = (int) $cData['unidades'];
+            $baseCodShare = $ventaCod > 0 ? $ventaCod : ($unidadesCod > 0 ? (float) $unidadesCod : 0.0);
 
-            foreach ($rData['clientes'] as $c) {
-                if ($c['tiene_cover']) {
-                    $clientesConCover++;
-                }
-                if ($c['tiene_cover1']) {
-                    $clientesCover1++;
-                }
-                if ($c['tiene_cover2']) {
-                    $clientesCover2++;
-                }
-                if ($c['tiene_cover3']) {
-                    $clientesCover3++;
-                }
+            $clustersLista = [];
+            foreach ($cData['clusters'] as $clData) {
+                $ventaCl = round((float) $clData['venta_bs'], 2);
+                $descuentoCl = round((float) $clData['descuento_bs'], 2);
+                $unidadesCl = (int) $clData['unidades'];
+                $valorShareCl = $ventaCod > 0 ? $ventaCl : (float) $unidadesCl;
+
+                $clustersLista[] = [
+                    'cluster' => $clData['cluster'],
+                    'clientes' => count($clData['clientes_set']),
+                    'unidades' => $unidadesCl,
+                    'venta_bs' => $ventaCl,
+                    'descuento_bs' => $descuentoCl,
+                    'share_pct' => $baseCodShare > 0 ? round(($valorShareCl / $baseCodShare) * 100, 1) : 0.0,
+                ];
             }
 
-            $coberturaPct = $clientesTotal > 0 ? round(($clientesConCover / $clientesTotal) * 100, 1) : 0.0;
+            usort($clustersLista, function (array $a, array $b): int {
+                $cmp = $b['venta_bs'] <=> $a['venta_bs'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+                $cmpU = $b['unidades'] <=> $a['unidades'];
+                if ($cmpU !== 0) {
+                    return $cmpU;
+                }
+                return strcmp($a['cluster'], $b['cluster']);
+            });
 
-            $rutasConsolidadas[] = [
-                'ruta' => $rKey,
-                'vendedor' => $rData['vendedor'],
-                'canal' => $rData['canal'],
-                'clientes_total' => $clientesTotal,
-                'clientes_con_cover' => $clientesConCover,
-                'clientes_sin_cover' => $clientesTotal - $clientesConCover,
-                'cover1_count' => $clientesCover1,
-                'cover1_cantidad' => $rData['cover1_cantidad'],
-                'cover2_count' => $clientesCover2,
-                'cover2_cantidad' => $rData['cover2_cantidad'],
-                'cover3_count' => $clientesCover3,
-                'cover3_cantidad' => $rData['cover3_cantidad'],
-                'cantidad_total_covers' => $rData['cantidad_total_covers'],
-                'cantidad_total' => $rData['cantidad_total'],
-                'cobertura_pct' => $coberturaPct,
-                'cumple_mes' => ($coberturaPct >= self::UMBRAL_COVERS_PCT),
-                'descuento_total' => round($rData['descuento_total'], 2),
-                'monto_total' => round($rData['monto_total'], 2),
+            $valorShareCod = $totalVenta > 0 ? $ventaCod : (float) $unidadesCod;
+
+            $codigosLista[] = [
+                'codigo' => $cData['codigo'],
+                'clientes' => count($cData['clientes_set']),
+                'unidades' => $unidadesCod,
+                'venta_bs' => $ventaCod,
+                'descuento_bs' => $descuentoCod,
+                'share_pct' => $baseGlobalShare > 0 ? round(($valorShareCod / $baseGlobalShare) * 100, 1) : 0.0,
+                'clusters_count' => count($clustersLista),
+                'clusters' => $clustersLista,
             ];
-
-            $totalGlobalClientes += $clientesTotal;
-            $totalGlobalConCover += $clientesConCover;
-            $totalGlobalCover1 += $clientesCover1;
-            $totalGlobalCover2 += $clientesCover2;
-            $totalGlobalCover3 += $clientesCover3;
-            $totalGlobalCover1Cantidad += $rData['cover1_cantidad'];
-            $totalGlobalCover2Cantidad += $rData['cover2_cantidad'];
-            $totalGlobalCover3Cantidad += $rData['cover3_cantidad'];
-            $totalGlobalCantidadCovers += $rData['cantidad_total_covers'];
-            $totalGlobalCantidad += $rData['cantidad_total'];
-            $totalGlobalDescuento += $rData['descuento_total'];
-            $totalGlobalMonto += $rData['monto_total'];
         }
 
-        // Ordenar alfabéticamente por código de ruta
-        usort($rutasConsolidadas, fn ($a, $b) => strcmp($a['ruta'], $b['ruta']));
-
-        $totalRutas = count($rutasConsolidadas);
-        $coberturaGlobalPct = $totalGlobalClientes > 0 ? round(($totalGlobalConCover / $totalGlobalClientes) * 100, 1) : 0.0;
+        usort($codigosLista, function (array $a, array $b): int {
+            $cmp = $b['venta_bs'] <=> $a['venta_bs'];
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            $cmpU = $b['unidades'] <=> $a['unidades'];
+            if ($cmpU !== 0) {
+                return $cmpU;
+            }
+            return strcmp($a['codigo'], $b['codigo']);
+        });
 
         return [
-            'rutas' => $rutasConsolidadas,
-            'totales' => [
-                'total_rutas' => $totalRutas,
-                'clientes_total' => $totalGlobalClientes,
-                'clientes_con_cover' => $totalGlobalConCover,
-                'clientes_sin_cover' => $totalGlobalClientes - $totalGlobalConCover,
-                'cover1_count' => $totalGlobalCover1,
-                'cover1_cantidad' => $totalGlobalCover1Cantidad,
-                'cover2_count' => $totalGlobalCover2,
-                'cover2_cantidad' => $totalGlobalCover2Cantidad,
-                'cover3_count' => $totalGlobalCover3,
-                'cover3_cantidad' => $totalGlobalCover3Cantidad,
-                'cantidad_total_covers' => $totalGlobalCantidadCovers,
-                'cantidad_total' => $totalGlobalCantidad,
-                'cobertura_pct' => $coberturaGlobalPct,
-                'descuento_total' => round($totalGlobalDescuento, 2),
-                'monto_total' => round($totalGlobalMonto, 2),
-            ],
             'rango' => [
                 'fecha_inicio' => $fechaInicio,
                 'fecha_corte' => $fechaCorte,
-                'umbral_covers_pct' => self::UMBRAL_COVERS_PCT,
             ],
+            'totales' => [
+                'codigos_total' => count($codigosLista),
+                'clusters_total' => count($globalClustersSet),
+                'clientes_total' => count($globalClientesSet),
+                'unidades_total' => $totalUnidades,
+                'venta_total' => round($totalVenta, 2),
+                'descuento_total' => round($totalDescuento, 2),
+            ],
+            'codigos' => $codigosLista,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function respuestaVacia(string $fechaInicio, string $fechaCorte): array
+    {
+        return [
+            'rango' => [
+                'fecha_inicio' => $fechaInicio,
+                'fecha_corte' => $fechaCorte,
+            ],
+            'totales' => [
+                'codigos_total' => 0,
+                'clusters_total' => 0,
+                'clientes_total' => 0,
+                'unidades_total' => 0,
+                'venta_total' => 0.0,
+                'descuento_total' => 0.0,
+            ],
+            'codigos' => [],
         ];
     }
 }

@@ -1,18 +1,51 @@
 <template>
   <SupervisorLayout title="Avance > Acumulado Covers">
     <div class="space-y-2.5 font-sans">
-      <!-- ── Barra Superior de Filtros Transversales ── -->
+      <!-- Barra Superior de Filtros Transversales -->
       <AvanceFiltrosBar @consultar="consultarCovers" />
 
-      <!-- ── Barra de Control y Filtros de la Matriz ── -->
+      <!-- Resumen Ejecutivo Compacto -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
+          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Códigos</div>
+          <div class="text-[15px] font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+            {{ fmt(totales.codigos_total) }}
+          </div>
+        </div>
+        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
+          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Clientes Únicos</div>
+          <div class="text-[15px] font-bold font-mono tabular-nums text-[#0071E3] mt-0.5">
+            {{ fmt(totales.clientes_total) }}
+          </div>
+        </div>
+        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
+          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Unidades</div>
+          <div class="text-[15px] font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+            {{ fmt(totales.unidades_total) }}
+          </div>
+        </div>
+        <div class="apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
+          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Venta Total</div>
+          <div class="text-[15px] font-bold font-mono tabular-nums text-[#1D1D1F] mt-0.5">
+            {{ fmtBs(totales.venta_total) }}
+          </div>
+        </div>
+        <div class="col-span-2 sm:col-span-1 apple-glass-card rounded-[12px] px-3 py-2 border border-black/[0.06]">
+          <div class="text-[9px] font-bold uppercase tracking-wider text-[#86868B]">Inversión Promo</div>
+          <div class="text-[15px] font-bold font-mono tabular-nums text-amber-700 mt-0.5">
+            {{ fmtBs(totales.descuento_total) }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Control de la Matriz -->
       <div class="apple-glass-card rounded-[14px] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Buscador rápido de Rutas y Vendedores -->
-          <div class="relative w-44 sm:w-56">
+          <div class="relative w-52 sm:w-64">
             <input
               v-model="filtroTexto"
               type="text"
-              placeholder="Buscar ruta o vendedor..."
+              placeholder="Buscar código o cluster..."
               class="w-full pl-7 pr-2.5 py-1 text-xs rounded-[8px] bg-black/[0.04] border-0 text-[#1D1D1F] placeholder-[#86868B] focus:ring-1 focus:ring-[#0071E3] focus:bg-white transition-all font-medium"
             />
             <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -20,46 +53,26 @@
             </svg>
           </div>
 
-          <!-- Filtro por Estado de Cumplimiento -->
-          <div class="inline-flex bg-black/[0.04] p-0.5 rounded-[9px] text-[11px] font-semibold">
-            <button
-              type="button"
-              @click="filtroEstado = 'todos'"
-              class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer whitespace-nowrap"
-              :class="filtroEstado === 'todos' ? 'bg-white text-[#1D1D1F] font-bold shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            >
-              Todas ({{ rutasConsolidadas.length }})
-            </button>
-            <button
-              type="button"
-              @click="filtroEstado = 'cumplen'"
-              class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer whitespace-nowrap"
-              :class="filtroEstado === 'cumplen' ? 'bg-white text-emerald-700 font-bold shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            >
-              Cumplen MTD &ge; 50%
-            </button>
-            <button
-              type="button"
-              @click="filtroEstado = 'bajo'"
-              class="px-2.5 py-1 rounded-[7px] transition-all cursor-pointer whitespace-nowrap"
-              :class="filtroEstado === 'bajo' ? 'bg-white text-rose-700 font-bold shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
-            >
-              Bajo Umbral &lt; 50%
-            </button>
-          </div>
+          <button
+            v-if="codigosFiltrados.length > 0"
+            type="button"
+            @click="toggleExpandirTodo"
+            class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] text-[#0071E3] hover:bg-blue-50/70 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {{ todoExpandido ? 'Colapsar todo' : 'Expandir todo' }}
+          </button>
         </div>
 
-        <!-- Acciones: Copiar Tabla y Exportar Excel -->
         <div class="flex items-center gap-1.5 ml-auto">
           <button
             type="button"
             @click="copiarTablaAlPortapapeles"
-            :disabled="rutasFiltradas.length === 0"
+            :disabled="codigosFiltrados.length === 0"
             class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer shadow-xs border whitespace-nowrap"
             :class="copiadoExitoso
               ? 'bg-[#EBF9EF] text-[#248A3D] border-[#34C759]/40 font-bold'
               : 'border-[#E5E5EA] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7] disabled:opacity-50'"
-            title="Copiar matriz visible al portapapeles"
+            title="Copiar tabla al portapapeles"
           >
             <svg v-if="!copiadoExitoso" class="w-3.5 h-3.5 text-[#6E6E73]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3" />
@@ -67,15 +80,15 @@
             <svg v-else class="w-3.5 h-3.5 text-[#248A3D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
-            <span>{{ copiadoExitoso ? '¡Copiado!' : 'Copiar' }}</span>
+            <span>{{ copiadoExitoso ? 'Copiado' : 'Copiar' }}</span>
           </button>
 
           <button
             type="button"
             @click="exportarExcel"
-            :disabled="rutasFiltradas.length === 0"
+            :disabled="codigosFiltrados.length === 0"
             class="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer shadow-xs border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 whitespace-nowrap"
-            title="Descargar matriz consolidada en formato Excel (.xlsx)"
+            title="Exportar a Excel (.xlsx)"
           >
             <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -85,548 +98,168 @@
         </div>
       </div>
 
-      <!-- ── SKELETON LOADER ── -->
-      <div v-if="cargando" class="apple-glass-card rounded-[14px] p-6 animate-pulse space-y-3">
+      <!-- Skeleton Loader -->
+      <div v-if="cargando" class="apple-glass-card rounded-[14px] p-5 animate-pulse space-y-2.5">
         <div class="h-6 bg-black/[0.05] rounded-md w-1/4"></div>
-        <div class="h-10 bg-black/[0.04] rounded-md"></div>
-        <div class="h-10 bg-black/[0.04] rounded-md"></div>
-        <div class="h-10 bg-black/[0.04] rounded-md"></div>
+        <div class="h-9 bg-black/[0.04] rounded-md"></div>
+        <div class="h-9 bg-black/[0.04] rounded-md"></div>
+        <div class="h-9 bg-black/[0.04] rounded-md"></div>
       </div>
 
-      <!-- ── MATRIZ PRINCIPAL DE RUTAS ── -->
-      <div v-else class="apple-glass-card rounded-[14px] overflow-hidden shadow-xs border border-white/60">
+      <!-- Matriz Dinámica: Nivel 1 (Código escala_producto) -> Nivel 2 (Cluster fact_ventas.cluster_t) -->
+      <div v-else class="apple-glass-card rounded-[14px] overflow-hidden shadow-xs border border-black/[0.06]">
         <div class="overflow-x-auto custom-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="bg-[#F8F8FA] border-b border-black/[0.06] text-[10.5px] font-bold text-[#86868B] uppercase tracking-wider">
-                <th class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('ruta')">
+              <tr class="bg-[#F8F8FA] border-b border-black/[0.07] text-[10px] font-bold text-[#6E6E73] uppercase tracking-wider">
+                <th class="py-2.5 px-3 whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('codigo')">
                   <div class="flex items-center gap-1">
-                    <span>Ruta / Vendedor</span>
-                    <span v-if="columnaOrden === 'ruta'">{{ ordenAsc ? '▲' : '▼' }}</span>
+                    <span>Código (escala_producto) / Cluster</span>
+                    <span v-if="columnaOrden === 'codigo'" class="text-[#0071E3]">{{ ordenAsc ? '▲' : '▼' }}</span>
                   </div>
                 </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('canal')">
-                  Canal
+                <th class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('clientes')">
+                  <span>Clientes</span>
+                  <span v-if="columnaOrden === 'clientes'" class="text-[#0071E3] ml-1">{{ ordenAsc ? '▲' : '▼' }}</span>
                 </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('clientes_total')">
-                  Compradores
+                <th class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('unidades')">
+                  <span>Unidades</span>
+                  <span v-if="columnaOrden === 'unidades'" class="text-[#0071E3] ml-1">{{ ordenAsc ? '▲' : '▼' }}</span>
                 </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap text-[#0071E3] bg-blue-50/50 cursor-pointer hover:text-blue-800" @click="ordenarPor('cover1_count')">
-                  Cover 1: COD-SHTDB1126
+                <th class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('venta_bs')">
+                  <span>Venta (Bs)</span>
+                  <span v-if="columnaOrden === 'venta_bs'" class="text-[#0071E3] ml-1">{{ ordenAsc ? '▲' : '▼' }}</span>
                 </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap text-indigo-700 bg-indigo-50/50 cursor-pointer hover:text-indigo-900" @click="ordenarPor('cover2_count')">
-                  Cover 2: COD-PEPTDB1126
+                <th class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('descuento_bs')">
+                  <span>Inversión Promo (Bs)</span>
+                  <span v-if="columnaOrden === 'descuento_bs'" class="text-[#0071E3] ml-1">{{ ordenAsc ? '▲' : '▼' }}</span>
                 </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap text-emerald-700 bg-emerald-50/50 cursor-pointer hover:text-emerald-900" @click="ordenarPor('cover3_count')">
-                  Cover 3: SEDAL-SCHT 3-0323 - TDB
-                </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap font-extrabold text-[#1D1D1F] cursor-pointer" @click="ordenarPor('clientes_con_cover')">
-                  Con Cover
-                </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap text-[#86868B] cursor-pointer" @click="ordenarPor('clientes_sin_cover')">
-                  Sin Cover
-                </th>
-                <th class="py-2.5 px-3 text-center whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('cobertura_pct')">
-                  % Cobertura MTD
-                </th>
-                <th class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:text-[#1D1D1F]" @click="ordenarPor('descuento_total')">
-                  Inversión Promo (Bs)
-                </th>
-                <th class="py-2.5 px-2 text-center whitespace-nowrap">
-                  Detalle
+                <th class="py-2.5 px-3 text-right whitespace-nowrap cursor-pointer hover:text-[#1D1D1F] w-36" @click="ordenarPor('share_pct')">
+                  <span>% Part.</span>
+                  <span v-if="columnaOrden === 'share_pct'" class="text-[#0071E3] ml-1">{{ ordenAsc ? '▲' : '▼' }}</span>
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-black/[0.04]">
-              <template v-for="r in rutasFiltradas" :key="r.ruta">
-                <!-- Fila Principal de la Ruta -->
-                <tr
-                  class="transition-colors hover:bg-black/[0.02]"
-                  :class="estaExpandida(r.ruta) ? 'bg-blue-50/20' : ''"
-                >
-                  <!-- Ruta y Vendedor -->
-                  <td class="py-2 px-3 whitespace-nowrap">
-                    <div class="flex items-center gap-2">
-                      <button
-                        type="button"
-                        @click="toggleExpandir(r.ruta)"
-                        class="p-1 rounded hover:bg-black/[0.06] transition-transform text-[#6E6E73] cursor-pointer shrink-0"
-                        :class="estaExpandida(r.ruta) ? 'rotate-90 text-[#0071E3]' : ''"
-                        title="Ver clientes y covers de la ruta"
-                      >
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                        </svg>
-                      </button>
-                      <div>
-                        <div class="font-bold text-[#1D1D1F] font-mono text-xs flex items-center gap-1.5">
-                          <span>{{ r.ruta }}</span>
-                          <span
-                            v-if="r.cumple_mes"
-                            class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800"
-                          >
-                            MTD CUMPLE
-                          </span>
-                        </div>
-                        <div class="text-[10px] text-[#6E6E73] truncate max-w-[170px]" :title="r.vendedor">
-                          {{ r.vendedor }}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
 
-                  <!-- Canal -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap">
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-black/[0.04] text-[#6E6E73]">
-                      {{ r.canal }}
-                    </span>
-                  </td>
-
-                  <!-- Total Compradores -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap font-mono font-bold text-[#1D1D1F]">
-                    {{ fmt(r.clientes_total) }}
-                  </td>
-
-                  <!-- Cover 1: COD-SHTDB1126 -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap bg-blue-50/20">
-                    <div class="flex flex-col items-center">
-                      <span
-                        class="px-1.5 py-0.5 rounded text-[11px] font-bold font-mono"
-                        :class="r.cover1_count > 0 ? 'bg-blue-100/80 text-[#0071E3]' : 'text-[#86868B]'"
-                        title="Clientes con Cover 1"
-                      >
-                        {{ r.cover1_count }} <span class="text-[9px] font-normal font-sans">cli</span>
-                      </span>
-                      <span v-if="r.cover1_cantidad > 0" class="text-[9.5px] font-mono font-semibold text-[#0071E3] mt-0.5" title="Unidades de Cover 1">
-                        {{ fmt(r.cover1_cantidad) }} u.
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- Cover 2: COD-PEPTDB1126 -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap bg-indigo-50/20">
-                    <div class="flex flex-col items-center">
-                      <span
-                        class="px-1.5 py-0.5 rounded text-[11px] font-bold font-mono"
-                        :class="r.cover2_count > 0 ? 'bg-indigo-100/80 text-indigo-700' : 'text-[#86868B]'"
-                        title="Clientes con Cover 2"
-                      >
-                        {{ r.cover2_count }} <span class="text-[9px] font-normal font-sans">cli</span>
-                      </span>
-                      <span v-if="r.cover2_cantidad > 0" class="text-[9.5px] font-mono font-semibold text-indigo-700 mt-0.5" title="Unidades de Cover 2">
-                        {{ fmt(r.cover2_cantidad) }} u.
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- Cover 3: SEDAL-SCHT 3-0323 - TDB -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap bg-emerald-50/20">
-                    <div class="flex flex-col items-center">
-                      <span
-                        class="px-1.5 py-0.5 rounded text-[11px] font-bold font-mono"
-                        :class="r.cover3_count > 0 ? 'bg-emerald-100/80 text-emerald-700' : 'text-[#86868B]'"
-                        title="Clientes con Cover 3"
-                      >
-                        {{ r.cover3_count }} <span class="text-[9px] font-normal font-sans">cli</span>
-                      </span>
-                      <span v-if="r.cover3_cantidad > 0" class="text-[9.5px] font-mono font-semibold text-emerald-700 mt-0.5" title="Unidades de Cover 3">
-                        {{ fmt(r.cover3_cantidad) }} u.
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- Con Cover Total -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap">
-                    <div class="flex flex-col items-center">
-                      <span class="font-mono font-extrabold text-[#1D1D1F]">
-                        {{ fmt(r.clientes_con_cover) }} <span class="text-[9px] font-normal text-[#86868B]">cli</span>
-                      </span>
-                      <span v-if="r.cantidad_total_covers > 0" class="text-[9.5px] font-mono font-bold text-emerald-800 mt-0.5" title="Total unidades de covers">
-                        {{ fmt(r.cantidad_total_covers) }} u.
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- Sin Cover -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap font-mono text-[#86868B]">
-                    {{ fmt(r.clientes_sin_cover) }}
-                  </td>
-
-                  <!-- % Cobertura MTD -->
-                  <td class="py-2 px-3 whitespace-nowrap">
-                    <div class="flex items-center justify-center gap-1.5">
-                      <div class="w-12 bg-black/[0.06] rounded-full h-1.5 overflow-hidden shrink-0 hidden sm:block">
-                        <div
-                          class="h-full rounded-full transition-all"
-                          :class="r.cobertura_pct >= 50 ? 'bg-emerald-500' : 'bg-amber-500'"
-                          :style="{ width: `${Math.min(r.cobertura_pct, 100)}%` }"
-                        ></div>
-                      </div>
-                      <span
-                        class="px-1.5 py-0.5 rounded text-[11px] font-bold font-mono"
-                        :class="r.cobertura_pct >= 50 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
-                      >
-                        {{ fmtPct(r.cobertura_pct) }}
-                      </span>
-                    </div>
-                  </td>
-
-                  <!-- Inversión Total Descuentos (Bs) -->
-                  <td class="py-2 px-3 text-right whitespace-nowrap font-mono font-bold text-[#1D1D1F]">
-                    {{ fmtBs(r.descuento_total) }}
-                  </td>
-
-                  <!-- Botón Desplegar -->
-                  <td class="py-2 px-2 text-center whitespace-nowrap">
-                    <button
-                      type="button"
-                      @click="toggleExpandir(r.ruta)"
-                      class="px-2 py-1 text-[10.5px] font-semibold rounded-[6px] transition-all cursor-pointer"
-                      :class="estaExpandida(r.ruta)
-                        ? 'bg-[#0071E3] text-white'
-                        : 'bg-black/[0.04] text-[#1D1D1F] hover:bg-black/[0.08]'"
-                    >
-                      {{ estaExpandida(r.ruta) ? 'Ocultar' : 'Ver Detalle' }}
-                    </button>
-                  </td>
-                </tr>
-
-                <!-- ── FILA EXPANDIDA: ACORDEÓN DETALLE POR TIENDA Y PRODUCTO ── -->
-                <tr v-if="estaExpandida(r.ruta)" class="bg-[#F8F9FB] border-y border-blue-200/50">
-                  <td colspan="11" class="p-3 sm:p-4">
-                    <!-- Indicador de Carga del Detalle -->
-                    <div v-if="cargandoDetalles[r.ruta]" class="py-8 flex flex-col items-center justify-center gap-2">
-                      <div class="w-6 h-6 border-2 border-[#0071E3] border-t-transparent rounded-full animate-spin"></div>
-                      <span class="text-xs text-[#6E6E73] font-medium">Cargando desglose de covers para la ruta {{ r.ruta }}...</span>
-                    </div>
-
-                    <!-- Contenido del Detalle de la Ruta -->
-                    <div v-else-if="cacheDetalles[r.ruta]" class="space-y-3">
-                      <!-- Cabecera de la Ruta Expandida -->
-                      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-2.5">
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <span class="px-2 py-0.5 rounded-md bg-[#0071E3] text-white text-xs font-bold font-mono">
-                            Ruta {{ r.ruta }}
-                          </span>
-                          <span class="text-xs font-semibold text-[#1D1D1F]">
-                            {{ cacheDetalles[r.ruta].vendedor }}
-                          </span>
-                          <span class="text-xs text-[#86868B]">
-                            &bull; Canal {{ cacheDetalles[r.ruta].canal }}
-                          </span>
-                          <span class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                            {{ cacheDetalles[r.ruta].totales.clientes_con_cover }} de {{ cacheDetalles[r.ruta].totales.clientes_total }} clientes con cover ({{ fmtPct(cacheDetalles[r.ruta].totales.cobertura_pct) }})
-                          </span>
-                        </div>
-                      </div>
-
-                      <!-- ──────── DETALLE POR TIENDAS / COVERS ──────── -->
-                      <div class="space-y-2.5">
-                        <!-- Filtros del Listado de Tiendas -->
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                          <!-- Chips de Filtrado por Tipo de Cover -->
-                          <div class="inline-flex items-center gap-1 flex-wrap text-[11px]">
-                            <button
-                              type="button"
-                              @click="setFiltroCoverTienda(r.ruta, 'todos')"
-                              class="px-2 py-1 rounded-[6px] transition-all cursor-pointer font-semibold"
-                              :class="getFiltroCoverTienda(r.ruta) === 'todos' ? 'bg-[#1D1D1F] text-white' : 'bg-white border border-[#E5E5EA] text-[#6E6E73] hover:text-[#1D1D1F]'"
-                            >
-                              Todas ({{ cacheDetalles[r.ruta].tiendas.length }})
-                            </button>
-                            <button
-                              type="button"
-                              @click="setFiltroCoverTienda(r.ruta, 'con_cover')"
-                              class="px-2 py-1 rounded-[6px] transition-all cursor-pointer font-semibold"
-                              :class="getFiltroCoverTienda(r.ruta) === 'con_cover' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100'"
-                            >
-                              Con Cover ({{ cacheDetalles[r.ruta].totales.clientes_con_cover }})
-                            </button>
-                            <button
-                              type="button"
-                              @click="setFiltroCoverTienda(r.ruta, 'cover1')"
-                              class="px-2 py-1 rounded-[6px] transition-all cursor-pointer font-semibold"
-                              :class="getFiltroCoverTienda(r.ruta) === 'cover1' ? 'bg-[#0071E3] text-white' : 'bg-blue-50 border border-blue-200 text-[#0071E3] hover:bg-blue-100'"
-                            >
-                              COD-SHTDB1126 ({{ cacheDetalles[r.ruta].totales.cover1_count }})
-                            </button>
-                            <button
-                              type="button"
-                              @click="setFiltroCoverTienda(r.ruta, 'cover2')"
-                              class="px-2 py-1 rounded-[6px] transition-all cursor-pointer font-semibold"
-                              :class="getFiltroCoverTienda(r.ruta) === 'cover2' ? 'bg-indigo-600 text-white' : 'bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100'"
-                            >
-                              COD-PEPTDB1126 ({{ cacheDetalles[r.ruta].totales.cover2_count }})
-                            </button>
-                            <button
-                              type="button"
-                              @click="setFiltroCoverTienda(r.ruta, 'cover3')"
-                              class="px-2 py-1 rounded-[6px] transition-all cursor-pointer font-semibold"
-                              :class="getFiltroCoverTienda(r.ruta) === 'cover3' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100'"
-                            >
-                              SEDAL-SCHT 3-0323 - TDB ({{ cacheDetalles[r.ruta].totales.cover3_count }})
-                            </button>
-                            <button
-                              type="button"
-                              @click="setFiltroCoverTienda(r.ruta, 'sin_cover')"
-                              class="px-2 py-1 rounded-[6px] transition-all cursor-pointer font-semibold"
-                              :class="getFiltroCoverTienda(r.ruta) === 'sin_cover' ? 'bg-slate-600 text-white' : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100'"
-                            >
-                              Sin Cover ({{ cacheDetalles[r.ruta].totales.clientes_sin_cover }})
-                            </button>
-                          </div>
-
-                          <!-- Buscador local de cliente -->
-                          <div class="relative w-48">
-                            <input
-                              v-model="busquedaTienda[r.ruta]"
-                              type="text"
-                              placeholder="Filtrar cliente..."
-                              class="w-full pl-6 pr-2 py-1 text-[11px] rounded-[6px] bg-white border border-[#D2D2D7] text-[#1D1D1F] placeholder-[#86868B] focus:ring-1 focus:ring-[#0071E3]"
-                            />
-                            <svg class="w-3 h-3 text-[#86868B] absolute left-2 top-1.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
-                          </div>
-                        </div>
-
-                        <!-- Tabla de Tiendas de la Ruta -->
-                        <div class="bg-white rounded-[10px] border border-black/[0.08] overflow-hidden shadow-2xs">
-                          <table class="w-full text-left border-collapse text-[11px]">
-                            <thead>
-                              <tr class="bg-[#F5F5F7] border-b border-black/[0.06] text-[10px] font-bold text-[#86868B] uppercase">
-                                <th class="py-2 px-2.5">Código / Cliente</th>
-                                <th class="py-2 px-2 text-center">Compras MTD</th>
-                                <th class="py-2 px-2 text-center">Cover Identificado</th>
-                                <th class="py-2 px-3">Escala Producto / Promoción</th>
-                                <th class="py-2 px-2 text-center">Cant. Covers (u.)</th>
-                                <th class="py-2 px-2 text-right">Descuento (Bs)</th>
-                                <th class="py-2 px-2 text-right">Total Venta (Bs)</th>
-                                <th class="py-2 px-2 text-center">Ítems</th>
-                              </tr>
-                            </thead>
-                            <tbody class="divide-y divide-black/[0.04]">
-                              <template v-for="t in getTiendasFiltradas(r.ruta)" :key="t.cliente_id">
-                                <tr class="hover:bg-black/[0.01] transition-colors">
-                                  <!-- Código y Nombre -->
-                                  <td class="py-2 px-2.5">
-                                    <div class="font-bold text-[#1D1D1F]">{{ t.cliente }}</div>
-                                    <div class="text-[9.5px] font-mono text-[#86868B]">Cód: {{ t.codigo_cliente }}</div>
-                                  </td>
-
-                                  <!-- Compras en el mes -->
-                                  <td class="py-2 px-2 text-center font-mono font-semibold">
-                                    <span :class="t.visitas_con_cover > 0 ? 'text-emerald-700 font-bold' : 'text-[#6E6E73]'">
-                                      {{ t.visitas_con_cover }}
-                                    </span>
-                                    <span class="text-[9.5px] text-[#86868B]"> / {{ t.visitas_total }}</span>
-                                  </td>
-
-                                  <!-- Cover Identificado -->
-                                  <td class="py-2 px-2 text-center whitespace-nowrap">
-                                    <div class="flex items-center justify-center gap-1 flex-wrap">
-                                      <span
-                                        v-if="t.tiene_cover1"
-                                        class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-blue-100 text-[#0071E3] border border-blue-200"
-                                      >
-                                        COD-SHTDB1126
-                                      </span>
-                                      <span
-                                        v-if="t.tiene_cover2"
-                                        class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200"
-                                      >
-                                        COD-PEPTDB1126
-                                      </span>
-                                      <span
-                                        v-if="t.tiene_cover3"
-                                        class="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
-                                      >
-                                        SEDAL-SCHT 3-0323
-                                      </span>
-                                      <span
-                                        v-if="!t.tiene_cover"
-                                        class="px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-black/[0.04] text-[#86868B]"
-                                      >
-                                        Sin Cover
-                                      </span>
-                                    </div>
-                                  </td>
-
-                                  <!-- Resumen de la Promoción -->
-                                  <td class="py-2 px-3 text-[10.5px]">
-                                    <div
-                                      class="truncate max-w-[280px] sm:max-w-[400px]"
-                                      :class="t.tiene_cover ? 'text-[#1D1D1F] font-medium' : 'text-[#86868B]'"
-                                      :title="t.resumen_promo"
-                                    >
-                                      {{ t.resumen_promo }}
-                                    </div>
-                                  </td>
-
-                                  <!-- Cantidad de Covers (u.) -->
-                                  <td class="py-2 px-2 text-center font-mono font-bold whitespace-nowrap" :class="t.cantidad_covers > 0 ? 'text-emerald-700' : 'text-[#86868B]'">
-                                    {{ t.cantidad_covers > 0 ? `${fmt(t.cantidad_covers)} u.` : '-' }}
-                                  </td>
-
-                                  <!-- Descuento Otorgado (Bs) -->
-                                  <td class="py-2 px-2 text-right font-mono font-bold whitespace-nowrap" :class="t.descuento_total > 0 ? 'text-amber-700' : 'text-[#86868B]'">
-                                    {{ fmtBs(t.descuento_total) }}
-                                  </td>
-
-                                  <!-- Monto Total Venta (Bs) -->
-                                  <td class="py-2 px-2 text-right font-mono text-[#1D1D1F] whitespace-nowrap">
-                                    {{ fmtBs(t.monto_total) }}
-                                  </td>
-
-                                  <!-- Botón Ver Ítems -->
-                                  <td class="py-2 px-2 text-center whitespace-nowrap">
-                                    <button
-                                      type="button"
-                                      @click="toggleDetalleTienda(r.ruta, t.cliente_id)"
-                                      class="px-2 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer"
-                                      :class="estaTiendaExpandida(r.ruta, t.cliente_id)
-                                        ? 'bg-[#1D1D1F] text-white'
-                                        : 'bg-black/[0.04] text-[#0071E3] hover:bg-blue-50'"
-                                    >
-                                      {{ estaTiendaExpandida(r.ruta, t.cliente_id) ? 'Cerrar' : 'Ítems' }}
-                                    </button>
-                                  </td>
-                                </tr>
-
-                                <!-- Desglose de Productos / Transacciones de la Tienda -->
-                                <tr v-if="estaTiendaExpandida(r.ruta, t.cliente_id)" class="bg-[#F0F2F5]/70">
-                                  <td colspan="8" class="p-3">
-                                    <div class="space-y-2">
-                                      <div
-                                        v-for="tx in t.transacciones"
-                                        :key="tx.fecha"
-                                        class="bg-white rounded-[8px] p-2.5 border border-black/[0.06] shadow-2xs space-y-1.5"
-                                      >
-                                        <div class="flex items-center justify-between text-[10.5px] border-b border-black/[0.04] pb-1">
-                                          <div class="flex items-center gap-2">
-                                            <span class="font-bold font-mono text-[#0071E3] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">
-                                              Fecha: {{ tx.fecha }}
-                                            </span>
-                                            <span class="text-[#1D1D1F] font-semibold">{{ tx.resumen_promo }}</span>
-                                          </div>
-                                          <div class="flex items-center gap-2 text-[10px] font-mono">
-                                            <span v-if="tx.cantidad_covers > 0" class="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                                              Covers: {{ fmt(tx.cantidad_covers) }} u.
-                                            </span>
-                                            <span class="text-amber-700 font-bold">Desc: {{ fmtBs(tx.descuento) }}</span>
-                                            <span class="text-[#6E6E73]">Total: {{ fmtBs(tx.monto) }}</span>
-                                          </div>
-                                        </div>
-
-                                        <!-- Tabla de Ítems de la transacción -->
-                                        <div class="overflow-x-auto">
-                                          <table class="w-full text-left text-[10px]">
-                                            <thead>
-                                              <tr class="text-[#86868B] uppercase font-bold border-b border-black/[0.04]">
-                                                <th class="py-1">Producto</th>
-                                                <th class="py-1 text-center">Cant</th>
-                                                <th class="py-1">Escala Producto</th>
-                                                <th class="py-1 text-right">Descuento</th>
-                                                <th class="py-1 text-right">Monto Final</th>
-                                                <th class="py-1 text-center">Cover</th>
-                                              </tr>
-                                            </thead>
-                                            <tbody class="divide-y divide-black/[0.03]">
-                                              <tr
-                                                v-for="(it, itIdx) in tx.items_etiquetados"
-                                                :key="itIdx"
-                                                :class="it.con_descuento ? 'bg-amber-50/40 font-semibold' : ''"
-                                              >
-                                                <td class="py-1 text-[#1D1D1F]">{{ it.producto }}</td>
-                                                <td class="py-1 text-center font-mono font-bold">{{ it.cantidad }}</td>
-                                                <td class="py-1 font-mono text-[9.5px] text-[#0071E3]">{{ it.escala_producto }}</td>
-                                                <td class="py-1 text-right font-mono text-amber-700">{{ fmtBs(it.descuento) }}</td>
-                                                <td class="py-1 text-right font-mono">{{ fmtBs(it.monto_final) }}</td>
-                                                <td class="py-1 text-center whitespace-nowrap">
-                                                  <span
-                                                    v-if="it.tag"
-                                                    class="px-1.5 py-0.2 rounded text-[9px] font-bold"
-                                                    :class="getTagClass(it.tag_tipo)"
-                                                  >
-                                                    {{ it.tag }}
-                                                  </span>
-                                                  <span v-else class="text-[#86868B]">-</span>
-                                                </td>
-                                              </tr>
-                                            </tbody>
-                                          </table>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </td>
-                                </tr>
-                              </template>
-
-                              <tr v-if="getTiendasFiltradas(r.ruta).length === 0">
-                                <td colspan="8" class="py-6 text-center text-[#86868B] text-xs">
-                                  No se encontraron clientes para el filtro seleccionado.
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              </template>
-
-              <!-- Estado Vacío -->
-              <tr v-if="rutasFiltradas.length === 0">
-                <td colspan="11" class="py-12 text-center text-[#86868B] text-xs">
-                  No se encontraron rutas con los filtros aplicados.
+            <tbody class="divide-y divide-black/[0.045] bg-white">
+              <tr v-if="codigosFiltrados.length === 0">
+                <td colspan="6" class="py-10 px-4 text-center text-xs text-[#86868B]">
+                  No se encontraron códigos de escala_producto en el rango y filtros seleccionados.
                 </td>
               </tr>
+
+              <template v-for="cod in codigosFiltrados" :key="cod.codigo">
+                <!-- Nivel 1: Código escala_producto -->
+                <tr
+                  @click="toggleExpandir(cod.codigo)"
+                  class="transition-colors cursor-pointer group"
+                  :class="estaExpandido(cod.codigo) ? 'bg-blue-50/35' : 'hover:bg-black/[0.02]'"
+                >
+                  <td class="py-2 px-3 whitespace-nowrap">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="w-4 h-4 rounded hover:bg-black/[0.06] inline-flex items-center justify-center text-[#6E6E73] transition-transform duration-150 shrink-0"
+                        :class="estaExpandido(cod.codigo) ? 'rotate-90 text-[#0071E3]' : ''"
+                      >
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </span>
+                      <span class="font-mono font-bold text-[11.5px] text-[#1D1D1F]">
+                        {{ cod.codigo }}
+                      </span>
+                      <span class="text-[9.5px] font-mono font-semibold text-[#6E6E73] bg-black/[0.045] px-1.5 py-0.5 rounded">
+                        {{ cod.clusters_count }} {{ cod.clusters_count === 1 ? 'cluster' : 'clusters' }}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#0071E3]">
+                    {{ fmt(cod.clientes) }}
+                  </td>
+                  <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-[#1D1D1F]">
+                    {{ fmt(cod.unidades) }}
+                  </td>
+                  <td class="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#1D1D1F]">
+                    {{ fmtBs(cod.venta_bs) }}
+                  </td>
+                  <td class="py-2 px-3 text-right font-mono tabular-nums font-semibold text-amber-700">
+                    {{ fmtBs(cod.descuento_bs) }}
+                  </td>
+                  <td class="py-2 px-3 text-right font-mono tabular-nums">
+                    <div class="flex items-center justify-end gap-2">
+                      <div class="w-14 h-1.5 rounded-full bg-black/[0.06] overflow-hidden hidden sm:block">
+                        <div
+                          class="h-full rounded-full bg-[#0071E3]"
+                          :style="{ width: `${Math.min(100, Number(cod.share_pct || 0))}%` }"
+                        ></div>
+                      </div>
+                      <span class="font-bold text-[#1D1D1F] w-11 text-right">{{ fmtPct(cod.share_pct) }}</span>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Nivel 2: Clusters (fact_ventas.cluster_t) donde se facturó el código -->
+                <template v-if="estaExpandido(cod.codigo)">
+                  <tr
+                    v-for="cl in cod.clusters"
+                    :key="`${cod.codigo}::${cl.cluster}`"
+                    class="bg-[#FAFAFC] hover:bg-blue-50/20 transition-colors"
+                  >
+                    <td class="py-1.5 pl-9 pr-3 whitespace-nowrap">
+                      <div class="flex items-center gap-2 pl-2 border-l-2 border-[#0071E3]/30">
+                        <span class="text-[11px] font-semibold text-[#3A3A3C]">
+                          {{ cl.cluster }}
+                        </span>
+                      </div>
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-[#0071E3] font-medium">
+                      {{ fmt(cl.clientes) }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-[#3A3A3C]">
+                      {{ fmt(cl.unidades) }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] font-medium text-[#1D1D1F]">
+                      {{ fmtBs(cl.venta_bs) }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[11px] text-amber-700/90">
+                      {{ fmtBs(cl.descuento_bs) }}
+                    </td>
+                    <td class="py-1.5 px-3 text-right font-mono tabular-nums text-[10.5px] text-[#6E6E73]">
+                      <div class="flex items-center justify-end gap-2">
+                        <div class="w-14 h-1 rounded-full bg-black/[0.06] overflow-hidden hidden sm:block">
+                          <div
+                            class="h-full rounded-full bg-[#0071E3]/55"
+                            :style="{ width: `${Math.min(100, Number(cl.share_pct || 0))}%` }"
+                          ></div>
+                        </div>
+                        <span class="w-11 text-right">{{ fmtPct(cl.share_pct) }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </template>
             </tbody>
 
-            <!-- Fila Consolidada al Final -->
-            <tfoot v-if="rutasFiltradas.length > 0" class="bg-[#F8F8FA] border-t-2 border-black/[0.08] font-bold sticky bottom-0 z-10">
-              <tr>
-                <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-[#1D1D1F]">
-                  CONSOLIDADO ({{ rutasFiltradas.length }} rutas)
+            <tfoot v-if="codigosFiltrados.length > 0">
+              <tr class="bg-[#F5F5F7] border-t border-black/[0.08] font-bold text-[#1D1D1F]">
+                <td class="py-2.5 px-3 uppercase text-[10.5px] tracking-wider">
+                  Total Consolidado ({{ codigosFiltrados.length }} códigos)
                 </td>
-                <td class="py-2.5 px-2 text-center text-[10px] text-[#86868B]">TODOS</td>
-                <td class="py-2.5 px-2 text-center font-mono text-[#1D1D1F]">{{ fmt(totales.clientes_total) }}</td>
-                <td class="py-2.5 px-2 text-center bg-blue-50/50">
-                  <div class="flex flex-col items-center font-mono text-[#0071E3]">
-                    <span>{{ fmt(totales.cover1_count) }} cli</span>
-                    <span v-if="totales.cover1_cantidad > 0" class="text-[9.5px] font-semibold">{{ fmt(totales.cover1_cantidad) }} u.</span>
-                  </div>
+                <td class="py-2.5 px-3 text-right font-mono tabular-nums text-[#0071E3]">
+                  {{ fmt(totales.clientes_total) }}
                 </td>
-                <td class="py-2.5 px-2 text-center bg-indigo-50/50">
-                  <div class="flex flex-col items-center font-mono text-indigo-700">
-                    <span>{{ fmt(totales.cover2_count) }} cli</span>
-                    <span v-if="totales.cover2_cantidad > 0" class="text-[9.5px] font-semibold">{{ fmt(totales.cover2_cantidad) }} u.</span>
-                  </div>
+                <td class="py-2.5 px-3 text-right font-mono tabular-nums">
+                  {{ fmt(totales.unidades_total) }}
                 </td>
-                <td class="py-2.5 px-2 text-center bg-emerald-50/50">
-                  <div class="flex flex-col items-center font-mono text-emerald-700">
-                    <span>{{ fmt(totales.cover3_count) }} cli</span>
-                    <span v-if="totales.cover3_cantidad > 0" class="text-[9.5px] font-semibold">{{ fmt(totales.cover3_cantidad) }} u.</span>
-                  </div>
+                <td class="py-2.5 px-3 text-right font-mono tabular-nums">
+                  {{ fmtBs(totales.venta_total) }}
                 </td>
-                <td class="py-2.5 px-2 text-center">
-                  <div class="flex flex-col items-center font-mono font-extrabold text-[#1D1D1F]">
-                    <span>{{ fmt(totales.clientes_con_cover) }} cli</span>
-                    <span v-if="totales.cantidad_total_covers > 0" class="text-[9.5px] text-emerald-800">{{ fmt(totales.cantidad_total_covers) }} u.</span>
-                  </div>
+                <td class="py-2.5 px-3 text-right font-mono tabular-nums text-amber-800">
+                  {{ fmtBs(totales.descuento_total) }}
                 </td>
-                <td class="py-2.5 px-2 text-center font-mono text-[#86868B]">{{ fmt(totales.clientes_sin_cover) }}</td>
-                <td class="py-2.5 px-3 text-center font-mono">
-                  <span
-                    class="px-2 py-0.5 rounded text-xs font-bold"
-                    :class="totales.cobertura_pct >= 50 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
-                  >
-                    {{ fmtPct(totales.cobertura_pct) }}
-                  </span>
+                <td class="py-2.5 px-3 text-right font-mono tabular-nums">
+                  100.0%
                 </td>
-                <td class="py-2.5 px-3 text-right font-mono text-amber-800">{{ fmtBs(totales.descuento_total) }}</td>
-                <td class="py-2.5 px-2 text-center">-</td>
               </tr>
             </tfoot>
           </table>
@@ -656,167 +289,82 @@ const props = defineProps({
 
 const store = useAvanceStore()
 
-// Estados principales
 const cargando = ref(false)
-const rutasConsolidadas = ref([])
+const codigos = ref([])
 const totales = ref({})
 const rangoInfo = ref({})
 
-// Filtros locales
 const filtroTexto = ref('')
-const filtroEstado = ref('todos') // 'todos' | 'cumplen' | 'bajo'
-const columnaOrden = ref('ruta')
-const ordenAsc = ref(true)
+const columnaOrden = ref('venta_bs')
+const ordenAsc = ref(false)
 const copiadoExitoso = ref(false)
 
-// Acordeón y caché de detalle por ruta
-const filasExpandidas = reactive(new Set())
-const cacheDetalles = reactive({})
-const cargandoDetalles = reactive({})
-const filtroCoverTienda = reactive({}) // ruta => 'todos' | 'con_cover' | 'cover1' | 'cover2' | 'cover3' | 'sin_cover'
-const busquedaTienda = reactive({}) // ruta => string
-const tiendasExpandidas = reactive({}) // `${ruta}_${cliente_id}` => bool
+const codigosExpandidos = reactive(new Set())
 
-// Formatters
-const fmt = (v) => (Number(v) || 0).toLocaleString('es-BO')
+const fmt = (v) => (Number(v) || 0).toLocaleString('es-BO', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 const fmtBs = (v) => `Bs ${(Number(v) || 0).toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const fmtPct = (v) => `${(Number(v) || 0).toFixed(1)}%`
 
-function getTagClass(tagTipo) {
-  switch (tagTipo) {
-    case 'cover1':
-      return 'bg-blue-100 text-[#0071E3] border border-blue-200'
-    case 'cover2':
-      return 'bg-indigo-100 text-indigo-700 border border-indigo-200'
-    case 'cover3':
-      return 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-    default:
-      return 'bg-black/[0.04] text-[#6E6E73]'
+function estaExpandido(codigo) {
+  return codigosExpandidos.has(codigo)
+}
+
+function toggleExpandir(codigo) {
+  if (codigosExpandidos.has(codigo)) {
+    codigosExpandidos.delete(codigo)
+  } else {
+    codigosExpandidos.add(codigo)
   }
 }
 
-// Filtros del acordeón
-function getFiltroCoverTienda(ruta) {
-  return filtroCoverTienda[ruta] || 'todos'
-}
+const todoExpandido = computed(() => {
+  if (codigosFiltrados.value.length === 0) return false
+  return codigosFiltrados.value.every(c => codigosExpandidos.has(c.codigo))
+})
 
-function setFiltroCoverTienda(ruta, filtro) {
-  filtroCoverTienda[ruta] = filtro
-}
-
-function estaTiendaExpandida(ruta, clienteId) {
-  return !!tiendasExpandidas[`${ruta}_${clienteId}`]
-}
-
-function toggleDetalleTienda(ruta, clienteId) {
-  const key = `${ruta}_${clienteId}`
-  tiendasExpandidas[key] = !tiendasExpandidas[key]
-}
-
-// Filtrar tiendas dentro del acordeón de una ruta
-function getTiendasFiltradas(ruta) {
-  const detalle = cacheDetalles[ruta]
-  if (!detalle || !detalle.tiendas) return []
-
-  let list = detalle.tiendas
-  const filtro = getFiltroCoverTienda(ruta)
-  if (filtro === 'con_cover') {
-    list = list.filter(t => t.tiene_cover)
-  } else if (filtro === 'cover1') {
-    list = list.filter(t => t.tiene_cover1)
-  } else if (filtro === 'cover2') {
-    list = list.filter(t => t.tiene_cover2)
-  } else if (filtro === 'cover3') {
-    list = list.filter(t => t.tiene_cover3)
-  } else if (filtro === 'sin_cover') {
-    list = list.filter(t => !t.tiene_cover)
-  }
-
-  const query = (busquedaTienda[ruta] || '').trim().toLowerCase()
-  if (query) {
-    list = list.filter(t =>
-      (t.cliente || '').toLowerCase().includes(query) ||
-      String(t.codigo_cliente || '').toLowerCase().includes(query)
-    )
-  }
-
-  return list
-}
-
-// Expansión de fila en matriz principal
-function estaExpandida(ruta) {
-  return filasExpandidas.has(ruta)
-}
-
-async function toggleExpandir(ruta) {
-  if (filasExpandidas.has(ruta)) {
-    filasExpandidas.delete(ruta)
-    return
-  }
-
-  filasExpandidas.add(ruta)
-
-  if (!cacheDetalles[ruta]) {
-    await cargarDetalleRuta(ruta)
+function toggleExpandirTodo() {
+  if (todoExpandido.value) {
+    codigosExpandidos.clear()
+  } else {
+    codigosFiltrados.value.forEach(c => codigosExpandidos.add(c.codigo))
   }
 }
 
-async function cargarDetalleRuta(ruta) {
-  cargandoDetalles[ruta] = true
-  try {
-    const payload = {
-      ruta: ruta,
-      fecha_inicio: store.fechaInicio,
-      fecha_corte: store.fechaCorte,
-    }
-    const res = await axios.post(route('supervisor.avance.covers.detalle-ruta'), payload)
-    cacheDetalles[ruta] = res.data
-  } catch (e) {
-    console.error(`Error al cargar detalle de covers para ruta ${ruta}:`, e)
-  } finally {
-    cargandoDetalles[ruta] = false
-  }
-}
-
-// Ordenamiento
 function ordenarPor(col) {
   if (columnaOrden.value === col) {
     ordenAsc.value = !ordenAsc.value
   } else {
     columnaOrden.value = col
-    ordenAsc.value = col === 'ruta' || col === 'canal'
+    ordenAsc.value = col === 'codigo'
   }
 }
 
-// Rutas filtradas y ordenadas
-const rutasFiltradas = computed(() => {
-  let list = rutasConsolidadas.value || []
-
-  // Filtro por texto (ruta o vendedor)
+const codigosFiltrados = computed(() => {
+  let list = codigos.value || []
   const q = filtroTexto.value.trim().toLowerCase()
+
   if (q) {
-    list = list.filter(r =>
-      (r.ruta || '').toLowerCase().includes(q) ||
-      (r.vendedor || '').toLowerCase().includes(q) ||
-      (r.canal || '').toLowerCase().includes(q)
-    )
+    list = list
+      .map(c => {
+        const matchCodigo = String(c.codigo || '').toLowerCase().includes(q)
+        const clustersMatch = (c.clusters || []).filter(cl =>
+          String(cl.cluster || '').toLowerCase().includes(q)
+        )
+        if (matchCodigo) return c
+        if (clustersMatch.length > 0) {
+          return { ...c, clusters: clustersMatch }
+        }
+        return null
+      })
+      .filter(Boolean)
   }
 
-  // Filtro por estado
-  if (filtroEstado.value === 'cumplen') {
-    list = list.filter(r => r.cumple_mes)
-  } else if (filtroEstado.value === 'bajo') {
-    list = list.filter(r => !r.cumple_mes)
-  }
-
-  // Orden
   const col = columnaOrden.value
   const asc = ordenAsc.value ? 1 : -1
 
   return [...list].sort((a, b) => {
-    let va = a[col]
-    let vb = b[col]
-
+    const va = a[col]
+    const vb = b[col]
     if (typeof va === 'string') {
       return asc * va.localeCompare(vb)
     }
@@ -824,10 +372,9 @@ const rutasFiltradas = computed(() => {
   })
 })
 
-// Consulta principal
 async function consultarCovers() {
   cargando.value = true
-  filasExpandidas.clear()
+  codigosExpandidos.clear()
 
   try {
     const payload = {
@@ -838,131 +385,107 @@ async function consultarCovers() {
     }
 
     const res = await axios.post(route('supervisor.avance.covers.data'), payload)
-    rutasConsolidadas.value = res.data.rutas || []
+    codigos.value = res.data.codigos || []
     totales.value = res.data.totales || {}
     rangoInfo.value = res.data.rango || {}
   } catch (e) {
-    console.error('Error al consultar datos de acumulado de covers:', e)
+    console.error('Error al consultar acumulado de covers:', e)
   } finally {
     cargando.value = false
   }
 }
 
-// Copiar tabla al portapapeles
 async function copiarTablaAlPortapapeles() {
-  if (rutasFiltradas.value.length === 0) return
+  if (codigosFiltrados.value.length === 0) return
 
-  const headers = [
-    'Ruta', 'Vendedor', 'Canal', 'Compradores MTD',
-    'Cover 1 Clientes', 'Cover 1 Cantidad (u.)',
-    'Cover 2 Clientes', 'Cover 2 Cantidad (u.)',
-    'Cover 3 Clientes', 'Cover 3 Cantidad (u.)',
-    'Clientes Con Cover', 'Cant. Total Covers (u.)', 'Clientes Sin Cover',
-    '% Cobertura MTD', 'Inversión Promo (Bs)'
-  ]
-
+  const headers = ['Código', 'Cluster', 'Clientes', 'Unidades', 'Venta (Bs)', 'Inversión Promo (Bs)', '% Participación']
   const lineas = [headers.join('\t')]
 
-  rutasFiltradas.value.forEach(r => {
+  codigosFiltrados.value.forEach(c => {
     lineas.push([
-      r.ruta,
-      r.vendedor,
-      r.canal,
-      r.clientes_total,
-      r.cover1_count,
-      r.cover1_cantidad || 0,
-      r.cover2_count,
-      r.cover2_cantidad || 0,
-      r.cover3_count,
-      r.cover3_cantidad || 0,
-      r.clientes_con_cover,
-      r.cantidad_total_covers || 0,
-      r.clientes_sin_cover,
-      `${r.cobertura_pct}%`,
-      r.descuento_total
+      c.codigo,
+      'TOTAL CÓDIGO',
+      c.clientes,
+      c.unidades,
+      c.venta_bs,
+      c.descuento_bs,
+      `${c.share_pct}%`,
     ].join('\t'))
+
+    ;(c.clusters || []).forEach(cl => {
+      lineas.push([
+        c.codigo,
+        cl.cluster,
+        cl.clientes,
+        cl.unidades,
+        cl.venta_bs,
+        cl.descuento_bs,
+        `${cl.share_pct}%`,
+      ].join('\t'))
+    })
   })
 
-  // Fila consolidada
   lineas.push([
-    'CONSOLIDADO', 'TODOS', 'TODOS',
-    totales.value.clientes_total,
-    totales.value.cover1_count,
-    totales.value.cover1_cantidad || 0,
-    totales.value.cover2_count,
-    totales.value.cover2_cantidad || 0,
-    totales.value.cover3_count,
-    totales.value.cover3_cantidad || 0,
-    totales.value.clientes_con_cover,
-    totales.value.cantidad_total_covers || 0,
-    totales.value.clientes_sin_cover,
-    `${totales.value.cobertura_pct}%`,
-    totales.value.descuento_total
+    'CONSOLIDADO',
+    'TODOS',
+    totales.value.clientes_total || 0,
+    totales.value.unidades_total || 0,
+    totales.value.venta_total || 0,
+    totales.value.descuento_total || 0,
+    '100.0%',
   ].join('\t'))
 
   try {
     await navigator.clipboard.writeText(lineas.join('\n'))
     copiadoExitoso.value = true
-    setTimeout(() => { copiadoExitoso.value = false }, 2500)
+    setTimeout(() => { copiadoExitoso.value = false }, 2200)
   } catch (err) {
     console.error('Error al copiar al portapapeles:', err)
   }
 }
 
-// Exportar a Excel (.xlsx)
 function exportarExcel() {
-  if (rutasFiltradas.value.length === 0) return
+  if (codigosFiltrados.value.length === 0) return
 
   const rows = [
-    [
-      'Ruta', 'Vendedor', 'Canal', 'Compradores MTD',
-      'Cover 1 Clientes', 'Cover 1 Cantidad (u.)',
-      'Cover 2 Clientes', 'Cover 2 Cantidad (u.)',
-      'Cover 3 Clientes', 'Cover 3 Cantidad (u.)',
-      'Clientes Con Cover', 'Cant. Total Covers (u.)', 'Clientes Sin Cover',
-      '% Cobertura MTD', 'Inversión Promo (Bs)'
-    ]
+    ['Código (escala_producto)', 'Cluster (cluster_t)', 'Clientes', 'Unidades', 'Venta (Bs)', 'Inversión Promo (Bs)', '% Participación'],
   ]
 
-  rutasFiltradas.value.forEach(r => {
+  codigosFiltrados.value.forEach(c => {
     rows.push([
-      r.ruta,
-      r.vendedor,
-      r.canal,
-      r.clientes_total,
-      r.cover1_count,
-      r.cover1_cantidad || 0,
-      r.cover2_count,
-      r.cover2_cantidad || 0,
-      r.cover3_count,
-      r.cover3_cantidad || 0,
-      r.clientes_con_cover,
-      r.cantidad_total_covers || 0,
-      r.clientes_sin_cover,
-      r.cobertura_pct / 100,
-      r.descuento_total
+      c.codigo,
+      'TOTAL CÓDIGO',
+      c.clientes,
+      c.unidades,
+      c.venta_bs,
+      c.descuento_bs,
+      c.share_pct / 100,
     ])
+    ;(c.clusters || []).forEach(cl => {
+      rows.push([
+        c.codigo,
+        cl.cluster,
+        cl.clientes,
+        cl.unidades,
+        cl.venta_bs,
+        cl.descuento_bs,
+        cl.share_pct / 100,
+      ])
+    })
   })
 
-  // Fila de total
   rows.push([
-    'CONSOLIDADO', 'TODOS', 'TODOS',
-    totales.value.clientes_total,
-    totales.value.cover1_count,
-    totales.value.cover1_cantidad || 0,
-    totales.value.cover2_count,
-    totales.value.cover2_cantidad || 0,
-    totales.value.cover3_count,
-    totales.value.cover3_cantidad || 0,
-    totales.value.clientes_con_cover,
-    totales.value.cantidad_total_covers || 0,
-    totales.value.clientes_sin_cover,
-    (totales.value.cobertura_pct || 0) / 100,
-    totales.value.descuento_total
+    'CONSOLIDADO',
+    'TODOS',
+    totales.value.clientes_total || 0,
+    totales.value.unidades_total || 0,
+    totales.value.venta_total || 0,
+    totales.value.descuento_total || 0,
+    1,
   ])
 
   const mesStr = store.fechaInicio ? store.fechaInicio.substring(0, 7) : 'MTD'
-  descargarExcelXlsx(rows, `Acumulado_Covers_${mesStr}`, 'Covers MTD')
+  descargarExcelXlsx(rows, `Acumulado_Covers_${mesStr}`, 'Covers por Código')
 }
 
 onMounted(() => {
