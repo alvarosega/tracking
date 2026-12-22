@@ -3711,7 +3711,7 @@ function extraerNombres(nombreCompleto) {
 }
 
 function obtenerDiaDescarga() {
-  const dias = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
+  const dias = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sábado'];
   return dias[new Date().getDay()] || 'Lunes';
 }
 
