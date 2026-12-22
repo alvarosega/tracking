@@ -35,19 +35,19 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* ── 1. Atmósfera Ejecutiva Limpia (Gradient Mesh Suave entre Blanco y Azul Claro) ── */
+/* ── 1. Atmósfera Ejecutiva Limpia (Gradient Mesh Visible entre Blanco y Azul Claro) ── */
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-  background-color: #F4F9FF;
+  background-color: #EDF5FF;
   background-image:
-    radial-gradient(at 4% 6%, rgba(147, 197, 253, 0.58) 0px, transparent 50%),
-    radial-gradient(at 36% 18%, rgba(255, 255, 255, 0.96) 0px, transparent 48%),
-    radial-gradient(at 88% 8%, rgba(186, 230, 253, 0.62) 0px, transparent 52%),
-    radial-gradient(at 68% 46%, rgba(191, 219, 254, 0.54) 0px, transparent 52%),
-    radial-gradient(at 18% 58%, rgba(255, 255, 255, 0.94) 0px, transparent 50%),
-    radial-gradient(at 92% 86%, rgba(147, 197, 253, 0.56) 0px, transparent 54%),
-    radial-gradient(at 44% 92%, rgba(219, 234, 254, 0.72) 0px, transparent 52%),
-    radial-gradient(at 6% 94%, rgba(186, 230, 253, 0.52) 0px, transparent 50%);
+    radial-gradient(ellipse 68% 58% at 5% 6%, rgba(56, 189, 248, 0.44) 0%, rgba(96, 165, 250, 0.24) 45%, transparent 74%),
+    radial-gradient(ellipse 52% 44% at 46% 12%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.55) 48%, transparent 72%),
+    radial-gradient(ellipse 64% 56% at 95% 10%, rgba(59, 130, 246, 0.36) 0%, rgba(125, 211, 252, 0.24) 46%, transparent 74%),
+    radial-gradient(ellipse 58% 52% at 74% 52%, rgba(96, 165, 250, 0.34) 0%, rgba(186, 230, 253, 0.20) 48%, transparent 72%),
+    radial-gradient(ellipse 50% 46% at 22% 54%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.45) 52%, transparent 72%),
+    radial-gradient(ellipse 64% 54% at 8% 92%, rgba(59, 130, 246, 0.34) 0%, rgba(147, 197, 253, 0.22) 48%, transparent 74%),
+    radial-gradient(ellipse 66% 56% at 92% 90%, rgba(56, 189, 248, 0.40) 0%, rgba(96, 165, 250, 0.22) 48%, transparent 74%),
+    linear-gradient(135deg, #FFFFFF 0%, #E7F2FF 42%, #F7FBFF 68%, #D8EAFF 100%);
   background-attachment: fixed;
   background-size: 100% 100%;
   color: #1D1D1F;
@@ -68,14 +68,14 @@ body {
 .apple-glass-card {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(244, 248, 255, 0.46) 100%
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(244, 249, 255, 0.38) 100%
   ) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-  backdrop-filter: blur(22px) saturate(185%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+  backdrop-filter: blur(22px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.84) !important;
   box-shadow:
-    0 10px 28px -8px rgba(31, 54, 199, 0.08),
+    0 10px 30px -8px rgba(31, 54, 199, 0.09),
     0 2px 8px -2px rgba(15, 23, 42, 0.04),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.96) !important;
 }

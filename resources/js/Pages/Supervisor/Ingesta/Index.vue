@@ -33,25 +33,30 @@
         </div>
       </div>
 
-      <!-- Grid de Tarjetas de Acceso Rápido -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <!-- Bento Grid de Tarjetas de Acceso Rápido -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5">
         <Link
-          v-for="card in cardsModulos"
+          v-for="(card, idx) in cardsModulos"
           :key="card.to"
           :href="route(card.route)"
-          class="apple-glass-card rounded-[16px] p-3.5 shadow-sm hover:bg-white/95 transition-all flex flex-col justify-between group cursor-pointer border border-black/[0.04] hover:shadow-md"
+          :class="idx < 2 ? 'lg:col-span-6' : 'lg:col-span-4'"
+          class="apple-glass-card rounded-[20px] p-4 sm:p-5 hover:border-[#0071E3]/45 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group cursor-pointer relative overflow-hidden"
         >
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[12px] font-bold text-[#1D1D1F]">{{ card.titulo }}</span>
-              <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-black/[0.05] text-[#6E6E73] border border-black/[0.08]">
+          <div class="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full bg-sky-300/25 blur-2xl opacity-50 group-hover:opacity-90 transition-opacity"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <span class="font-bold text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors" :class="idx < 2 ? 'text-[14px]' : 'text-[13px]'">{{ card.titulo }}</span>
+              <span class="text-[9.5px] font-mono font-bold px-2 py-0.5 rounded-full bg-white/70 text-[#6E6E73] border border-white/90">
                 {{ card.tabla }}
               </span>
             </div>
-            <p class="text-[11px] text-[#6E6E73] leading-snug line-clamp-3">{{ card.desc }}</p>
+            <p class="text-[11.5px] text-[#6E6E73] leading-relaxed line-clamp-3">{{ card.desc }}</p>
           </div>
-          <div class="text-[11px] font-bold text-[#0071E3] mt-3.5 flex items-center justify-end gap-1 group-hover:translate-x-1 transition-transform">
-            Gestionar Carga →
+          <div class="relative z-10 mt-4 pt-2.5 border-t border-black/[0.04] flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-[#0071E3]">Gestionar Carga</span>
+            <span class="w-6 h-6 rounded-full bg-white/65 border border-white/90 flex items-center justify-center text-[#0071E3] group-hover:bg-[#0071E3] group-hover:text-white transition-all text-xs font-bold">
+              &rarr;
+            </span>
           </div>
         </Link>
       </div>
