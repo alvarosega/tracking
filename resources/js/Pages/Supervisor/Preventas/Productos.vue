@@ -1,6 +1,6 @@
 <template>
   <SupervisorLayout full-bleed>
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden font-sans text-ink space-y-2.5 p-3 sm:p-4 select-none">
+    <div class="flex-1 flex flex-col md:min-h-0 md:overflow-hidden font-sans text-ink space-y-2.5 p-2 sm:p-4 select-none">
       
       <!-- ==========================================
            1. BARRA SUPERIOR DE FILTROS & NAVEGACIÓN
@@ -136,7 +136,7 @@
       <!-- ==========================================
            2. CONTENIDO PRINCIPAL: RANKING O HEATMAP
            ========================================== -->
-      <main class="flex-1 min-h-0 overflow-hidden flex flex-col">
+      <main class="flex-1 md:min-h-0 md:overflow-hidden flex flex-col">
         
         <!-- MODO 1: TABLA RANKING CON ACORDEÓN POR RUTA -->
         <div v-if="modoActual === 'ranking'" class="apple-glass-card rounded-[16px] overflow-hidden border border-white/60 flex flex-col h-full shadow-glass-card">

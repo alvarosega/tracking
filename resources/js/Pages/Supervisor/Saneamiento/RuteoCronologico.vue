@@ -20,12 +20,12 @@
             </div>
 
             <!-- Ruta -->
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-semibold text-slate-500">Ruta:</span>
+            <div class="flex items-center gap-1.5 max-w-full">
+              <span class="text-[11px] font-semibold text-slate-500 shrink-0">Ruta:</span>
               <select
                 v-model="rutaSeleccionada"
                 @change="cargarDatos"
-                class="h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-sky-500 cursor-pointer max-w-[240px]"
+                class="h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-sky-500 cursor-pointer w-full sm:w-auto sm:max-w-[240px]"
               >
                 <option value="" disabled>-- Seleccionar ruta --</option>
                 <option v-for="r in rutasFiltradas" :key="r.ruta" :value="r.ruta">
@@ -35,7 +35,7 @@
             </div>
 
             <!-- Días de visita -->
-            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 overflow-x-auto no-scrollbar max-w-full">
               <button
                 v-for="d in diasSemana"
                 :key="d.key"

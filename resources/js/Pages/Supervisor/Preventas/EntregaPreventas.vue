@@ -37,7 +37,7 @@
           </div>
 
           <!-- Filtro Rápido de Estados de Entrega (Pills) -->
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 text-[11px] overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
             <button
               type="button"
               @click="estadoFiltro = 'TODOS'"
@@ -107,7 +107,7 @@
       </header>
 
       <!-- 3. Contenido Principal: Mapa + Lista + Drawer de Detalle -->
-      <main class="flex-1 flex min-h-0 relative overflow-hidden p-2 sm:p-3 pt-2 gap-2">
+      <main class="flex-1 flex flex-col sm:flex-row min-h-0 relative md:overflow-hidden p-2 sm:p-3 pt-2 gap-2">
         
         <!-- PANEL LATERAL IZQUIERDO: LISTA DE PREVENTAS -->
         <aside

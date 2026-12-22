@@ -2,7 +2,7 @@
   <Head :title="pageTabTitle" />
   <div
     class="bg-transparent font-sans text-ink flex flex-col md:flex-row antialiased selection:bg-[#0071E3] selection:text-white"
-    :class="fullBleed ? 'h-[100dvh] md:h-screen overflow-hidden' : 'min-h-[100dvh]'"
+    :class="fullBleed ? 'min-h-[100dvh] md:h-screen md:overflow-hidden' : 'min-h-[100dvh]'"
   >
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <!-- 1. Header Mobile / Tablet (Sticky Topbar)                       -->
@@ -329,7 +329,7 @@
     <!-- ═══════════════════════════════════════════════════════════════ -->
     <main
       class="flex-1 min-w-0 flex flex-col"
-      :class="fullBleed ? 'min-h-0 overflow-hidden' : 'overflow-x-hidden pb-6 md:pb-8'"
+      :class="fullBleed ? 'md:min-h-0 md:overflow-hidden' : 'overflow-x-clip pb-6 md:pb-8'"
     >
       <!-- Barra de Título Limpia de Módulo / Submódulo (Desktop) -->
       <div
@@ -399,7 +399,7 @@
         </div>
       </div>
 
-      <div v-if="fullBleed" class="flex-1 w-full flex flex-col min-h-0 overflow-hidden">
+      <div v-if="fullBleed" class="flex-1 w-full flex flex-col md:min-h-0 md:overflow-hidden">
         <slot />
       </div>
       <div v-else class="flex-1 p-2 sm:p-3.5 lg:p-5 max-w-[1920px] w-full mx-auto">

@@ -508,3 +508,63 @@ html {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ── 6. Motor Global de Responsividad Móvil (< 768px) ── */
+@media (max-width: 767px) {
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
+  /* Evitar que vistas full-bleed recorten tablas o contenido debajo de barras de filtros */
+  main > div > div.overflow-hidden:has(table),
+  main > div > div.overflow-hidden:has(main) {
+    overflow-y: visible !important;
+    overflow-x: clip !important;
+    min-height: 0;
+  }
+
+  /* Garantizar desplazamiento horizontal táctil en toda tabla sin recortar columnas */
+  main :where(div, section, article):has(> table) {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  /* Evitar que columnas sticky izquierdas ocupen más de la mitad de la pantalla móvil */
+  main table :where(th, td).sticky.left-0 {
+    max-width: 150px !important;
+  }
+
+  /* Ningún dropdown o popover flotante se sale de los bordes del teléfono */
+  .glass-dropdown,
+  [class*="fixed"][class*="w-72"],
+  [class*="fixed"][class*="w-80"],
+  [class*="fixed"][class*="w-96"],
+  [class*="absolute"][class*="w-72"],
+  [class*="absolute"][class*="w-80"],
+  [class*="absolute"][class*="w-96"] {
+    max-width: calc(100vw - 1.25rem) !important;
+  }
+
+  /* Modales siempre contenidos dentro del viewport móvil */
+  div.fixed.inset-0 > div:not(.fixed) {
+    max-width: calc(100vw - 1rem) !important;
+    max-height: calc(100dvh - 1.5rem) !important;
+  }
+
+  /* Inputs y selects nunca desbordan su contenedor en pantallas estrechas */
+  main input[type="text"],
+  main input[type="search"],
+  main input[type="number"],
+  main input[type="date"],
+  main select {
+    max-width: 100%;
+  }
+
+  /* Altura mínima cómoda para mapas Leaflet cuando la vista es desplazable en móvil */
+  .leaflet-container {
+    min-height: 58dvh;
+  }
+}

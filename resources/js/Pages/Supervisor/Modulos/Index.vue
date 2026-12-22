@@ -65,14 +65,14 @@
       <!-- ========================================== -->
       <div v-if="activeTab === 'matriz'" class="space-y-4">
         <!-- Barra de Búsqueda y Filtros Rápidos -->
-        <div class="bg-white border border-slate-200/90 rounded-xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="relative">
+        <div class="bg-white border border-slate-200/90 rounded-xl p-3 sm:p-4 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+            <div class="relative flex-1 sm:flex-initial min-w-[160px]">
               <input
                 type="text"
                 v-model="searchQuery"
                 placeholder="Buscar ruta o vendedor..."
-                class="w-64 text-xs rounded-lg border-slate-200 pl-8 pr-3 py-1.5 focus:border-slate-900 focus:ring-slate-900 font-mono"
+                class="w-full sm:w-64 text-xs rounded-lg border-slate-200 pl-8 pr-3 py-1.5 focus:border-slate-900 focus:ring-slate-900 font-mono"
               />
               <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -102,7 +102,7 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[10px] font-mono uppercase text-slate-500">
-                  <th class="py-3 px-4 font-semibold sticky left-0 bg-slate-50 z-10 w-56 border-r border-slate-200/60 shadow-xs">
+                  <th class="py-3 px-3 sm:px-4 font-semibold sticky left-0 bg-slate-50 z-10 w-36 sm:w-56 border-r border-slate-200/60 shadow-xs">
                     Ruta / Vendedor
                   </th>
                   <th
