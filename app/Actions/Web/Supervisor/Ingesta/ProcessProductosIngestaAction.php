@@ -20,13 +20,84 @@ class ProcessProductosIngestaAction
     ) {}
 
     /**
-     * Garantiza que existan las tablas dim_productos y dim_productos_precios en la BD supervisor.
+     * Garantiza que existan las tablas dim_productos y dim_productos_precios en la BD supervisor
+     * con todas las columnas requeridas. Si existe una tabla placeholder antigua/vacía sin id_producto,
+     * la recrea automáticamente con el esquema completo del ERP.
      */
     public static function ensureTablesExist(): void
     {
         $conn = DB::connection('supervisor');
 
-        $conn->statement("
+        $tablaExiste = false;
+        $colsActuales = [];
+        try {
+            $cols = $conn->select('SHOW COLUMNS FROM `dim_productos`');
+            $tablaExiste = true;
+            foreach ($cols as $c) {
+                $colsActuales[strtolower((string) ($c->Field ?? ''))] = true;
+            }
+        } catch (Throwable) {
+            $tablaExiste = false;
+        }
+
+        if ($tablaExiste && !isset($colsActuales['id_producto'])) {
+            $totalFilas = (int) ($conn->selectOne('SELECT COUNT(*) AS total FROM `dim_productos`')->total ?? 0);
+            if ($totalFilas === 0) {
+                $conn->statement('DROP TABLE `dim_productos`');
+                $tablaExiste = false;
+                $colsActuales = [];
+            } else {
+                // Si ya tenía filas con otro esquema, agregar columnas faltantes sin perder datos
+                $alterCols = [
+                    'id_producto' => 'BIGINT NOT NULL DEFAULT 0',
+                    'proveedor' => 'VARCHAR(150) NULL',
+                    'categoria' => 'VARCHAR(150) NULL',
+                    'marca' => 'VARCHAR(120) NULL',
+                    'codigo' => 'VARCHAR(100) NULL',
+                    'codigo_proveedor' => 'VARCHAR(100) NULL',
+                    'descripcion' => "VARCHAR(255) NOT NULL DEFAULT ''",
+                    'descripcion_50' => 'VARCHAR(150) NULL',
+                    'descripcion_25' => 'VARCHAR(100) NULL',
+                    'descripcion_larga' => 'TEXT NULL',
+                    'conversion' => 'DECIMAL(12, 4) NULL DEFAULT 1',
+                    'descripcion_unidad' => 'VARCHAR(255) NULL',
+                    'descripcion_unidad_50' => 'VARCHAR(150) NULL',
+                    'descripcion_unidad_25' => 'VARCHAR(100) NULL',
+                    'descripcion_unificada' => 'VARCHAR(255) NULL',
+                    'producto_unificado' => "VARCHAR(255) NOT NULL DEFAULT ''",
+                    'producto_norm' => "VARCHAR(255) NOT NULL DEFAULT ''",
+                    'presentacion' => 'VARCHAR(120) NULL',
+                    'unidad_manejo' => 'VARCHAR(80) NULL',
+                    'codigo_barra' => 'VARCHAR(100) NULL',
+                    'ucc14' => 'VARCHAR(100) NULL',
+                    'organizacion' => 'VARCHAR(50) NULL',
+                    'moneda' => 'VARCHAR(50) NULL',
+                    'unidad_vendible' => 'VARCHAR(50) NULL',
+                    'unidad_vendible_paquete' => 'VARCHAR(50) NULL',
+                    'dimension_unidad' => 'VARCHAR(80) NULL',
+                    'dimension_paquete' => 'VARCHAR(80) NULL',
+                    'peso' => 'DECIMAL(12, 4) NULL DEFAULT 0',
+                    'alto' => 'DECIMAL(12, 4) NULL DEFAULT 0',
+                    'largo' => 'DECIMAL(12, 4) NULL DEFAULT 0',
+                    'ancho' => 'DECIMAL(12, 4) NULL DEFAULT 0',
+                    'producto_promocion' => 'VARCHAR(20) NULL',
+                    'descarga_movil' => 'VARCHAR(20) NULL',
+                    'codigo_sin' => 'VARCHAR(80) NULL',
+                    'actividad_economica' => 'VARCHAR(80) NULL',
+                    'tipo_almacen' => 'VARCHAR(80) NULL',
+                    'salvage' => 'VARCHAR(50) NULL',
+                    'activo' => "VARCHAR(20) NOT NULL DEFAULT 'SI'",
+                ];
+                foreach ($alterCols as $colName => $definition) {
+                    if (!isset($colsActuales[$colName])) {
+                        $conn->statement("ALTER TABLE `dim_productos` ADD COLUMN `{$colName}` {$definition}");
+                    }
+                }
+            }
+        }
+
+        if (!$tablaExiste) {
+            $conn->statement("
             CREATE TABLE IF NOT EXISTS `dim_productos` (
                 `id` BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
                 `id_producto` BIGINT NOT NULL,
@@ -76,6 +147,7 @@ class ProcessProductosIngestaAction
                 INDEX `idx_dim_productos_codigo` (`codigo`(80))
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
         ");
+        }
 
         $conn->statement("
             CREATE TABLE IF NOT EXISTS `dim_productos_precios` (
