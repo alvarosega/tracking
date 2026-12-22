@@ -582,7 +582,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
             if ($user->hasModuleAccess('ingesta', 'dashboard')) {
                 return app()->call([app(SupervisorIngestaController::class), 'index']);
             }
-            $submodules = ['ventas', 'preventas', 'ruteo', 'visitas', 'inventario', 'cancelados', 'snapshots'];
+            $submodules = ['ventas', 'preventas', 'ruteo', 'visitas', 'inventario', 'productos', 'cancelados', 'snapshots'];
             foreach ($submodules as $sub) {
                 if ($user->hasModuleAccess('ingesta', $sub)) {
                     return redirect()->route("supervisor.ingesta.{$sub}");
@@ -625,6 +625,14 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::middleware('module.access:ingesta,inventario')->group(function () {
             Route::get('/inventario', [SupervisorIngestaController::class, 'inventario'])->name('inventario');
             Route::post('/inventario', [SupervisorIngestaController::class, 'uploadInventario'])->middleware('module.access:ingesta,inventario,write')->name('upload.inventario');
+        });
+
+        // Productos y Precios (dim_productos + dim_productos_precios)
+        Route::middleware('module.access:ingesta,productos')->group(function () {
+            Route::get('/productos', [SupervisorIngestaController::class, 'productos'])->name('productos');
+            Route::post('/productos/data', [SupervisorIngestaController::class, 'productosData'])->name('productos.data');
+            Route::post('/productos/upload', [SupervisorIngestaController::class, 'uploadProductos'])->middleware('module.access:ingesta,productos,write')->name('upload.productos');
+            Route::post('/productos/precios', [SupervisorIngestaController::class, 'guardarPrecios'])->middleware('module.access:ingesta,productos,write')->name('productos.precios');
         });
 
         // Cancelados

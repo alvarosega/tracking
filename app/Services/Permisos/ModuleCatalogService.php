@@ -145,6 +145,7 @@ class ModuleCatalogService
                     ['id' => 'ruteo', 'name' => 'Plan de Ruteo'],
                     ['id' => 'visitas', 'name' => 'Visitas Operativas'],
                     ['id' => 'inventario', 'name' => 'Stock Actual'],
+                    ['id' => 'productos', 'name' => 'Productos y Precios'],
                     ['id' => 'cancelados', 'name' => 'Preventas Canceladas'],
                     ['id' => 'snapshots', 'name' => 'Snapshots Ruteo'],
                 ],

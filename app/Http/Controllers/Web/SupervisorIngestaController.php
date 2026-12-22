@@ -8,13 +8,16 @@ use App\Actions\Web\Supervisor\Ingesta\AutorizarCancelacionesAction;
 use App\Actions\Web\Supervisor\Ingesta\GetCanceladosPendientesAction;
 use App\Actions\Web\Supervisor\Ingesta\GetIngestaHistorialCargasAction;
 use App\Actions\Web\Supervisor\Ingesta\GetIngestaTablasEstadoAction;
+use App\Actions\Web\Supervisor\Ingesta\GetProductosPreciosAction;
 use App\Actions\Web\Supervisor\Ingesta\GetRuteoSnapshotsAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessInventarioIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessPreventasIngestaAction;
+use App\Actions\Web\Supervisor\Ingesta\ProcessProductosIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessRuteoIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessVentasIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessVisitasIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\RollbackSnapshotRuteoAction;
+use App\Actions\Web\Supervisor\Ingesta\SaveProductoPrecioAction;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -315,6 +318,71 @@ class SupervisorIngestaController extends Controller
             return response()->json($res);
         } catch (Throwable $e) {
             return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    /**
+     * Vista 9: Catálogo de Productos (dim_productos) y Gestión de Precios Unificados.
+     */
+    public function productos(GetProductosPreciosAction $action): Response
+    {
+        $initial = $action->execute(['estado' => 'activos']);
+
+        return Inertia::render('Supervisor/Ingesta/ProductosPrecios', [
+            'initialData' => $initial,
+            'submoduloActivo' => 'productos',
+        ]);
+    }
+
+    public function productosData(Request $request, GetProductosPreciosAction $action): JsonResponse
+    {
+        try {
+            $data = $action->execute($request->only(['estado', 'categoria', 'proveedor', 'search', 'precio_filtro']));
+            return response()->json(['status' => 'success', ...$data]);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function uploadProductos(Request $request, ProcessProductosIngestaAction $action): JsonResponse
+    {
+        try {
+            $this->validarArchivoIngesta($request);
+            $file = $request->file('file');
+            $resultado = $action->execute($file, $file->getClientOriginalName());
+            return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
+        } catch (Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Error en uploadProductos: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function guardarPrecios(Request $request, SaveProductoPrecioAction $action): JsonResponse
+    {
+        try {
+            $items = $request->input('items');
+            if (!is_array($items)) {
+                $items = [[
+                    'producto' => (string) $request->input('producto', ''),
+                    'precio_lista' => $request->input('precio_lista'),
+                    'precio_marcaje' => $request->input('precio_marcaje'),
+                ]];
+            }
+
+            $user = $request->user();
+            $res = $action->execute($items, $user ? (string) $user->username : null);
+
+            return response()->json([
+                'status' => 'success',
+                'saved' => $res['saved'],
+                'message' => $res['saved'] === 1
+                    ? 'Precio guardado correctamente.'
+                    : "Se guardaron {$res['saved']} precios correctamente.",
+            ]);
+        } catch (Throwable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
         }
     }
 }

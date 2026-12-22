@@ -260,6 +260,7 @@ const cardsModulos = [
   { route: 'supervisor.ingesta.ruteo', titulo: 'Plan de Ruteo', tabla: 'pan_ruteo', desc: 'Versionado de rutas maestras con preservación de snapshots inmutables y auditoría.' },
   { route: 'supervisor.ingesta.visitas', titulo: 'Visitas Operativas', tabla: 'fact_visitas', desc: 'Marcajes, tiempos de permanencia y geocercas en punto de venta.' },
   { route: 'supervisor.ingesta.inventario', titulo: 'Stock Actual', tabla: 'inv_stock', desc: 'Existencias por almacén con preservación de histórico de snapshots.' },
+  { route: 'supervisor.ingesta.productos', titulo: 'Productos y Precios', tabla: 'dim_productos', desc: 'Catálogo maestro ERP, unificación de códigos y gestión de precio lista y marcaje.' },
 ]
 
 const estadoGlobalTexto = computed(() => {

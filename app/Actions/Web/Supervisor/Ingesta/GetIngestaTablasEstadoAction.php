@@ -28,7 +28,8 @@ class GetIngestaTablasEstadoAction
             ['entidad' => 'DIM_RUTAS', 'tabla' => 'dim_rutas', 'nombre' => 'Dim Rutas (Estática)'],
             ['entidad' => 'FACT_METAS', 'tabla' => 'fact_metas', 'nombre' => 'Fact Metas (Estática)'],
             ['entidad' => 'DIM_CLIENTES', 'tabla' => 'dim_clientes', 'nombre' => 'Dim Clientes (Pendiente)'],
-            ['entidad' => 'DIM_PRODUCTOS', 'tabla' => 'dim_productos', 'nombre' => 'Dim Productos (Pendiente)'],
+            ['entidad' => 'DIM_PRODUCTOS', 'tabla' => 'dim_productos', 'nombre' => 'Catálogo de Productos'],
+            ['entidad' => 'DIM_PRODUCTOS_PRECIOS', 'tabla' => 'dim_productos_precios', 'nombre' => 'Precios de Productos'],
             ['entidad' => 'DIM_CALENDARIO', 'tabla' => 'dim_calendario_mensual', 'nombre' => 'Calendario Mensual'],
             ['entidad' => 'CLIENTES_NO_ATENDIDOS', 'tabla' => 'ref_clientes_no_atendidos', 'nombre' => 'No Atendidos (Referencia)'],
         ];

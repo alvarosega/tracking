@@ -445,6 +445,13 @@ export const navigationConfig = {
           icon: 'CubeIcon'
         },
         {
+          id: 'productos',
+          name: 'Productos y Precios',
+          route: 'supervisor.ingesta.productos',
+          component: 'Supervisor/Ingesta/ProductosPrecios',
+          icon: 'TagIcon'
+        },
+        {
           id: 'cancelados',
           name: 'Preventas Canceladas',
           route: 'supervisor.ingesta.cancelados',
@@ -563,6 +570,7 @@ export const ingestaSubTabs = [
   { id: 'ruteo', name: 'Plan de Ruteo', route: 'supervisor.ingesta.ruteo' },
   { id: 'visitas', name: 'Visitas Operativas', route: 'supervisor.ingesta.visitas' },
   { id: 'inventario', name: 'Stock Actual', route: 'supervisor.ingesta.inventario' },
+  { id: 'productos', name: 'Productos y Precios', route: 'supervisor.ingesta.productos' },
   { id: 'cancelados', name: 'Cancelados', route: 'supervisor.ingesta.cancelados' },
   { id: 'snapshots', name: 'Snapshots Ruteo', route: 'supervisor.ingesta.snapshots' }
 ];
