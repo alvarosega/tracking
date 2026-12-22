@@ -37,6 +37,14 @@
           <span>Auditar Cancelados</span>
           <span>→</span>
         </Link>
+        <Link
+          v-else-if="entidad === 'productos'"
+          :href="route('supervisor.nexo.precios')"
+          class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] bg-white text-[#0071E3] border border-[#0071E3]/30 hover:bg-[#0071E3]/[0.05] transition-all flex items-center gap-1 shadow-sm"
+        >
+          <span>Precios en NEXO</span>
+          <span>→</span>
+        </Link>
       </div>
 
       <!-- Campo opcional para Plan de Ruteo: Fecha asignada -->
@@ -205,6 +213,7 @@ const routeEndpoints = {
   ruteo: 'supervisor.ingesta.upload.ruteo',
   visitas: 'supervisor.ingesta.upload.visitas',
   inventario: 'supervisor.ingesta.upload.inventario',
+  productos: 'supervisor.ingesta.upload.productos',
 }
 
 async function ejecutarIngesta(file) {

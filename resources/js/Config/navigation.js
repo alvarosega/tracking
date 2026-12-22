@@ -204,6 +204,13 @@ export const navigationConfig = {
           route: 'supervisor.nexo.mapa-padron',
           component: 'Supervisor/Nexo/MapaPadron',
           icon: 'MapPinIcon'
+        },
+        {
+          id: 'precios',
+          name: 'Precios de Productos',
+          route: 'supervisor.nexo.precios',
+          component: 'Supervisor/Nexo/Precios',
+          icon: 'TagIcon'
         }
       ]
     },
@@ -446,9 +453,9 @@ export const navigationConfig = {
         },
         {
           id: 'productos',
-          name: 'Productos y Precios',
+          name: 'Catálogo Productos',
           route: 'supervisor.ingesta.productos',
-          component: 'Supervisor/Ingesta/ProductosPrecios',
+          component: 'Supervisor/Ingesta/Upload',
           icon: 'TagIcon'
         },
         {
@@ -570,7 +577,7 @@ export const ingestaSubTabs = [
   { id: 'ruteo', name: 'Plan de Ruteo', route: 'supervisor.ingesta.ruteo' },
   { id: 'visitas', name: 'Visitas Operativas', route: 'supervisor.ingesta.visitas' },
   { id: 'inventario', name: 'Stock Actual', route: 'supervisor.ingesta.inventario' },
-  { id: 'productos', name: 'Productos y Precios', route: 'supervisor.ingesta.productos' },
+  { id: 'productos', name: 'Catálogo Productos', route: 'supervisor.ingesta.productos' },
   { id: 'cancelados', name: 'Cancelados', route: 'supervisor.ingesta.cancelados' },
   { id: 'snapshots', name: 'Snapshots Ruteo', route: 'supervisor.ingesta.snapshots' }
 ];

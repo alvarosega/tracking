@@ -138,7 +138,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     Route::prefix('nexo')->name('nexo.')->middleware('module.access:nexo')->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
             $user = $request->user();
-            $submodules = ['coberturas-core', 'pizarra-preventas', 'mapa-infaltables', 'mapa-padron'];
+            $submodules = ['coberturas-core', 'pizarra-preventas', 'mapa-infaltables', 'mapa-padron', 'precios'];
             foreach ($submodules as $sub) {
                 if ($user->hasModuleAccess('nexo', $sub)) {
                     return redirect()->route("supervisor.nexo.{$sub}");
@@ -165,6 +165,13 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::middleware('module.access:nexo,mapa-padron')->group(function () {
             Route::get('/mapa-padron', [SupervisorAvanceController::class, 'nexoMapaPadron'])->name('mapa-padron');
             Route::post('/mapa-padron/data', [SupervisorAvanceController::class, 'nexoMapaPadronData'])->name('mapa-padron.data');
+        });
+
+        Route::middleware('module.access:nexo,precios')->group(function () {
+            Route::get('/precios', [SupervisorIngestaController::class, 'nexoPrecios'])->name('precios');
+            Route::post('/precios/data', [SupervisorIngestaController::class, 'productosData'])->name('precios.data');
+            Route::post('/precios/upload', [SupervisorIngestaController::class, 'uploadPrecios'])->middleware('module.access:nexo,precios,write')->name('precios.upload');
+            Route::post('/precios/guardar', [SupervisorIngestaController::class, 'guardarPrecios'])->middleware('module.access:nexo,precios,write')->name('precios.guardar');
         });
 
         Route::post('/data', [SupervisorAvanceController::class, 'cumplimientoData'])->name('data');

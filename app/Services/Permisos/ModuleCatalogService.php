@@ -72,6 +72,7 @@ class ModuleCatalogService
                     ['id' => 'pizarra-preventas', 'name' => 'Pizarra Unilever'],
                     ['id' => 'mapa-infaltables', 'name' => 'Mapa Infaltable (PPA)'],
                     ['id' => 'mapa-padron', 'name' => 'Mapa de Padrón'],
+                    ['id' => 'precios', 'name' => 'Precios de Productos'],
                 ],
             ],
             [
@@ -145,7 +146,7 @@ class ModuleCatalogService
                     ['id' => 'ruteo', 'name' => 'Plan de Ruteo'],
                     ['id' => 'visitas', 'name' => 'Visitas Operativas'],
                     ['id' => 'inventario', 'name' => 'Stock Actual'],
-                    ['id' => 'productos', 'name' => 'Productos y Precios'],
+                    ['id' => 'productos', 'name' => 'Catálogo Productos'],
                     ['id' => 'cancelados', 'name' => 'Preventas Canceladas'],
                     ['id' => 'snapshots', 'name' => 'Snapshots Ruteo'],
                 ],

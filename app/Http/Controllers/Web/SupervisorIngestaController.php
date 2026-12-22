@@ -11,6 +11,7 @@ use App\Actions\Web\Supervisor\Ingesta\GetIngestaTablasEstadoAction;
 use App\Actions\Web\Supervisor\Ingesta\GetProductosPreciosAction;
 use App\Actions\Web\Supervisor\Ingesta\GetRuteoSnapshotsAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessInventarioIngestaAction;
+use App\Actions\Web\Supervisor\Ingesta\ProcessPreciosIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessPreventasIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessProductosIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\ProcessRuteoIngestaAction;
@@ -322,15 +323,28 @@ class SupervisorIngestaController extends Controller
     }
 
     /**
-     * Vista 9: Catálogo de Productos (dim_productos) y Gestión de Precios Unificados.
+     * Vista 9: Carga de Catálogo de Productos ERP (dim_productos) — misma vista estándar Upload.vue.
      */
-    public function productos(GetProductosPreciosAction $action): Response
+    public function productos(): Response
+    {
+        return Inertia::render('Supervisor/Ingesta/Upload', [
+            'entidad' => 'productos',
+            'titulo' => 'Carga de Catálogo de Productos',
+            'tabla' => 'dim_productos',
+            'subtitulo' => 'Catálogo maestro ERP con unificación automática de códigos por nombre de producto.',
+            'submoduloActivo' => 'productos',
+        ]);
+    }
+
+    /**
+     * Vista NEXO > Precios de Productos (dim_productos_precios).
+     */
+    public function nexoPrecios(GetProductosPreciosAction $action): Response
     {
         $initial = $action->execute(['estado' => 'activos']);
 
-        return Inertia::render('Supervisor/Ingesta/ProductosPrecios', [
+        return Inertia::render('Supervisor/Nexo/Precios', [
             'initialData' => $initial,
-            'submoduloActivo' => 'productos',
         ]);
     }
 
@@ -355,6 +369,26 @@ class SupervisorIngestaController extends Controller
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
         } catch (Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Error en uploadProductos: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json(['message' => $e->getMessage()], 400);
+        }
+    }
+
+    public function uploadPrecios(Request $request, ProcessPreciosIngestaAction $action): JsonResponse
+    {
+        try {
+            $this->validarArchivoIngesta($request);
+            $file = $request->file('file');
+            $user = $request->user();
+            $resultado = $action->execute(
+                $file,
+                $file->getClientOriginalName(),
+                $user ? (string) $user->username : null
+            );
+            return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
+        } catch (\Illuminate\Validation\ValidationException $ve) {
+            return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
+        } catch (Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Error en uploadPrecios: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return response()->json(['message' => $e->getMessage()], 400);
         }
     }
