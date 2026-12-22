@@ -587,7 +587,7 @@ async function ejecutarIngesta(file) {
       timeout: 300000,
     })
     resultadoCarga.value = res.data?.detalle || res.data
-    if (dropZoneRef.value) dropZoneRef.value.limpiar()
+    dropZoneRef.value?.resetear?.()
     mostrarToast('Catálogo dim_productos actualizado correctamente.')
     await cargarProductos()
   } catch (err) {
