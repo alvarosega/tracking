@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Api\Visitas\GetUltimasVisitasClienteAction;
 use App\Actions\Api\Visitas\GetVisitasClientesAction;
 use App\Actions\Api\Visitas\StoreVisitaAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceClienteDetalleFechasAction;
@@ -466,5 +467,42 @@ class VisitaController extends Controller
             'venta_acumulada' => $ventaAcumulada,
             'pct_avance' => $pctAvance,
         ], 200);
+    }
+
+    /**
+     * Retorna el estado de las últimas visitas de un cliente combinando
+     * registros de la app móvil (mysql.visitas) y del ERP (supervisor.fact_visitas).
+     * Por defecto devuelve las últimas 4 visitas (configurable con ?limit=).
+     *
+     * GET/POST /api/visitas/clientes/{clienteId}/ultimas
+     */
+    public function ultimasVisitasCliente(
+        Request $request,
+        int|string $clienteId,
+        GetUltimasVisitasClienteAction $action
+    ): JsonResponse {
+        $cid = (int) $clienteId;
+        if ($cid <= 0) {
+            return response()->json(['error' => 'ID de cliente inválido'], 400);
+        }
+
+        $limit = (int) ($request->input('limit') ?: 4);
+
+        try {
+            $result = $action->execute(
+                clienteId: $cid,
+                limit: $limit
+            );
+
+            return response()->json($result, 200);
+        } catch (\Throwable $e) {
+            Log::error("ultimasVisitasCliente error para cliente {$cid}: " . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+
+            return response()->json([
+                'error' => 'Error al consultar últimas visitas del cliente.',
+            ], 500);
+        }
     }
 }
