@@ -9,6 +9,7 @@ use App\Actions\Api\Visitas\GetVisitasClientesAction;
 use App\Actions\Api\Visitas\StoreVisitaAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceClienteDetalleFechasAction;
 use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
+use App\Actions\Web\Supervisor\Ingesta\ProcessProductosIngestaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Visitas\StoreVisitaRequest;
 use Carbon\Carbon;
@@ -218,6 +219,60 @@ class VisitaController extends Controller
         $totalSugeridoBs = 0.0;
         $skusConSugerido = 0;
 
+        // 6.1 Consultar precios unificados (precio_lista y precio_marcaje) en una sola consulta ligera
+        $preciosPorNorm = [];
+        $normsConsulta = [];
+        foreach ($detalle['productos'] ?? [] as $pItem) {
+            $pNom = trim((string) ($pItem['producto'] ?? ''));
+            if ($pNom !== '') {
+                $normsConsulta[ProcessProductosIngestaAction::normalizeProductName($pNom)] = true;
+            }
+        }
+        $normsLista = array_keys($normsConsulta);
+
+        if (!empty($normsLista)) {
+            try {
+                $connSup = DB::connection('supervisor');
+                $rowsPrecios = $connSup->table('dim_productos_precios')
+                    ->whereIn('producto_norm', $normsLista)
+                    ->select(['producto_norm', 'precio_lista', 'precio_marcaje'])
+                    ->get();
+
+                foreach ($rowsPrecios as $rp) {
+                    $preciosPorNorm[(string) $rp->producto_norm] = [
+                        'precio_lista' => $rp->precio_lista !== null ? round((float) $rp->precio_lista, 2) : null,
+                        'precio_marcaje' => $rp->precio_marcaje !== null ? round((float) $rp->precio_marcaje, 2) : null,
+                    ];
+                }
+
+                // Fallback: si el nombre en fact_ventas coincide con dim_productos.descripcion
+                $faltantes = array_values(array_diff($normsLista, array_keys($preciosPorNorm)));
+                if (!empty($faltantes)) {
+                    $rowsFallback = $connSup->table('dim_productos as dp')
+                        ->join('dim_productos_precios as pp', 'dp.producto_norm', '=', 'pp.producto_norm')
+                        ->whereIn(DB::raw('UPPER(TRIM(dp.descripcion))'), $faltantes)
+                        ->select([
+                            DB::raw('UPPER(TRIM(dp.descripcion)) as desc_norm'),
+                            'pp.precio_lista',
+                            'pp.precio_marcaje',
+                        ])
+                        ->get();
+
+                    foreach ($rowsFallback as $rf) {
+                        $dNorm = ProcessProductosIngestaAction::normalizeProductName((string) $rf->desc_norm);
+                        if (!isset($preciosPorNorm[$dNorm])) {
+                            $preciosPorNorm[$dNorm] = [
+                                'precio_lista' => $rf->precio_lista !== null ? round((float) $rf->precio_lista, 2) : null,
+                                'precio_marcaje' => $rf->precio_marcaje !== null ? round((float) $rf->precio_marcaje, 2) : null,
+                            ];
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                Log::debug("sugeridoCliente: sin precios unificados disponibles: " . $e->getMessage());
+            }
+        }
+
         foreach ($detalle['productos'] ?? [] as $prod) {
             $cantSugerida = (int) ($prod['cant_sugerida'] ?? 0);
             $cantMtd = (int) ($prod['total_cantidad_mes_actual'] ?? 0);
@@ -298,14 +353,20 @@ class VisitaController extends Controller
                 ];
             }
 
+            $productoStr = (string) ($prod['producto'] ?? '');
+            $productoNormKey = $productoStr !== '' ? ProcessProductosIngestaAction::normalizeProductName($productoStr) : '';
+            $precioInfo = $productoNormKey !== '' ? ($preciosPorNorm[$productoNormKey] ?? null) : null;
+
             $sugeridosConOrden[] = [
                 '_orden' => $ordenGrupo,
                 '_cant' => $cantSugerida,
                 'item' => [
-                    'producto' => (string) ($prod['producto'] ?? ''),
+                    'producto' => $productoStr,
                     'cant_sugerida' => $cantSugerida,
                     'estado' => $estado,
                     'pct_avance' => $pctAvance,
+                    'precio_lista' => $precioInfo['precio_lista'] ?? null,
+                    'precio_marcaje' => $precioInfo['precio_marcaje'] ?? null,
                     'historico_mensual' => $historicoMensual,
                     'historico_compras' => $historicoCompras,
                 ],
