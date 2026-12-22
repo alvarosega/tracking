@@ -6,6 +6,7 @@ namespace App\Actions\Api\Visitas;
 
 use App\Models\User;
 use App\Services\GeoService;
+use App\Services\ImageCompressionService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 class StoreVisitaAction
 {
     public function __construct(
-        protected GeoService $geoService
+        protected GeoService $geoService,
+        protected ImageCompressionService $imageCompressionService
     ) {}
 
     /**
@@ -66,7 +68,7 @@ class StoreVisitaAction
         $isOpportunity = filter_var($data['is_opportunity'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
         $isMock = filter_var($data['is_mock_location'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0;
 
-        $photoPath = $photo->store('visitas', 'public');
+        $photoPath = $this->imageCompressionService->storeCompressed($photo, 'visitas', 'public');
         $nowBolivia = Carbon::now('America/La_Paz')->format('Y-m-d H:i:s');
 
         try {

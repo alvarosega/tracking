@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Api\Saneamiento;
 
 use App\Models\User;
+use App\Services\ImageCompressionService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Storage;
 
 class StoreSaneamientoAction
 {
+    public function __construct(
+        protected ImageCompressionService $imageCompressionService
+    ) {}
+
     /**
      * Procesa y almacena un registro de saneamiento (ALTA o EDICION) en la conexión supervisor.
      *
@@ -25,7 +30,7 @@ class StoreSaneamientoAction
 
         $photoPath = null;
         if ($photo) {
-            $photoPath = $photo->store('saneamiento', 'public');
+            $photoPath = $this->imageCompressionService->storeCompressed($photo, 'saneamiento', 'public');
         }
 
         $nowBolivia = Carbon::now('America/La_Paz')->format('Y-m-d H:i:s');
