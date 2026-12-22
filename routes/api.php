@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\OportunidadesController;
 use App\Http\Controllers\Api\PedidoRechazadoController;
 use App\Http\Controllers\Api\PizarraController;
 use App\Http\Controllers\Api\PlanRuteoController;
+use App\Http\Controllers\Api\ProductoPrecioController;
 use App\Http\Controllers\Api\SaneamientoController;
 use App\Http\Controllers\Api\TrackingController;
 use App\Http\Controllers\Api\VisitaController;
@@ -135,6 +136,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/historial', [ClienteInventarioController::class, 'historial']);
         });
     }
+
+    // Catálogo de precios unificados por producto (precio_lista y precio_marcaje)
+    Route::match(['get', 'post'], '/productos/precios', [ProductoPrecioController::class, 'index']);
+    Route::match(['get', 'post'], '/producto/precio', [ProductoPrecioController::class, 'index']);
+    Route::match(['get', 'post'], '/precios', [ProductoPrecioController::class, 'index']);
 
     // Endpoints operativos de Workday exclusivos para supervisión
     Route::middleware('supervisor')->group(function (): void {
