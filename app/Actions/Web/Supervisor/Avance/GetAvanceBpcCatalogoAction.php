@@ -78,7 +78,7 @@ class GetAvanceBpcCatalogoAction
                 ->whereNotNull('fecha_norm')
                 ->where('fecha_norm', '!=', '1900-01-01')
                 ->selectRaw("DATE_FORMAT(fecha_norm, '%Y-%m') as anio_mes, CAST(MAX(fecha_norm) AS CHAR) as max_fecha")
-                ->groupByRaw("DATE_FORMAT(fecha_norm, '%Y-%m')")
+                ->groupBy('anio_mes')
                 ->orderByDesc('anio_mes')
                 ->get();
 

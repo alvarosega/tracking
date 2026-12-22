@@ -144,18 +144,21 @@ class GetAvanceBpcSellOutAction
 
         $filasVentas = $query
             ->selectRaw("
-                COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER') AS cluster,
+                fv.cluster_t AS cluster_raw,
                 DATE_FORMAT(fv.fecha_norm, '%Y-%m') AS anio_mes,
                 fv.cliente_id,
                 SUM(fv.monto_final) AS monto
             ")
-            ->groupByRaw("COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER'), DATE_FORMAT(fv.fecha_norm, '%Y-%m'), fv.cliente_id")
+            ->groupBy('fv.cluster_t', 'anio_mes', 'fv.cliente_id')
             ->get();
 
         // 1. Calcular volumen total 6M por (cluster, cliente_id) para identificar Paretos (Top 80%)
         $volClientePorCluster = [];
         foreach ($filasVentas as $r) {
-            $cl = (string) $r->cluster;
+            $cl = trim((string) ($r->cluster_raw ?? ''));
+            if ($cl === '') {
+                $cl = 'SIN CLUSTER';
+            }
             $cid = (int) $r->cliente_id;
             $monto = (float) ($r->monto ?? 0.0);
             if (!isset($volClientePorCluster[$cl])) {
@@ -185,7 +188,10 @@ class GetAvanceBpcSellOutAction
         $clustersData = [];
 
         foreach ($filasVentas as $r) {
-            $cl = (string) $r->cluster;
+            $cl = trim((string) ($r->cluster_raw ?? ''));
+            if ($cl === '') {
+                $cl = 'SIN CLUSTER';
+            }
             $mes = (string) $r->anio_mes;
             $cid = (int) $r->cliente_id;
             $monto = (float) ($r->monto ?? 0.0);
