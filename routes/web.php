@@ -29,9 +29,9 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Autenticación de Supervisor
+// Autenticación de Supervisor (con límite de intentos contra fuerza bruta)
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Redirección raíz
@@ -43,7 +43,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     Route::get('/', [SupervisorIndexController::class, 'index'])->name('index');
 
     // Redirección y compatibilidad: Ruteo & Cobertura migrado a Saneamiento Padrón
-    Route::prefix('ruteo')->name('ruteo.')->group(function () {
+    Route::prefix('ruteo')->name('ruteo.')->middleware('module.access:saneamiento')->group(function () {
         Route::get('/', fn() => redirect()->route('supervisor.saneamiento.visor'))->name('index');
         Route::post('/data', [SupervisorSaneamientoController::class, 'getVisorData'])->name('data');
         Route::get('/cercanos', fn() => redirect()->route('supervisor.saneamiento.cercanos'))->name('cercanos');
@@ -663,15 +663,32 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     });
 });
 
-// Acceso directo a evidencia fotográfica de visitas (storage/app/visitas o storage/app/public/visitas)
+// Acceso directo seguro a evidencia fotográfica de visitas (con protección estricta contra Path Traversal)
 Route::get('/storage/visitas/{filename}', function (string $filename) {
-    $path = storage_path('app/visitas/' . $filename);
-    if (!file_exists($path)) {
-        $path = storage_path('app/public/visitas/' . $filename);
-    }
-    if (!file_exists($path)) {
+    $safeName = basename($filename);
+    if ($safeName !== $filename || str_contains($safeName, '..')) {
         abort(404);
     }
-    return response()->file($path);
-})->where('filename', '.*');
+
+    $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+        abort(404);
+    }
+
+    $allowedDirs = array_filter([
+        realpath(storage_path('app/visitas')),
+        realpath(storage_path('app/public/visitas')),
+    ]);
+
+    foreach ($allowedDirs as $baseDir) {
+        $candidate = realpath($baseDir . DIRECTORY_SEPARATOR . $safeName);
+        if ($candidate !== false && is_file($candidate) && str_starts_with($candidate, $baseDir . DIRECTORY_SEPARATOR)) {
+            return response()->file($candidate, [
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+    }
+
+    abort(404);
+})->where('filename', '[A-Za-z0-9._-]+');
 

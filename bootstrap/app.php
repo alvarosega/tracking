@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureUserHasModuleAccess;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\EnsureUserIsSupervisor;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,10 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->validateCsrfTokens(except: [
-            'supervisor/saneamiento/visor/data',
-            'supervisor/visitas/fotos/*',
-        ]);
+        $middleware->append(SecurityHeadersMiddleware::class);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

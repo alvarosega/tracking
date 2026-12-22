@@ -76,76 +76,69 @@ class ResolveMapsUrlAction
             ];
         }
 
-        // 3. Resolución de enlaces cortos y redirecciones de Google Maps
-        try {
-            // Intento 1: Comprobar el encabezado Location del primer salto 301/302 (Ultra rápido)
-            $firstResponse = Http::withHeaders([
-                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-                'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            ])
-            ->timeout(6)
-            ->withOptions(['allow_redirects' => false])
-            ->get($url);
+        if (!$this->isAllowedMapsUrl($url)) {
+            return [
+                'success' => false,
+                'message' => 'Solo se permiten enlaces oficiales de Google Maps (maps.app.goo.gl, goo.gl o google.com/maps).',
+            ];
+        }
 
-            $locationHeader = $firstResponse->header('Location');
-            if ($locationHeader) {
-                $coordsFromLocation = $this->extractCoordinatesFromText($locationHeader);
-                if ($coordsFromLocation) {
+        // 3. Resolución segura de enlaces cortos y redirecciones de Google Maps (validando cada salto contra SSRF)
+        try {
+            $currentUrl = $url;
+            $lastBody = '';
+            $maxRedirects = 5;
+
+            for ($hop = 0; $hop <= $maxRedirects; $hop++) {
+                if (!$this->isAllowedMapsUrl($currentUrl)) {
+                    break;
+                }
+
+                $response = Http::withHeaders([
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+                    'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                ])
+                ->timeout(6)
+                ->withOptions(['allow_redirects' => false])
+                ->get($currentUrl);
+
+                $locationHeader = $response->header('Location');
+                if ($locationHeader) {
+                    $nextUrl = $this->resolveRedirectUrl($currentUrl, $locationHeader);
+                    $coordsFromLocation = $this->extractCoordinatesFromText($nextUrl);
+                    if ($coordsFromLocation) {
+                        return [
+                            'success' => true,
+                            'latitud' => $coordsFromLocation['lat'],
+                            'longitud' => $coordsFromLocation['lng'],
+                            'url_original' => $raw,
+                            'url_resuelta' => $nextUrl,
+                            'tipo' => $hop === 0 ? 'redireccion_inmediata' : 'url_expandida',
+                            'message' => 'Ubicación extraída exitosamente del enlace corto.',
+                        ];
+                    }
+
+                    $currentUrl = $nextUrl;
+                    continue;
+                }
+
+                $lastBody = $response->body();
+                break;
+            }
+
+            if ($lastBody !== '') {
+                $coordsFromBody = $this->extractCoordinatesFromText($lastBody);
+                if ($coordsFromBody) {
                     return [
                         'success' => true,
-                        'latitud' => $coordsFromLocation['lat'],
-                        'longitud' => $coordsFromLocation['lng'],
+                        'latitud' => $coordsFromBody['lat'],
+                        'longitud' => $coordsFromBody['lng'],
                         'url_original' => $raw,
-                        'url_resuelta' => $locationHeader,
-                        'tipo' => 'redireccion_inmediata',
-                        'message' => 'Ubicación extraída exitosamente del enlace corto.',
+                        'url_resuelta' => $currentUrl,
+                        'tipo' => 'cuerpo_html',
+                        'message' => 'Ubicación identificada desde la ficha de Google Maps.',
                     ];
                 }
-            }
-
-            // Intento 2: Seguir redirecciones completas si no venía en el primer Location
-            $fullResponse = Http::withHeaders([
-                'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-                'Accept' => 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            ])
-            ->timeout(8)
-            ->withOptions([
-                'allow_redirects' => [
-                    'max' => 5,
-                    'strict' => true,
-                    'referer' => true,
-                    'track_redirects' => true,
-                ],
-            ])
-            ->get($url);
-
-            $effectiveUrl = (string) $fullResponse->effectiveUri();
-            $coordsFromEffective = $this->extractCoordinatesFromText($effectiveUrl);
-            if ($coordsFromEffective) {
-                return [
-                    'success' => true,
-                    'latitud' => $coordsFromEffective['lat'],
-                    'longitud' => $coordsFromEffective['lng'],
-                    'url_original' => $raw,
-                    'url_resuelta' => $effectiveUrl,
-                    'tipo' => 'url_expandida',
-                    'message' => 'Ubicación resuelta tras seguir la redirección.',
-                ];
-            }
-
-            // Intento 3: Buscar en el cuerpo HTML (metas refresh o window.APP_INITIALIZATION_STATE)
-            $htmlBody = $fullResponse->body();
-            $coordsFromBody = $this->extractCoordinatesFromText($htmlBody);
-            if ($coordsFromBody) {
-                return [
-                    'success' => true,
-                    'latitud' => $coordsFromBody['lat'],
-                    'longitud' => $coordsFromBody['lng'],
-                    'url_original' => $raw,
-                    'url_resuelta' => $effectiveUrl,
-                    'tipo' => 'cuerpo_html',
-                    'message' => 'Ubicación identificada desde la ficha de Google Maps.',
-                ];
             }
         } catch (\Throwable $e) {
             Log::warning('Error al resolver enlace de Google Maps: ' . $e->getMessage(), ['url' => $url]);
@@ -223,6 +216,85 @@ class ResolveMapsUrlAction
         return ($lat >= -90.0 && $lat <= 90.0) &&
                ($lng >= -180.0 && $lng <= 180.0) &&
                !($lat === 0.0 && $lng === 0.0);
+    }
+
+    /**
+     * Valida estrictamente que la URL pertenezca a un dominio oficial de Google Maps
+     * y que resuelva exclusivamente a direcciones IP públicas (prevención SSRF).
+     */
+    private function isAllowedMapsUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts)) {
+            return false;
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        if (!in_array($scheme, ['https', 'http'], true)) {
+            return false;
+        }
+
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        if (isset($parts['port']) && !in_array((int) $parts['port'], [80, 443], true)) {
+            return false;
+        }
+
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if ($host === '') {
+            return false;
+        }
+
+        $allowedExact = [
+            'maps.app.goo.gl',
+            'goo.gl',
+            'google.com',
+            'www.google.com',
+            'maps.google.com',
+            'google.com.bo',
+            'www.google.com.bo',
+            'maps.google.com.bo',
+        ];
+
+        $isAllowedHost = in_array($host, $allowedExact, true)
+            || str_ends_with($host, '.google.com')
+            || str_ends_with($host, '.google.com.bo');
+
+        if (!$isAllowedHost) {
+            return false;
+        }
+
+        $ips = @gethostbynamel($host);
+        if (!is_array($ips) || empty($ips)) {
+            return false;
+        }
+
+        foreach ($ips as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function resolveRedirectUrl(string $baseUrl, string $location): string
+    {
+        if (preg_match('/^https?:\/\//i', $location)) {
+            return $location;
+        }
+
+        $base = parse_url($baseUrl);
+        $scheme = $base['scheme'] ?? 'https';
+        $host = $base['host'] ?? '';
+
+        if (str_starts_with($location, '//')) {
+            return $scheme . ':' . $location;
+        }
+
+        return $scheme . '://' . $host . '/' . ltrim($location, '/');
     }
 }
 

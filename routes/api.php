@@ -17,8 +17,8 @@ use App\Http\Controllers\Api\VisitaController;
 use App\Http\Controllers\Api\WorkdayController;
 use Illuminate\Support\Facades\Route;
 
-// Autenticación pública
-Route::post('/login', [AuthController::class, 'login']);
+// Autenticación pública (con límite de intentos contra fuerza bruta)
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 // Endpoints protegidos por token Sanctum
 Route::middleware('auth:sanctum')->group(function (): void {
@@ -131,7 +131,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         });
     }
 
-    // Endpoints operativos de Workday para supervisión
-    Route::get('/supervisor/workdays/today', [WorkdayController::class, 'todayWorkdays']);
-    Route::post('/supervisor/workdays/{userId}/close', [WorkdayController::class, 'forceCloseBySupervisor']);
+    // Endpoints operativos de Workday exclusivos para supervisión
+    Route::middleware('supervisor')->group(function (): void {
+        Route::get('/supervisor/workdays/today', [WorkdayController::class, 'todayWorkdays']);
+        Route::post('/supervisor/workdays/{userId}/close', [WorkdayController::class, 'forceCloseBySupervisor']);
+    });
 });
