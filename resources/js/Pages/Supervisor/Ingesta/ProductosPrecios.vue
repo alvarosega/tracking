@@ -1,9 +1,123 @@
 <template>
   <SupervisorLayout title="Productos y Precios">
-    <div class="space-y-3.5 max-w-[1600px] mx-auto pb-12 font-sans">
-      <IngestaSubTabs active-tab="productos" />
+    <div class="space-y-4 max-w-7xl mx-auto pb-10 font-sans">
+      <!-- Encabezado idéntico al resto de vistas de Ingesta -->
+      <div class="apple-glass-card rounded-[18px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm border border-black/[0.04]">
+        <div class="flex items-center gap-3">
+          <Link
+            :href="route('supervisor.ingesta.index')"
+            class="px-2.5 py-1 text-[11px] font-semibold rounded-[10px] apple-control-pill text-[#6E6E73] hover:text-[#1D1D1F] transition-all flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            &larr; Volver
+          </Link>
+          <div>
+            <h1 class="text-[17px] font-bold text-[#1D1D1F] tracking-tight flex items-center gap-2 flex-wrap">
+              <span>Productos y Precios</span>
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-black/[0.05] text-[#6E6E73] border border-black/[0.08]">
+                dim_productos
+              </span>
+            </h1>
+            <p class="text-[11px] text-[#86868B] mt-0.5">
+              Carga del catálogo maestro ERP y gestión de precio lista y precio de marcaje por producto unificado.
+            </p>
+          </div>
+        </div>
 
-      <!-- Barra de Controles Unificada (Glass) -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            v-if="cantidadPendientes > 0"
+            type="button"
+            @click="guardarTodosPendientes"
+            :disabled="guardandoLote"
+            class="px-3 py-1.5 text-[11px] font-bold rounded-[10px] bg-[#0071E3] text-white hover:bg-[#0077ED] transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+          >
+            <span v-if="guardandoLote" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span>Guardar cambios ({{ cantidadPendientes }})</span>
+          </button>
+
+          <button
+            type="button"
+            @click="mostrarSubida = !mostrarSubida"
+            class="px-3 py-1.5 text-[11px] font-semibold rounded-[10px] apple-control-pill text-[#0071E3] hover:border-[#0071E3]/40 transition-all flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>{{ mostrarSubida ? 'Ocultar Carga ERP' : 'Cargar Archivo ERP' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DropZone idéntico a Upload.vue -->
+      <div v-if="mostrarSubida" class="space-y-3">
+        <DropZone
+          ref="dropZoneRef"
+          :cargando="subiendo"
+          @archivo-listo="ejecutarIngesta"
+        />
+
+        <!-- Alerta de Error con Diagnóstico -->
+        <div
+          v-if="errorCarga"
+          class="p-4 rounded-[14px] bg-red-50 text-red-700 border border-red-200 text-[11px] font-semibold flex items-start justify-between gap-3 shadow-sm"
+        >
+          <div>
+            <div class="font-bold text-[12px] mb-0.5">Discrepancia o Error en Ingesta:</div>
+            <div class="leading-relaxed">{{ errorCarga }}</div>
+          </div>
+          <button
+            type="button"
+            @click="errorCarga = null"
+            class="text-red-700 hover:opacity-70 cursor-pointer p-0.5"
+            title="Cerrar alerta"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Resultados y Métricas de Ingesta Exitosa (mismo estilo 5-cards que Upload.vue) -->
+        <div v-if="resultadoCarga" class="space-y-3 font-num">
+          <div class="p-3.5 rounded-[14px] bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold flex items-center justify-between shadow-sm">
+            <div>
+              <span class="font-bold text-[12px]">Catálogo dim_productos procesado exitosamente</span>
+              <span v-if="resultadoCarga.archivo" class="ml-1.5 text-[10px] opacity-90">
+                · {{ resultadoCarga.archivo }}
+              </span>
+            </div>
+            <button
+              type="button"
+              @click="mostrarSubida = false"
+              class="text-[11px] underline font-bold hover:opacity-80 text-emerald-900 cursor-pointer"
+            >
+              Ocultar panel
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div class="apple-glass-card rounded-[14px] p-3">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider block">Leídas</span>
+              <div class="text-[19px] font-bold text-[#1D1D1F] mt-0.5 font-num">{{ formatNum(resultadoCarga.filas_leidas) }}</div>
+            </div>
+            <div class="apple-glass-card rounded-[14px] p-3">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider block">Nuevas</span>
+              <div class="text-[19px] font-bold text-emerald-700 mt-0.5 font-num">{{ formatNum(resultadoCarga.nuevos) }}</div>
+            </div>
+            <div class="apple-glass-card rounded-[14px] p-3">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider block">Actualizadas</span>
+              <div class="text-[19px] font-bold text-amber-600 mt-0.5 font-num">{{ formatNum(resultadoCarga.modificados) }}</div>
+            </div>
+            <div class="apple-glass-card rounded-[14px] p-3">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider block">Unificados</span>
+              <div class="text-[19px] font-bold text-[#0071E3] mt-0.5 font-num">{{ formatNum(resultadoCarga.productos_unificados) }}</div>
+            </div>
+            <div class="apple-glass-card rounded-[14px] p-3">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider block">Activos</span>
+              <div class="text-[19px] font-bold text-emerald-700 mt-0.5 font-num">{{ formatNum(resultadoCarga.activos) }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros de Productos y Precios -->
       <div class="apple-glass-card rounded-[16px] p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <!-- Estado Activo (por defecto Solo Activos) -->
@@ -76,72 +190,9 @@
           </div>
         </div>
 
-        <!-- Acciones Derecha -->
-        <div class="flex items-center gap-2">
-          <button
-            v-if="cantidadPendientes > 0"
-            type="button"
-            @click="guardarTodosPendientes"
-            :disabled="guardandoLote"
-            class="px-3 py-1.5 rounded-[10px] text-[11px] font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] transition-all cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
-          >
-            <span v-if="guardandoLote" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            <span>Guardar cambios ({{ cantidadPendientes }})</span>
-          </button>
-
-          <button
-            type="button"
-            @click="mostrarSubida = !mostrarSubida"
-            class="px-3 py-1.5 rounded-[10px] text-[11px] font-semibold apple-control-pill text-[#1D1D1F] hover:border-[#0071E3]/40 transition-all cursor-pointer flex items-center gap-1.5"
-          >
-            <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-            </svg>
-            <span>{{ mostrarSubida ? 'Ocultar Carga ERP' : 'Cargar Catálogo ERP' }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Panel Desplegable de Carga de Catálogo ERP (dim_productos) -->
-      <div v-if="mostrarSubida" class="apple-glass-card rounded-[16px] p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-[13px] font-bold text-[#1D1D1F]">Cargar Catálogo de Productos ERP (dim_productos)</h2>
-            <p class="text-[11px] text-[#6E6E73]">
-              Sube el archivo .xlsx o .csv del ERP con IdProducto, Descripcion, DescripcionUnificada y Activo. Los precios existentes en dim_productos_precios se conservan intactos.
-            </p>
-          </div>
-          <span class="text-[10px] font-mono text-[#6E6E73] px-2 py-0.5 rounded-full bg-white/60 border border-white/80">
-            {{ resumen.total_catalogo_codigos }} códigos en BD · {{ resumen.total_unificados }} unificados
-          </span>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <input
-            ref="fileInputRef"
-            type="file"
-            accept=".xlsx,.xls,.csv,.txt"
-            @change="onFileSelected"
-            class="flex-1 text-xs text-[#1D1D1F] file:mr-3 file:py-1.5 file:px-3 file:rounded-[9px] file:border-0 file:text-xs file:font-semibold file:bg-[#0071E3]/10 file:text-[#0071E3] hover:file:bg-[#0071E3]/20 cursor-pointer apple-control-pill rounded-[10px] p-1"
-          />
-          <button
-            type="button"
-            @click="subirCatalogo"
-            :disabled="!archivoSeleccionado || subiendo"
-            class="px-4 py-2 rounded-[10px] text-xs font-bold text-white bg-[#0071E3] hover:bg-[#0077ED] transition-all cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 shrink-0"
-          >
-            <span v-if="subiendo" class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-            <span>{{ subiendo ? 'Procesando...' : 'Procesar Catálogo' }}</span>
-          </button>
-        </div>
-
-        <div v-if="resultadoCarga" class="p-2.5 rounded-[10px] bg-emerald-50/80 border border-emerald-200/80 text-[11px] text-emerald-900 flex flex-wrap gap-3 font-mono">
-          <span>Leídos: <strong>{{ resultadoCarga.filas_leidas }}</strong></span>
-          <span>Nuevos: <strong>{{ resultadoCarga.nuevos }}</strong></span>
-          <span>Actualizados: <strong>{{ resultadoCarga.modificados }}</strong></span>
-          <span>Unificados: <strong>{{ resultadoCarga.productos_unificados }}</strong></span>
-          <span>Activos: <strong>{{ resultadoCarga.activos }}</strong></span>
-        </div>
+        <span class="text-[10.5px] font-mono text-[#6E6E73]">
+          <strong class="text-[#1D1D1F]">{{ items.length }}</strong> productos unificados
+        </span>
       </div>
 
       <!-- Toast de Notificación -->
@@ -156,27 +207,28 @@
       </div>
 
       <!-- Tabla Unificada de Productos y Precios -->
-      <div class="apple-glass-card rounded-[16px] overflow-hidden">
-        <div class="px-3.5 py-2 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6E6E73]">
-          <span class="font-semibold text-[#1D1D1F]">
-            Mostrando <span class="font-num">{{ items.length }}</span> productos unificados
-          </span>
-          <span class="font-mono text-[10px]">
-            Los precios se aplican por nombre unificado a todos los códigos asociados
+      <section class="apple-glass-card rounded-[18px] shadow-sm overflow-hidden border border-black/[0.04]">
+        <div class="px-4 py-3 border-b border-black/[0.06] flex items-center justify-between">
+          <div>
+            <h3 class="text-[13px] font-bold text-[#1D1D1F]">Lista de Precios Unificada</h3>
+            <p class="text-[10px] text-[#86868B]">Los precios se aplican por nombre unificado a todos los códigos ERP que correspondan al mismo producto</p>
+          </div>
+          <span class="text-[10px] font-semibold text-[#86868B] font-num bg-black/[0.04] px-2 py-0.5 rounded-full border border-black/[0.05]">
+            {{ resumen.total_catalogo_codigos }} códigos en catálogo
           </span>
         </div>
 
-        <div class="overflow-x-auto max-h-[calc(100vh-245px)] overflow-y-auto custom-scroll">
-          <table class="w-full text-left border-collapse text-[11.5px]">
+        <div class="overflow-x-auto max-h-[calc(100vh-270px)] overflow-y-auto custom-scroll">
+          <table class="w-full text-left border-separate border-spacing-0 text-[11.5px]">
             <thead class="sticky top-0 z-20 text-[9.5px] uppercase tracking-wider font-bold text-[#6E6E73]">
               <tr>
-                <th class="py-2.5 px-3 min-w-[260px]">Producto Unificado</th>
-                <th class="py-2.5 px-2.5 min-w-[140px]">Categoría</th>
-                <th class="py-2.5 px-2 text-center w-20">Estado</th>
-                <th class="py-2.5 px-2.5 text-right w-36">Precio Lista (Bs)</th>
-                <th class="py-2.5 px-2.5 text-right w-36">Precio Marcaje (Bs)</th>
-                <th class="py-2.5 px-2 text-right w-24">Margen PDV</th>
-                <th class="py-2.5 px-3 text-right w-24">Acción</th>
+                <th class="py-2.5 px-3.5 border-b border-black/[0.06] min-w-[260px]">Producto Unificado</th>
+                <th class="py-2.5 px-2.5 border-b border-black/[0.06] min-w-[140px]">Categoría</th>
+                <th class="py-2.5 px-2 border-b border-black/[0.06] text-center w-20">Estado</th>
+                <th class="py-2.5 px-2.5 border-b border-black/[0.06] text-right w-36">Precio Lista (Bs)</th>
+                <th class="py-2.5 px-2.5 border-b border-black/[0.06] text-right w-36">Precio Marcaje (Bs)</th>
+                <th class="py-2.5 px-2 border-b border-black/[0.06] text-right w-24">Margen PDV</th>
+                <th class="py-2.5 px-3.5 border-b border-black/[0.06] text-right w-24">Acción</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-black/[0.05]">
@@ -186,47 +238,41 @@
                 </td>
               </tr>
               <tr v-else-if="items.length === 0">
-                <td colspan="7" class="py-12 text-center space-y-2">
+                <td colspan="7" class="py-12 text-center space-y-1.5">
                   <div class="text-xs font-semibold text-[#1D1D1F]">
                     No hay productos para los filtros seleccionados.
                   </div>
                   <div class="text-[11px] text-[#6E6E73]">
-                    Si aún no cargaste el archivo del ERP, haz clic en "Cargar Catálogo ERP" arriba.
+                    Arrastra tu archivo ERP en la zona de carga superior para poblar dim_productos.
                   </div>
                 </td>
               </tr>
 
               <template v-for="item in items" :key="item.producto_norm">
                 <tr class="transition-colors" :class="esEditado(item.producto_norm) ? 'bg-[#0071E3]/[0.05]' : ''">
-                  <!-- Producto Unificado + Badge de Códigos Agrupados -->
-                  <td class="py-2 px-3 align-middle">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="font-semibold text-[#1D1D1F] leading-snug">
-                          {{ item.producto }}
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <button
-                            type="button"
-                            @click="toggleCodigos(item.producto_norm)"
-                            class="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-md border transition-colors cursor-pointer"
-                            :class="item.total_codigos > 1
-                              ? 'bg-[#0071E3]/10 text-[#0071E3] border-[#0071E3]/25 hover:bg-[#0071E3]/20'
-                              : 'bg-white/60 text-[#6E6E73] border-black/[0.08] hover:text-[#1D1D1F]'"
-                          >
-                            <span>{{ item.total_codigos }} {{ item.total_codigos === 1 ? 'código' : 'códigos' }}</span>
-                            <span>{{ expandidos[item.producto_norm] ? '▴' : '▾' }}</span>
-                          </button>
-                          <span v-if="item.precio_updated_at" class="text-[9.5px] font-mono text-[#86868B]">
-                            Act: {{ item.precio_updated_at }}
-                          </span>
-                        </div>
-                      </div>
+                  <td class="py-2 px-3.5 align-middle border-b border-black/[0.04]">
+                    <div class="font-semibold text-[#1D1D1F] leading-snug">
+                      {{ item.producto }}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                      <button
+                        type="button"
+                        @click="toggleCodigos(item.producto_norm)"
+                        class="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded-md border transition-colors cursor-pointer"
+                        :class="item.total_codigos > 1
+                          ? 'bg-[#0071E3]/10 text-[#0071E3] border-[#0071E3]/25 hover:bg-[#0071E3]/20'
+                          : 'bg-white/60 text-[#6E6E73] border-black/[0.08] hover:text-[#1D1D1F]'"
+                      >
+                        <span>{{ item.total_codigos }} {{ item.total_codigos === 1 ? 'código' : 'códigos' }}</span>
+                        <span>{{ expandidos[item.producto_norm] ? '▴' : '▾' }}</span>
+                      </button>
+                      <span v-if="item.precio_updated_at" class="text-[9.5px] font-mono text-[#86868B]">
+                        Act: {{ item.precio_updated_at }}
+                      </span>
                     </div>
                   </td>
 
-                  <!-- Categoría -->
-                  <td class="py-2 px-2.5 align-middle">
+                  <td class="py-2 px-2.5 align-middle border-b border-black/[0.04]">
                     <div class="text-[11px] font-medium text-[#1D1D1F] truncate max-w-[165px]" :title="item.categoria">
                       {{ item.categoria }}
                     </div>
@@ -235,8 +281,7 @@
                     </div>
                   </td>
 
-                  <!-- Estado -->
-                  <td class="py-2 px-2 text-center align-middle">
+                  <td class="py-2 px-2 text-center align-middle border-b border-black/[0.04]">
                     <span
                       class="inline-flex px-2 py-0.5 rounded-full text-[9.5px] font-bold font-mono"
                       :class="item.tiene_activo
@@ -247,8 +292,7 @@
                     </span>
                   </td>
 
-                  <!-- Precio Lista -->
-                  <td class="py-2 px-2.5 text-right align-middle">
+                  <td class="py-2 px-2.5 text-right align-middle border-b border-black/[0.04]">
                     <input
                       type="number"
                       step="0.01"
@@ -260,8 +304,7 @@
                     />
                   </td>
 
-                  <!-- Precio Marcaje -->
-                  <td class="py-2 px-2.5 text-right align-middle">
+                  <td class="py-2 px-2.5 text-right align-middle border-b border-black/[0.04]">
                     <input
                       type="number"
                       step="0.01"
@@ -273,8 +316,7 @@
                     />
                   </td>
 
-                  <!-- Margen PDV -->
-                  <td class="py-2 px-2 text-right align-middle font-num text-[11px]">
+                  <td class="py-2 px-2 text-right align-middle font-num text-[11px] border-b border-black/[0.04]">
                     <span
                       v-if="calcularMargen(item.producto_norm) !== null"
                       class="font-bold px-1.5 py-0.5 rounded-md"
@@ -287,8 +329,7 @@
                     <span v-else class="text-[#86868B]">-</span>
                   </td>
 
-                  <!-- Guardar Fila -->
-                  <td class="py-2 px-3 text-right align-middle">
+                  <td class="py-2 px-3.5 text-right align-middle border-b border-black/[0.04]">
                     <button
                       type="button"
                       @click="guardarFila(item)"
@@ -303,9 +344,8 @@
                   </td>
                 </tr>
 
-                <!-- Subfila Desplegable con Códigos ERP Agrupados -->
                 <tr v-if="expandidos[item.producto_norm]" class="bg-white/35">
-                  <td colspan="7" class="px-4 py-2.5">
+                  <td colspan="7" class="px-4 py-2.5 border-b border-black/[0.06]">
                     <div class="text-[10px] font-bold uppercase tracking-wider text-[#6E6E73] mb-1.5 font-mono">
                       Códigos ERP unificados bajo "{{ item.producto }}"
                     </div>
@@ -340,16 +380,17 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     </div>
   </SupervisorLayout>
 </template>
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue'
-import IngestaSubTabs from './Components/IngestaSubTabs.vue'
+import DropZone from './Components/DropZone.vue'
 
 const props = defineProps({
   initialData: {
@@ -384,17 +425,22 @@ const guardandoFila = reactive({})
 const cargando = ref(false)
 const guardandoLote = ref(false)
 
-// Carga ERP
+// Carga ERP con el mismo DropZone de Ingesta/Upload.vue
 const mostrarSubida = ref((props.initialData.items || []).length === 0)
-const archivoSeleccionado = ref(null)
-const fileInputRef = ref(null)
+const dropZoneRef = ref(null)
 const subiendo = ref(false)
 const resultadoCarga = ref(null)
+const errorCarga = ref(null)
 
 // Toast
 const toast = reactive({ visible: false, mensaje: '', tipo: 'success' })
 let toastTimer = null
 let searchTimer = null
+
+function formatNum(val) {
+  if (val === null || val === undefined) return '0'
+  return Number(val).toLocaleString('es-BO')
+}
 
 function mostrarToast(mensaje, tipo = 'success') {
   toast.visible = true
@@ -527,28 +573,25 @@ async function guardarTodosPendientes() {
   }
 }
 
-function onFileSelected(e) {
-  archivoSeleccionado.value = e.target?.files?.[0] || null
-  resultadoCarga.value = null
-}
-
-async function subirCatalogo() {
-  if (!archivoSeleccionado.value) return
+async function ejecutarIngesta(file) {
   subiendo.value = true
+  errorCarga.value = null
   resultadoCarga.value = null
+
+  const formData = new FormData()
+  formData.append('file', file)
+
   try {
-    const formData = new FormData()
-    formData.append('file', archivoSeleccionado.value)
     const res = await axios.post(route('supervisor.ingesta.upload.productos'), formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000,
     })
     resultadoCarga.value = res.data?.detalle || res.data
-    archivoSeleccionado.value = null
-    if (fileInputRef.value) fileInputRef.value.value = ''
+    if (dropZoneRef.value) dropZoneRef.value.limpiar()
     mostrarToast('Catálogo dim_productos actualizado correctamente.')
     await cargarProductos()
   } catch (err) {
-    mostrarToast(err.response?.data?.message || 'Error al procesar el archivo de productos.', 'error')
+    errorCarga.value = err.response?.data?.message || err.message || 'Error al procesar el archivo de productos.'
   } finally {
     subiendo.value = false
   }

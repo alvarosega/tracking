@@ -205,7 +205,7 @@ class ProcessProductosIngestaAction
         $ignoradas = 0;
 
         foreach ($rawRows as $rawRow) {
-            $mapped = $this->validator->mapRowColumns($rawRow, 'DIM_PRODUCTOS');
+            $mapped = $this->validator->mapRow($rawRow, 'DIM_PRODUCTOS');
 
             $idProdRaw = trim((string) ($mapped['id_producto'] ?? ''));
             if ($idProdRaw === '' || !is_numeric($idProdRaw)) {
