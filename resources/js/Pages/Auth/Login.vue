@@ -1,4 +1,5 @@
 <template>
+  <Head title="Login" />
   <div class="min-h-screen flex flex-col items-center justify-center bg-[#07080a] text-slate-100 px-4 font-sans selection:bg-white/20 selection:text-white antialiased">
     <div class="w-full max-w-[280px]">
       
@@ -99,7 +100,7 @@
 
 <script setup>
 import { ref } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { Head, useForm } from '@inertiajs/vue3';
 
 const showPassword = ref(false);
 

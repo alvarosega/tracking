@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="format-detection" content="telephone=no">
-    <title>Panel de Supervisión - Tracking Ventas</title>
+    <title inertia>MARHDIMACEA</title>
     
     <!-- Fuentes Tipográficas Modernas -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

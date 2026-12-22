@@ -1,4 +1,5 @@
 <template>
+  <Head :title="pageTabTitle" />
   <div
     class="bg-transparent font-sans text-ink flex flex-col md:flex-row antialiased selection:bg-[#0071E3] selection:text-white"
     :class="fullBleed ? 'h-[100dvh] md:h-screen overflow-hidden' : 'min-h-[100dvh]'"
@@ -410,10 +411,14 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { navigationConfig } from '@/Config/navigation';
 
-defineProps({
+const props = defineProps({
+  title: {
+    type: String,
+    default: '',
+  },
   fullBleed: {
     type: Boolean,
     default: false,
@@ -678,5 +683,15 @@ const currentSubmodule = computed(() => {
   const mod = currentModule.value;
   if (!mod || !mod.submodules?.length) return null;
   return mod.submodules.find(sub => isSubActive(sub)) || null;
+});
+
+const pageTabTitle = computed(() => {
+  if (currentSubmodule.value?.name) {
+    return currentSubmodule.value.name;
+  }
+  if (currentModule.value) {
+    return currentModule.value.shortName || currentModule.value.name;
+  }
+  return props.title || navigationConfig.appName;
 });
 </script>
