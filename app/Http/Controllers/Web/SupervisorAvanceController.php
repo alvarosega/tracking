@@ -702,11 +702,16 @@ class SupervisorAvanceController extends Controller
         $initData = $action->execute();
         $bpcCat = $catalogoAction->execute();
 
+        $mesesFallback = array_values(array_filter(array_map(
+            fn ($m) => is_array($m) ? (string) ($m['valor'] ?? '') : (string) $m,
+            $initData['meses'] ?? []
+        )));
+
         return Inertia::render('Supervisor/Avance/Bpc', [
             'catalogo_rutas' => $bpcCat['rutas'] ?: $initData['catalogo_rutas'],
             'canales' => $bpcCat['canales'] ?: $initData['canales'],
             'clusters' => $bpcCat['clusters'],
-            'meses' => $bpcCat['meses'] ?: $initData['meses'],
+            'meses' => !empty($bpcCat['meses']) ? $bpcCat['meses'] : $mesesFallback,
             'mes_default' => $bpcCat['mes_evaluado_defecto'] ?: $initData['mes'],
             'fecha_corte_default' => $bpcCat['fecha_corte_defecto'] ?: $initData['fecha_corte'],
             'fecha_inicio_default' => $initData['fecha_inicio'],

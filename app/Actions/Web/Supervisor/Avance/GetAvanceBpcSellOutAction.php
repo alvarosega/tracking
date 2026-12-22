@@ -29,23 +29,35 @@ class GetAvanceBpcSellOutAction
         ?array $rutas = null,
         ?array $clusters = null
     ): array {
-        if (!$mesEvaluado) {
-            if ($fechaCorte && strlen($fechaCorte) >= 7) {
-                $mesEvaluado = substr($fechaCorte, 0, 7);
-            } else {
-                $maxFecha = DB::connection('supervisor')->table('fact_ventas')->where('monto_final', '>', 0)->max('fecha_norm');
-                $mesEvaluado = $maxFecha ? substr((string) $maxFecha, 0, 7) : date('Y-m');
-            }
-        }
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(180);
+
+        $mesEvaluado = $this->resolverMesEvaluado($mesEvaluado, $fechaCorte);
 
         $canalesKey = !empty($canales) ? implode(',', $canales) : 'ALL';
         $rutasKey = !empty($rutas) ? implode(',', $rutas) : 'ALL';
         $clustersKey = !empty($clusters) ? implode(',', $clusters) : 'ALL';
-        $cacheKey = "avance_bpc_sellout_" . md5("{$mesEvaluado}_{$canalesKey}_{$rutasKey}_{$clustersKey}");
+        $cacheKey = 'avance_bpc_sellout_v2_' . md5("{$mesEvaluado}_{$canalesKey}_{$rutasKey}_{$clustersKey}");
 
         return Cache::remember($cacheKey, self::CACHE_TTL_SECS, function () use ($mesEvaluado, $canales, $rutas, $clusters) {
             return $this->procesarSellOut($mesEvaluado, $canales, $rutas, $clusters);
         });
+    }
+
+    private function resolverMesEvaluado(?string $mesEvaluado, ?string $fechaCorte): string
+    {
+        if ($mesEvaluado && preg_match('/^\d{4}-\d{2}/', trim($mesEvaluado), $m) === 1) {
+            return $m[0];
+        }
+        if ($fechaCorte && preg_match('/^\d{4}-\d{2}/', trim($fechaCorte), $m) === 1) {
+            return $m[0];
+        }
+        $maxFecha = DB::connection('supervisor')->table('fact_ventas')
+            ->where('monto_final', '>', 0)
+            ->where('fecha_norm', '!=', '1900-01-01')
+            ->max('fecha_norm');
+
+        return ($maxFecha && strlen((string) $maxFecha) >= 7) ? substr((string) $maxFecha, 0, 7) : date('Y-m');
     }
 
     private function procesarSellOut(
@@ -54,7 +66,7 @@ class GetAvanceBpcSellOutAction
         ?array $rutas,
         ?array $clusters
     ): array {
-        $cBase = Carbon::createFromFormat('Y-m-d', $mesEvaluado . '-01');
+        $cBase = Carbon::createFromFormat('Y-m-d', $mesEvaluado . '-01') ?: Carbon::now()->startOfMonth();
 
         $pLM  = $cBase->copy()->subMonth();
         $pLM1 = $cBase->copy()->subMonths(2);
@@ -73,83 +85,94 @@ class GetAvanceBpcSellOutAction
         $minFechaVentana = $pLM5->copy()->startOfMonth()->format('Y-m-d');
         $maxFechaVentana = $pLM->copy()->endOfMonth()->format('Y-m-d');
 
-        $bpcCategories = GetAvanceBpcClientesAction::BPC_JERARQUIA2;
-        $bpcPlaceholders = implode(',', array_fill(0, count($bpcCategories), '?'));
-        $whereSql = "
-            (LOWER(TRIM(fv.revertida)) != 'si' OR fv.revertida IS NULL)
-            AND fv.monto_final > 0
-            AND TRIM(UPPER(fv.jerarquia2)) IN ({$bpcPlaceholders})
-            AND fv.fecha_norm >= ? AND fv.fecha_norm <= ?
-        ";
-
-        $params = array_merge($bpcCategories, [$minFechaVentana, $maxFechaVentana]);
+        // Consulta única optimizada sobre fact_ventas (sin LEFT JOIN costoso sobre dim_rutas)
+        $query = DB::connection('supervisor')->table('fact_ventas as fv')
+            ->where('fv.fecha_norm', '>=', $minFechaVentana)
+            ->where('fv.fecha_norm', '<=', $maxFechaVentana)
+            ->where('fv.monto_final', '>', 0)
+            ->where(function ($q): void {
+                $q->whereNull('fv.revertida')
+                  ->orWhereRaw("LOWER(TRIM(fv.revertida)) != 'si'");
+            })
+            ->whereIn(DB::raw("TRIM(UPPER(COALESCE(fv.jerarquia2, '')))"), GetAvanceBpcClientesAction::BPC_JERARQUIA2);
 
         if (!empty($canales)) {
-            $canalesVal = array_values(array_filter(array_map('trim', $canales), fn ($c) => $c !== '' && strtoupper($c) !== 'TODOS' && strtoupper($c) !== 'TODAS'));
+            $canalesVal = array_values(array_filter(
+                array_map(fn ($c) => strtoupper(trim((string) $c)), $canales),
+                fn ($c) => $c !== '' && !in_array($c, ['TODOS', 'TODAS'], true)
+            ));
             if (!empty($canalesVal)) {
-                $ph = implode(',', array_fill(0, count($canalesVal), '?'));
-                $whereSql .= " AND TRIM(UPPER(COALESCE(dr.canal, fv.canal, ''))) IN ({$ph})";
-                $params = array_merge($params, array_map('strtoupper', $canalesVal));
+                $rutasDelCanal = DB::connection('supervisor')->table('dim_rutas')
+                    ->whereIn(DB::raw("TRIM(UPPER(COALESCE(canal, '')))"), $canalesVal)
+                    ->pluck('ruta')
+                    ->map(fn ($r) => strtoupper(trim((string) $r)))
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->toArray();
+
+                $query->where(function ($q) use ($canalesVal, $rutasDelCanal): void {
+                    if (!empty($rutasDelCanal)) {
+                        $q->whereIn(DB::raw("TRIM(UPPER(COALESCE(fv.ruta, '')))"), $rutasDelCanal)
+                          ->orWhereIn(DB::raw("TRIM(UPPER(COALESCE(fv.canal, '')))"), $canalesVal);
+                    } else {
+                        $q->whereIn(DB::raw("TRIM(UPPER(COALESCE(fv.canal, '')))"), $canalesVal);
+                    }
+                });
             }
         }
 
         if (!empty($rutas)) {
-            $rutasVal = array_values(array_filter(array_map('trim', $rutas), fn ($r) => $r !== '' && strtoupper($r) !== 'TODAS' && strtoupper($r) !== 'TODOS'));
+            $rutasVal = array_values(array_filter(
+                array_map(fn ($r) => strtoupper(trim((string) $r)), $rutas),
+                fn ($r) => $r !== '' && !in_array($r, ['TODAS', 'TODOS'], true)
+            ));
             if (!empty($rutasVal)) {
-                $ph = implode(',', array_fill(0, count($rutasVal), '?'));
-                $whereSql .= " AND TRIM(UPPER(fv.ruta)) IN ({$ph})";
-                $params = array_merge($params, array_map('strtoupper', $rutasVal));
+                $query->whereIn(DB::raw("TRIM(UPPER(COALESCE(fv.ruta, '')))"), $rutasVal);
             }
         }
 
         if (!empty($clusters)) {
-            $clustersVal = array_values(array_filter(array_map('trim', $clusters), fn ($cl) => $cl !== '' && strtoupper($cl) !== 'TODOS' && strtoupper($cl) !== 'TODAS'));
+            $clustersVal = array_values(array_filter(
+                array_map(fn ($cl) => strtoupper(trim((string) $cl)), $clusters),
+                fn ($cl) => $cl !== '' && !in_array($cl, ['TODOS', 'TODAS'], true)
+            ));
             if (!empty($clustersVal)) {
-                $ph = implode(',', array_fill(0, count($clustersVal), '?'));
-                $whereSql .= " AND TRIM(UPPER(COALESCE(fv.cluster_t, 'SIN CLUSTER'))) IN ({$ph})";
-                $params = array_merge($params, array_map('strtoupper', $clustersVal));
+                $query->whereIn(DB::raw("TRIM(UPPER(COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER')))"), $clustersVal);
             }
         }
 
-        // 1. Identificar Universo Pareto BPC por Cluster
-        $sqlPareto = "
-            SELECT 
+        $filasVentas = $query
+            ->selectRaw("
                 COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER') AS cluster,
+                DATE_FORMAT(fv.fecha_norm, '%Y-%m') AS anio_mes,
                 fv.cliente_id,
-                SUM(fv.monto_final) AS total_bpc
-            FROM fact_ventas fv
-            LEFT JOIN dim_rutas dr ON TRIM(UPPER(fv.ruta)) = TRIM(UPPER(dr.ruta))
-            WHERE {$whereSql}
-            GROUP BY 
-                COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER'), 
-                fv.cliente_id
-            ORDER BY 
-                cluster, 
-                total_bpc DESC
-        ";
+                SUM(fv.monto_final) AS monto
+            ")
+            ->groupByRaw("COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER'), DATE_FORMAT(fv.fecha_norm, '%Y-%m'), fv.cliente_id")
+            ->get();
 
-        $clientesParetoRaw = DB::connection('supervisor')->select($sqlPareto, $params);
-
-        $paretosPorCluster = [];
-        foreach ($clientesParetoRaw as $r) {
+        // 1. Calcular volumen total 6M por (cluster, cliente_id) para identificar Paretos (Top 80%)
+        $volClientePorCluster = [];
+        foreach ($filasVentas as $r) {
             $cl = (string) $r->cluster;
-            if (!isset($paretosPorCluster[$cl])) {
-                $paretosPorCluster[$cl] = [];
+            $cid = (int) $r->cliente_id;
+            $monto = (float) ($r->monto ?? 0.0);
+            if (!isset($volClientePorCluster[$cl])) {
+                $volClientePorCluster[$cl] = [];
             }
-            $paretosPorCluster[$cl][] = [
-                'cliente_id' => (int) $r->cliente_id,
-                'total_bpc' => (float) ($r->total_bpc ?? 0.0),
-            ];
+            $volClientePorCluster[$cl][$cid] = ($volClientePorCluster[$cl][$cid] ?? 0.0) + $monto;
         }
 
         $paretosCidsPorCluster = [];
-        foreach ($paretosPorCluster as $cl => $clientesLista) {
-            $volCluster = array_sum(array_column($clientesLista, 'total_bpc'));
+        foreach ($volClientePorCluster as $cl => $mapaClientes) {
+            arsort($mapaClientes, SORT_NUMERIC);
+            $volCluster = array_sum($mapaClientes);
             $acumVol = 0.0;
             $cidsSet = [];
-            foreach ($clientesLista as $item) {
-                $acumVol += $item['total_bpc'];
-                $cidsSet[$item['cliente_id']] = true;
+            foreach ($mapaClientes as $cid => $totCli) {
+                $acumVol += $totCli;
+                $cidsSet[(int) $cid] = true;
                 if ($volCluster > 0 && ($acumVol / $volCluster) >= 0.80001) {
                     break;
                 }
@@ -157,24 +180,7 @@ class GetAvanceBpcSellOutAction
             $paretosCidsPorCluster[$cl] = $cidsSet;
         }
 
-        // 2. Ventas agrupadas por cluster, mes y cliente
-        $sqlVentas = "
-            SELECT 
-                COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER') AS cluster,
-                DATE_FORMAT(fv.fecha_norm, '%Y-%m') AS anio_mes,
-                fv.cliente_id,
-                SUM(fv.monto_final) AS monto
-            FROM fact_ventas fv
-            LEFT JOIN dim_rutas dr ON TRIM(UPPER(fv.ruta)) = TRIM(UPPER(dr.ruta))
-            WHERE {$whereSql}
-            GROUP BY 
-                COALESCE(NULLIF(TRIM(fv.cluster_t), ''), 'SIN CLUSTER'), 
-                DATE_FORMAT(fv.fecha_norm, '%Y-%m'), 
-                fv.cliente_id
-        ";
-
-        $filasVentas = DB::connection('supervisor')->select($sqlVentas, $params);
-
+        // 2. Acumular montos por cluster y mes (totales y paretos)
         $periodosClave = [$kLM5, $kLM4, $kLM3, $kLM2, $kLM1, $kLM];
         $clustersData = [];
 
@@ -308,4 +314,3 @@ class GetAvanceBpcSellOutAction
         ];
     }
 }
-
