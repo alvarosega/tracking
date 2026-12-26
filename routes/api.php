@@ -53,13 +53,14 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/detalle', [SugeridoController::class, 'cliente']);
     Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/detalle', [SugeridoController::class, 'cliente']);
 
-    // Submódulo de Visitas: objetivo al día y venta acumulada por cliente (Android App)
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
-
-    // Módulo independiente: Avance a nivel de ruta (objetivo mensual, objetivo al día, acumulado y % avance)
+    // Módulo independiente: Avance Mensual (ruta y por cliente)
+    Route::match(['get', 'post'], '/avance/mensual', [AvanceRutaController::class, 'index']);
+    Route::match(['get', 'post'], '/avance/mensual/clientes/{clienteId}', [AvanceRutaController::class, 'cliente'])->whereNumber('clienteId');
+    // Alias de compatibilidad
     Route::match(['get', 'post'], '/ruta/avance', [AvanceRutaController::class, 'index']);
     Route::match(['get', 'post'], '/visitas/ruta/avance', [AvanceRutaController::class, 'index']);
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [AvanceRutaController::class, 'cliente']);
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/avance', [AvanceRutaController::class, 'cliente']);
 
     // Submódulo de Visitas: estado de las últimas visitas de un cliente (combinado App + ERP, por defecto últimas 4)
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente']);

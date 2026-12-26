@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Api\Visitas;
+namespace App\Actions\Api\AvanceRuta;
 
 use App\Models\User;
 use App\Services\Shared\AvanceComercialService;
@@ -16,7 +16,7 @@ class GetAvanceClienteAction
     ) {}
 
     /**
-     * Devuelve objetivo_al_dia y venta_acumulada de un cliente específico usando la Web Action oficial.
+     * Devuelve objetivo_al_dia y venta_acumulada mensual de un cliente específico.
      *
      * @return array{status: string, cliente_id: int, objetivo_al_dia: float, venta_acumulada: float}
      */

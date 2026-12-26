@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Api\Visitas\GetAvanceClienteAction;
 use App\Actions\Api\Visitas\GetUltimasVisitasClienteAction;
 use App\Actions\Api\Visitas\GetVisitaClienteDetalleAction;
 use App\Actions\Api\Visitas\GetVisitasClientesAction;
@@ -85,37 +84,6 @@ class VisitaController extends Controller
             'uuid' => $result['uuid'],
             'evidences' => $result['evidences'],
         ], $result['status_code']);
-    }
-
-    /**
-     * Objetivo al día y venta acumulada de un cliente específico.
-     * GET/POST /api/visitas/clientes/{clienteId}/avance
-     */
-    public function avanceCliente(
-        Request $request,
-        int|string $clienteId,
-        GetAvanceClienteAction $action
-    ): JsonResponse {
-        $cid = (int) $clienteId;
-        if ($cid <= 0) {
-            return response()->json(['error' => 'ID de cliente inválido'], 400);
-        }
-
-        try {
-            $rutaReq = $request->input('ruta');
-            $fechaCorte = $request->input('fecha_corte');
-            $result = $action->execute(
-                user: $request->user(),
-                clienteId: $cid,
-                rutaReq: is_string($rutaReq) ? $rutaReq : null,
-                fechaCorteParam: is_string($fechaCorte) ? $fechaCorte : null
-            );
-
-            return response()->json($result, 200);
-        } catch (\Throwable $e) {
-            Log::error("avanceCliente error para cliente {$cid}: " . $e->getMessage(), ['exception' => $e]);
-            return response()->json(['error' => 'Error al calcular avance del cliente.'], 500);
-        }
     }
 
     /**
