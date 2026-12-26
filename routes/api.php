@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AltaController;
 use App\Http\Controllers\Api\AppModuleController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AvanceRutaController;
 use App\Http\Controllers\Api\ClienteInventarioController;
 use App\Http\Controllers\Api\EdicionController;
 use App\Http\Controllers\Api\FronteraController;
-use App\Http\Controllers\Api\OportunidadesController;
 use App\Http\Controllers\Api\PedidoRechazadoController;
 use App\Http\Controllers\Api\PizarraController;
 use App\Http\Controllers\Api\PlanRuteoController;
@@ -34,10 +34,12 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     // Descarga del plan de ruteo maestro unificado (Submódulo Ruteo / Saneamiento)
     Route::get('/plan-ruteo', [PlanRuteoController::class, 'index']);
 
-    // Submódulo de Visitas: listado ligero de clientes de la ruta con estado visited/unvisited
+    // Submódulo de Visitas: listado ligero de clientes y detalle puntual por cliente
     Route::get('/visitas/clientes', [VisitaController::class, 'clientes']);
     Route::get('/visitas/plan', [VisitaController::class, 'clientes']);
     Route::get('/visitas', [VisitaController::class, 'clientes']);
+    Route::get('/visitas/clientes/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId');
+    Route::get('/visitas/cliente/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId');
 
     // Submódulo de Visitas: sugerido de compra y productos objetivo por cliente (Android App)
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/sugerido', [VisitaController::class, 'sugeridoCliente']);
@@ -50,9 +52,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
     Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
 
-    // Submódulo de Visitas: resumen de avance a nivel de ruta (objetivo mensual, objetivo al día, acumulado y % avance)
-    Route::match(['get', 'post'], '/visitas/ruta/avance', [VisitaController::class, 'avanceRuta']);
-    Route::match(['get', 'post'], '/ruta/avance', [VisitaController::class, 'avanceRuta']);
+    // Módulo independiente: Avance a nivel de ruta (objetivo mensual, objetivo al día, acumulado y % avance)
+    Route::match(['get', 'post'], '/ruta/avance', [AvanceRutaController::class, 'index']);
+    Route::match(['get', 'post'], '/visitas/ruta/avance', [AvanceRutaController::class, 'index']);
 
     // Submódulo de Visitas: estado de las últimas visitas de un cliente (combinado App + ERP, por defecto últimas 4)
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente']);
@@ -72,9 +74,6 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     // Pizarra Modelo Unilever (Android App - Resumen de los 8 KPIs en tiempo real)
     Route::match(['get', 'post'], '/pizarra', [PizarraController::class, 'resumen']);
     Route::match(['get', 'post'], '/pizarra/resumen', [PizarraController::class, 'resumen']);
-
-    // Oportunidades comerciales
-    Route::get('/oportunidades', [OportunidadesController::class, 'index']);
 
     // Saneamiento de Clientes en Campo (Altas y Ediciones)
     Route::post('/saneamiento', [SaneamientoController::class, 'store']);

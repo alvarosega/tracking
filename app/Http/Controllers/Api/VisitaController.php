@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Api\Visitas\GetAvanceClienteAction;
-use App\Actions\Api\Visitas\GetAvanceRutaAction;
 use App\Actions\Api\Visitas\GetSugeridoClienteAction;
 use App\Actions\Api\Visitas\GetUltimasVisitasClienteAction;
+use App\Actions\Api\Visitas\GetVisitaClienteDetalleAction;
 use App\Actions\Api\Visitas\GetVisitasClientesAction;
 use App\Actions\Api\Visitas\StoreVisitaAction;
 use App\Http\Controllers\Controller;
@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Log;
 class VisitaController extends Controller
 {
     /**
-     * Listado ligero de clientes de la ruta para el submódulo de Visitas en Android.
+     * Listado ligero de clientes de la ruta con su estado de visita del día.
      * GET /api/visitas/clientes
      */
     public function clientes(Request $request, GetVisitasClientesAction $action): JsonResponse
@@ -32,6 +32,28 @@ class VisitaController extends Controller
         );
 
         return response()->json($clientes, 200);
+    }
+
+    /**
+     * Datos específicos de un cliente puntual al seleccionarlo en el mapa.
+     * GET /api/visitas/clientes/{clienteId}
+     */
+    public function clienteDetalle(
+        Request $request,
+        int|string $clienteId,
+        GetVisitaClienteDetalleAction $action
+    ): JsonResponse {
+        $cid = (int) $clienteId;
+        if ($cid <= 0) {
+            return response()->json(['error' => 'ID de cliente inválido'], 400);
+        }
+
+        $detalle = $action->execute($request->user(), $cid);
+        if (!$detalle) {
+            return response()->json(['error' => "Cliente #{$cid} no encontrado"], 404);
+        }
+
+        return response()->json($detalle, 200);
     }
 
     /**
@@ -117,32 +139,6 @@ class VisitaController extends Controller
         } catch (\Throwable $e) {
             Log::error("avanceCliente error para cliente {$cid}: " . $e->getMessage(), ['exception' => $e]);
             return response()->json(['error' => 'Error al calcular avance del cliente.'], 500);
-        }
-    }
-
-    /**
-     * Resumen de avance a nivel de ruta (objetivo mensual, al día, acumulado y % avance).
-     * GET/POST /api/visitas/ruta/avance
-     */
-    public function avanceRuta(
-        Request $request,
-        GetAvanceRutaAction $action
-    ): JsonResponse {
-        try {
-            $rutaReq = $request->input('ruta');
-            $fechaCorte = $request->input('fecha_corte');
-            $result = $action->execute(
-                user: $request->user(),
-                rutaReq: is_string($rutaReq) ? $rutaReq : null,
-                fechaCorteParam: is_string($fechaCorte) ? $fechaCorte : null
-            );
-
-            return response()->json($result, 200);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
-        } catch (\Throwable $e) {
-            Log::error('avanceRuta error: ' . $e->getMessage(), ['exception' => $e]);
-            return response()->json(['error' => 'Error al calcular avance de la ruta.'], 500);
         }
     }
 

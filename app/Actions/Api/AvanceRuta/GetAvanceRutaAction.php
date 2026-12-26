@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Api\Visitas;
+namespace App\Actions\Api\AvanceRuta;
 
 use App\Models\User;
 use App\Services\Shared\AvanceComercialService;
