@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Api\Visitas\GetAvanceClienteAction;
-use App\Actions\Api\Visitas\GetSugeridoClienteAction;
 use App\Actions\Api\Visitas\GetUltimasVisitasClienteAction;
 use App\Actions\Api\Visitas\GetVisitaClienteDetalleAction;
 use App\Actions\Api\Visitas\GetVisitasClientesAction;
@@ -86,29 +85,6 @@ class VisitaController extends Controller
             'uuid' => $result['uuid'],
             'evidences' => $result['evidences'],
         ], $result['status_code']);
-    }
-
-    /**
-     * Compra sugerida y detalle de productos (con precios unificados) para un cliente.
-     * GET/POST /api/visitas/clientes/{clienteId}/sugerido
-     */
-    public function sugeridoCliente(
-        Request $request,
-        int|string $clienteId,
-        GetSugeridoClienteAction $action
-    ): JsonResponse {
-        $cid = (int) $clienteId;
-        if ($cid <= 0) {
-            return response()->json(['error' => 'ID de cliente inválido'], 400);
-        }
-
-        try {
-            $result = $action->execute($request->user(), $cid, $request->all());
-            return response()->json($result, 200);
-        } catch (\Throwable $e) {
-            Log::error("sugeridoCliente error para cliente {$cid}: " . $e->getMessage(), ['exception' => $e]);
-            return response()->json(['error' => 'Error al calcular sugerido de compra.'], 500);
-        }
     }
 
     /**

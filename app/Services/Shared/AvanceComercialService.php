@@ -48,25 +48,29 @@ class AvanceComercialService
      */
     public function getAvanceClienteDetalleFechas(
         int $clienteId,
-        string $kpiClave = 'cob_core',
+        string $ruta,
         ?string $fechaInicio = null,
         ?string $fechaCorte = null,
+        string $kpiClave = 'cob_core',
         bool $omitirUnitarios3m = false,
         int $mesesHistorico = 3,
         int $frecuenciaMinima = 1,
         int $cantidadMinima = 1,
-        ?float $cuotaObjetivo = null
+        ?float $cuotaObjetivo = null,
+        ?string $diaVisita = null
     ): array {
         return $this->avanceClienteDetalleFechasAction->execute(
             clienteId: $clienteId,
-            kpiClave: $kpiClave,
+            ruta: $ruta,
             fechaInicio: $fechaInicio,
             fechaCorte: $fechaCorte,
+            kpiClave: $kpiClave,
             omitirUnitarios3m: $omitirUnitarios3m,
             mesesHistorico: $mesesHistorico,
             frecuenciaMinima: $frecuenciaMinima,
             cantidadMinima: $cantidadMinima,
-            cuotaObjetivo: $cuotaObjetivo
+            cuotaObjetivo: $cuotaObjetivo,
+            diaVisita: $diaVisita
         );
     }
 }

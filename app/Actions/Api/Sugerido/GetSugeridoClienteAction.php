@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Actions\Api\Visitas;
+namespace App\Actions\Api\Sugerido;
 
 use App\Models\User;
 use App\Services\Shared\AvanceComercialService;
@@ -19,7 +19,7 @@ class GetSugeridoClienteAction
 
     /**
      * Calcula la compra sugerida y detalle de productos (incluyendo precio_lista y precio_marcaje)
-     * para un cliente reutilizando las Web Actions oficiales de Avance/NEXO.
+     * para un cliente específico.
      *
      * @param array<string, mixed> $params
      * @return array<string, mixed>
@@ -40,7 +40,6 @@ class GetSugeridoClienteAction
                 ->value('cliente') ?: "Cliente #{$clienteId}";
         }
 
-        // 1. Resolver ruta del cliente
         $rutaReq = $params['ruta'] ?? null;
         $rutaOficial = ($clienteRow && !empty($clienteRow->ruta)) ? strtoupper(trim((string) $clienteRow->ruta)) : null;
         $rutaUsuarioFallback = $user ? strtoupper(trim((string) ($user->ruta ?: $user->username))) : '';
@@ -48,7 +47,6 @@ class GetSugeridoClienteAction
             ? strtoupper(trim((string) $rutaReq))
             : ($rutaOficial ?: $rutaUsuarioFallback);
 
-        // 2. Parámetros de filtro por defecto
         $kpiClave = (string) ($params['kpi'] ?? 'cob_core') ?: 'cob_core';
         $defaultFrec = 1;
         $omitirUnitarios = filter_var($params['omitir_unitarios_3m'] ?? $params['omitir_unitarios'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -57,7 +55,6 @@ class GetSugeridoClienteAction
         $frecuenciaMinima = max(1, (int) (($params['frecuencia_minima'] ?? null) ?: $defaultFrec));
         $mesesHistorico = max(1, min(8, (int) (($params['meses_historico'] ?? null) ?: 3)));
 
-        // 3. Resolver día de visita y fecha de corte
         $diaVisita = $params['dia'] ?? null;
         if (empty($diaVisita) && $clienteRow) {
             $diaVisita = $clienteRow->dia;
@@ -66,7 +63,6 @@ class GetSugeridoClienteAction
             ? (string) $params['fecha_corte']
             : Carbon::now('America/La_Paz')->toDateString();
 
-        // 4. Resolver cuota objetivo, objetivo al día y venta acumulada del cliente
         $cuotaObjetivo = null;
         $objetivoAlDia = 0.0;
         $ventaAcumulada = 0.0;
@@ -112,7 +108,6 @@ class GetSugeridoClienteAction
             $cuotaObjetivo = ($kpiClave === 'cob_core') ? 150.0 : 0.0;
         }
 
-        // 5. Ejecutar Web Action oficial de detalle sugerido
         $detalle = $this->avanceComercialService->getAvanceClienteDetalleFechas(
             clienteId: $clienteId,
             ruta: $rutaClean,
@@ -127,7 +122,6 @@ class GetSugeridoClienteAction
             diaVisita: is_string($diaVisita) ? $diaVisita : null
         );
 
-        // 6. Consultar precios unificados en una sola consulta ligera
         $preciosPorNorm = $this->obtenerPreciosUnificados($detalle['productos'] ?? []);
 
         $mesesNombresCortos = [

@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\PizarraController;
 use App\Http\Controllers\Api\PlanRuteoController;
 use App\Http\Controllers\Api\ProductoPrecioController;
 use App\Http\Controllers\Api\SaneamientoController;
+use App\Http\Controllers\Api\SugeridoController;
 use App\Http\Controllers\Api\VisitaController;
 use App\Http\Controllers\Api\WorkdayController;
 use Illuminate\Support\Facades\Route;
@@ -41,12 +42,16 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::get('/visitas/clientes/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId');
     Route::get('/visitas/cliente/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId');
 
-    // Submódulo de Visitas: sugerido de compra y productos objetivo por cliente (Android App)
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/sugerido', [VisitaController::class, 'sugeridoCliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/sugerido', [VisitaController::class, 'sugeridoCliente']);
-    Route::match(['get', 'post'], '/visitas/{clienteId}/sugerido', [VisitaController::class, 'sugeridoCliente']);
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/detalle', [VisitaController::class, 'sugeridoCliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/detalle', [VisitaController::class, 'sugeridoCliente']);
+    // Módulo independiente: Pedido Sugerido por cliente (con precios unificados)
+    Route::match(['get', 'post'], '/sugerido/clientes/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
+    Route::match(['get', 'post'], '/sugerido/cliente/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
+    Route::match(['get', 'post'], '/sugerido/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
+    // Alias de compatibilidad
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/sugerido', [SugeridoController::class, 'cliente']);
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/sugerido', [SugeridoController::class, 'cliente']);
+    Route::match(['get', 'post'], '/visitas/{clienteId}/sugerido', [SugeridoController::class, 'cliente']);
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/detalle', [SugeridoController::class, 'cliente']);
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/detalle', [SugeridoController::class, 'cliente']);
 
     // Submódulo de Visitas: objetivo al día y venta acumulada por cliente (Android App)
     Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [VisitaController::class, 'avanceCliente']);
