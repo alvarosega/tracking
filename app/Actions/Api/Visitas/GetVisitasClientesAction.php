@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Visitas;
 
-use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Models\RouteVisitDay;
 use App\Models\User;
 use App\Services\SaneamientoAuditService;
+use App\Services\Shared\AvanceComercialService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +26,7 @@ class GetVisitasClientesAction
 
     public function __construct(
         protected SaneamientoAuditService $saneamientoAuditService,
-        protected GetAvanceClientesRutaAction $avanceClientesRutaAction
+        protected AvanceComercialService $avanceComercialService
     ) {}
 
     /**
@@ -181,7 +181,7 @@ class GetVisitasClientesAction
 
         foreach ($rutasConsulta as $rutaReal) {
             try {
-                $rutaAvance = $this->avanceClientesRutaAction->execute(
+                $rutaAvance = $this->avanceComercialService->getAvanceClientesRuta(
                     ruta: $rutaReal,
                     kpiClave: 'cob_core',
                     fechaInicio: null,

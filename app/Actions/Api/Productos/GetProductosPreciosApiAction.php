@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Productos;
 
-use App\Actions\Web\Supervisor\Ingesta\ProcessProductosIngestaAction;
+use App\Services\Shared\ProductNormalizerService;
 use Illuminate\Support\Facades\DB;
 
 class GetProductosPreciosApiAction
@@ -25,7 +25,13 @@ class GetProductosPreciosApiAction
         bool $soloConPrecio = false,
         ?int $limit = null
     ): array {
-        ProcessProductosIngestaAction::ensureTablesExist();
+        if (!ProductNormalizerService::preciosTablesAvailable()) {
+            return [
+                'status' => 'success',
+                'total' => 0,
+                'productos' => [],
+            ];
+        }
 
         $conn = DB::connection('supervisor');
         $searchTrim = trim((string) $search);

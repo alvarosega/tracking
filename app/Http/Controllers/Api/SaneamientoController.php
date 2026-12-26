@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Api\Ediciones\GetDetalleClienteEdicionAction;
+use App\Actions\Api\Saneamiento\GetDetalleClienteSaneamientoAction;
 use App\Actions\Api\Saneamiento\StoreSaneamientoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Saneamiento\StoreSaneamientoRequest;
@@ -20,7 +20,7 @@ class SaneamientoController extends Controller
      */
     public function showCliente(
         int|string $clienteId,
-        GetDetalleClienteEdicionAction $action
+        GetDetalleClienteSaneamientoAction $action
     ): JsonResponse {
         $id = is_numeric($clienteId) ? (int) $clienteId : 0;
         if ($id <= 0) {

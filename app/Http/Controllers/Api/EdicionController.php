@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Actions\Api\Ediciones\GetDetalleClienteEdicionAction;
+use App\Actions\Api\Ediciones\StoreEdicionAction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Ediciones\StoreEdicionRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
+
+class EdicionController extends Controller
+{
+    /**
+     * Retorna el detalle unificado y desglosado de un cliente para la pantalla de Edición en Android.
+     * GET /api/ediciones/cliente/{clienteId}
+     */
+    public function showCliente(
+        int|string $clienteId,
+        GetDetalleClienteEdicionAction $action
+    ): JsonResponse {
+        $id = is_numeric($clienteId) ? (int) $clienteId : 0;
+        if ($id <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Identificador de cliente inválido.',
+            ], 400);
+        }
+
+        $cliente = $action->execute($id);
+        if (!$cliente) {
+            return response()->json([
+                'success' => false,
+                'message' => "Cliente #{$id} no encontrado en el padrón.",
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $cliente,
+            'cliente' => $cliente,
+        ], 200);
+    }
+
+    /**
+     * Registra una edición de cliente en campo.
+     * POST /api/ediciones y /api/ediciones/store
+     */
+    public function store(
+        StoreEdicionRequest $request,
+        StoreEdicionAction $action
+    ): JsonResponse {
+        $user = $request->user();
+        $result = $action->execute(
+            user: $user,
+            validated: $request->validated(),
+            photo: $request->file('photo')
+        );
+
+        Log::info("Edición API: {$result['tipo_registro']} #{$result['id']} procesada con éxito", [
+            'user_id' => $user?->id,
+            'cliente_id' => $request->input('cliente_id'),
+            'route' => $request->input('route'),
+            'cliente' => $request->input('cliente'),
+        ]);
+
+        return response()->json([
+            'message' => 'Registro de saneamiento procesado correctamente.',
+            'id' => $result['id'],
+            'tipo_registro' => $result['tipo_registro'],
+            'zona' => $result['zona'],
+            'zona_comercial' => $result['zona_comercial'],
+            'territorio' => $result['territorio'],
+            'photo_url' => $result['photo_url'],
+        ], 201);
+    }
+}

@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Visitas;
 
-use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Models\User;
+use App\Services\Shared\AvanceComercialService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class GetAvanceClienteAction
 {
     public function __construct(
-        protected GetAvanceClientesRutaAction $webRutaAction
+        protected AvanceComercialService $avanceComercialService
     ) {}
 
     /**
@@ -42,7 +42,7 @@ class GetAvanceClienteAction
         $ventaAcumulada = 0.0;
 
         if ($rutaClean !== '') {
-            $rutaData = $this->webRutaAction->execute(
+            $rutaData = $this->avanceComercialService->getAvanceClientesRuta(
                 ruta: $rutaClean,
                 kpiClave: 'cob_core',
                 fechaInicio: null,

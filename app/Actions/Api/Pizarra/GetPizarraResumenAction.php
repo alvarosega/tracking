@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Pizarra;
 
-use App\Actions\Web\Supervisor\Preventas\GetCumplimientoDataAction;
-use App\Models\AppModule;
 use App\Models\User;
+use App\Services\Shared\CumplimientoPreventasService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -14,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 class GetPizarraResumenAction
 {
     public function __construct(
-        protected GetCumplimientoDataAction $cumplimientoAction
+        protected CumplimientoPreventasService $cumplimientoService
     ) {}
 
     /**
@@ -28,17 +27,9 @@ class GetPizarraResumenAction
         $nowBolivia = Carbon::now('America/La_Paz');
         $fechaParam = $params['fecha'] ?? null;
 
-        if (!empty($fechaParam)) {
-            $fecha = (string) $fechaParam;
-        } else {
-            $modulo = AppModule::where('code', 'pizarra')->first();
-            $modo = $modulo?->getConfigValue('modo', 'hoy') ?? 'hoy';
-            $fechaConfig = $modulo?->getConfigValue('fecha_especifica');
-
-            $fecha = ($modo === 'fecha_fija' && !empty($fechaConfig))
-                ? (string) $fechaConfig
-                : $nowBolivia->toDateString();
-        }
+        $fecha = !empty($fechaParam)
+            ? (string) $fechaParam
+            : $nowBolivia->toDateString();
 
         $rutaInput = $params['ruta'] ?? null;
         if (!empty($rutaInput)) {
@@ -55,7 +46,7 @@ class GetPizarraResumenAction
             : true;
         $estrictoHorario = filter_var($params['estricto_horario'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-        $data = $this->cumplimientoAction->execute(
+        $data = $this->cumplimientoService->getCumplimiento(
             fecha: $fecha,
             canales: (array) ($params['canales'] ?? []),
             rutas: [],

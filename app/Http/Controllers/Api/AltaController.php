@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Api\Altas\GetHistorialAltasAction;
-use App\Actions\Api\Saneamiento\StoreSaneamientoAction;
+use App\Actions\Api\Altas\StoreAltaAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Saneamiento\StoreSaneamientoRequest;
+use App\Http\Requests\Api\Altas\StoreAltaRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -22,10 +22,10 @@ class AltaController extends Controller
     {
         return response()->json([
             'success' => true,
-            'expedidos' => StoreSaneamientoRequest::EXPEDIDOS,
-            'tipos_documento' => StoreSaneamientoRequest::TIPOS_DOCUMENTO,
-            'tipos_nit' => StoreSaneamientoRequest::TIPOS_NIT,
-            'tipos_negocio' => StoreSaneamientoRequest::TIPOS_NEGOCIO,
+            'expedidos' => StoreAltaRequest::EXPEDIDOS,
+            'tipos_documento' => StoreAltaRequest::TIPOS_DOCUMENTO,
+            'tipos_nit' => StoreAltaRequest::TIPOS_NIT,
+            'tipos_negocio' => StoreAltaRequest::TIPOS_NEGOCIO,
         ], 200);
     }
 
@@ -98,18 +98,13 @@ class AltaController extends Controller
      * POST /api/altas y /api/altas/store
      */
     public function store(
-        StoreSaneamientoRequest $request,
-        StoreSaneamientoAction $action
+        StoreAltaRequest $request,
+        StoreAltaAction $action
     ): JsonResponse {
         $user = $request->user();
-        $validated = $request->validated();
-        if (empty($validated['tipo_registro'])) {
-            $validated['tipo_registro'] = 'ALTA';
-        }
-
         $result = $action->execute(
             user: $user,
-            validated: $validated,
+            validated: $request->validated(),
             photo: $request->file('photo')
         );
 

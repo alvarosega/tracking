@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\InventarioCliente;
 
-use App\Models\AppModule;
-use App\Models\AppModuleRoute;
 use App\Models\ClienteInventario;
 use App\Models\Supervisor\FactVenta;
 use Carbon\Carbon;
@@ -77,32 +75,11 @@ class GetClienteProductosHistorialAction
             $codigoCliente = (string) $clienteId;
         }
 
-        // 2. Determinar ventana de días de historial
-        // Si viene el query param 'dias_historial' desde Android, respetarlo prioritariamente
-        $diasHistorial = null;
-        if ($diasHistorialParam !== null && $diasHistorialParam > 0) {
-            $diasHistorial = $diasHistorialParam;
-        }
-
-        if ($diasHistorial === null && !empty($rutaCliente)) {
-            $cleanRuta = strtoupper(trim(preg_replace('/\s+/', ' ', (string) $rutaCliente)));
-            $routeOverride = AppModuleRoute::whereRaw("TRIM(UPPER(ruta)) = ?", [$cleanRuta])
-                ->where('module_code', 'inventario_cliente')
-                ->first();
-
-            if ($routeOverride && isset($routeOverride->config['dias_historial']) && is_numeric($routeOverride->config['dias_historial'])) {
-                $diasHistorial = max(1, (int) $routeOverride->config['dias_historial']);
-            }
-        }
-
-        if ($diasHistorial === null) {
-            $modulo = AppModule::where('code', 'inventario_cliente')->first();
-            if ($modulo && isset($modulo->config['dias_historial']) && is_numeric($modulo->config['dias_historial'])) {
-                $diasHistorial = max(1, (int) $modulo->config['dias_historial']);
-            }
-        }
-
-        $diasHistorial = $diasHistorial ?? 30;
+        // 2. Determinar ventana de días de historial (desacoplado de AppModule)
+        // Si viene el query param 'dias_historial' desde Android, respetarlo; caso contrario 30 días por defecto.
+        $diasHistorial = ($diasHistorialParam !== null && $diasHistorialParam > 0)
+            ? max(1, $diasHistorialParam)
+            : 30;
 
         $hoy = Carbon::now();
         $fechaDesde = $hoy->copy()->subDays($diasHistorial)->format('Y-m-d');

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AltaController;
 use App\Http\Controllers\Api\AppModuleController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClienteInventarioController;
+use App\Http\Controllers\Api\EdicionController;
 use App\Http\Controllers\Api\FronteraController;
 use App\Http\Controllers\Api\OportunidadesController;
 use App\Http\Controllers\Api\PedidoRechazadoController;
@@ -33,8 +34,8 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::post('/workday/start', [WorkdayController::class, 'start']);
     Route::post('/workday/stop', [WorkdayController::class, 'stop']);
 
-    // Tracking periódico de ubicación (restringido a jornada activa)
-    Route::post('/tracking/sync', [TrackingController::class, 'sync'])->middleware('workday.active');
+    // Tracking periódico de ubicación (independiente de Workday)
+    Route::post('/tracking/sync', [TrackingController::class, 'sync']);
 
     // Descarga del plan de ruteo maestro unificado (Submódulo Ruteo / Saneamiento)
     Route::get('/plan-ruteo', [PlanRuteoController::class, 'index']);
@@ -90,9 +91,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     // Módulo Ediciones de Clientes (Android App)
     foreach (['ediciones', 'edicion'] as $prefix) {
         Route::prefix($prefix)->group(function (): void {
-            Route::match(['get', 'post'], '/cliente/{clienteId}', [SaneamientoController::class, 'showCliente']);
-            Route::post('/', [SaneamientoController::class, 'store']);
-            Route::post('/store', [SaneamientoController::class, 'store']);
+            Route::match(['get', 'post'], '/cliente/{clienteId}', [EdicionController::class, 'showCliente']);
+            Route::post('/', [EdicionController::class, 'store']);
+            Route::post('/store', [EdicionController::class, 'store']);
         });
     }
 

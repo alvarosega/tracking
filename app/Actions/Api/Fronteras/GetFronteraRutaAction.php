@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Fronteras;
 
-use App\Actions\Web\Supervisor\Saneamiento\GeometryHelper;
 use App\Models\User;
+use App\Services\Shared\GeometryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -128,10 +128,10 @@ class GetFronteraRutaAction
 
             if ($pts->count() >= 3) {
                 $coords = $pts->map(fn($p) => [(float) $p->latitud, (float) $p->longitud])->all();
-                $hull = GeometryHelper::convexHull($coords);
+                $hull = GeometryService::convexHull($coords);
 
                 if (count($hull) >= 3) {
-                    $polyOffset = GeometryHelper::expandPolygonOffset($hull, 35.0);
+                    $polyOffset = GeometryService::expandPolygonOffset($hull, 35.0);
 
                     // Cerrar el polígono si no está cerrado
                     if ($polyOffset[0] !== end($polyOffset)) {

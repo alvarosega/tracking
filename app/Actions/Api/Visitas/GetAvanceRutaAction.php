@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Visitas;
 
-use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
 use App\Models\User;
+use App\Services\Shared\AvanceComercialService;
 use Carbon\Carbon;
 
 class GetAvanceRutaAction
 {
     public function __construct(
-        protected GetAvanceClientesRutaAction $webRutaAction
+        protected AvanceComercialService $avanceComercialService
     ) {}
 
     /**
@@ -32,7 +32,7 @@ class GetAvanceRutaAction
             ? $fechaCorteParam
             : Carbon::now('America/La_Paz')->toDateString();
 
-        $rutaData = $this->webRutaAction->execute(
+        $rutaData = $this->avanceComercialService->getAvanceClientesRuta(
             ruta: $rutaClean,
             kpiClave: 'cob_core',
             fechaInicio: null,

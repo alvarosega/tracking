@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Visitas;
 
-use App\Actions\Web\Supervisor\Avance\GetAvanceClienteDetalleFechasAction;
-use App\Actions\Web\Supervisor\Avance\GetAvanceClientesRutaAction;
-use App\Actions\Web\Supervisor\Ingesta\ProcessProductosIngestaAction;
 use App\Models\User;
+use App\Services\Shared\AvanceComercialService;
+use App\Services\Shared\ProductNormalizerService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,8 +14,7 @@ use Illuminate\Support\Facades\Log;
 class GetSugeridoClienteAction
 {
     public function __construct(
-        protected GetAvanceClienteDetalleFechasAction $webDetalleAction,
-        protected GetAvanceClientesRutaAction $webRutaAction
+        protected AvanceComercialService $avanceComercialService
     ) {}
 
     /**
@@ -80,7 +78,7 @@ class GetSugeridoClienteAction
 
         try {
             if ($rutaClean !== '') {
-                $rutaData = $this->webRutaAction->execute(
+                $rutaData = $this->avanceComercialService->getAvanceClientesRuta(
                     ruta: $rutaClean,
                     kpiClave: $kpiClave,
                     fechaInicio: null,
@@ -115,7 +113,7 @@ class GetSugeridoClienteAction
         }
 
         // 5. Ejecutar Web Action oficial de detalle sugerido
-        $detalle = $this->webDetalleAction->execute(
+        $detalle = $this->avanceComercialService->getAvanceClienteDetalleFechas(
             clienteId: $clienteId,
             ruta: $rutaClean,
             fechaInicio: null,
@@ -240,7 +238,7 @@ class GetSugeridoClienteAction
             }
 
             $productoStr = (string) ($prod['producto'] ?? '');
-            $productoNormKey = $productoStr !== '' ? ProcessProductosIngestaAction::normalizeProductName($productoStr) : '';
+            $productoNormKey = $productoStr !== '' ? ProductNormalizerService::normalizeProductName($productoStr) : '';
             $precioInfo = $productoNormKey !== '' ? ($preciosPorNorm[$productoNormKey] ?? null) : null;
 
             $sugeridosConOrden[] = [
@@ -298,7 +296,7 @@ class GetSugeridoClienteAction
         foreach ($productos as $pItem) {
             $pNom = trim((string) ($pItem['producto'] ?? ''));
             if ($pNom !== '') {
-                $normsConsulta[ProcessProductosIngestaAction::normalizeProductName($pNom)] = true;
+                $normsConsulta[ProductNormalizerService::normalizeProductName($pNom)] = true;
             }
         }
         $normsLista = array_keys($normsConsulta);
@@ -334,7 +332,7 @@ class GetSugeridoClienteAction
                     ->get();
 
                 foreach ($rowsFallback as $rf) {
-                    $dNorm = ProcessProductosIngestaAction::normalizeProductName((string) $rf->desc_norm);
+                    $dNorm = ProductNormalizerService::normalizeProductName((string) $rf->desc_norm);
                     if (!isset($preciosPorNorm[$dNorm])) {
                         $preciosPorNorm[$dNorm] = [
                             'precio_lista' => $rf->precio_lista !== null ? round((float) $rf->precio_lista, 2) : null,
