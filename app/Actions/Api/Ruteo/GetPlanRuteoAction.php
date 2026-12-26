@@ -24,12 +24,12 @@ class GetPlanRuteoAction
     ];
 
     /**
-     * Retorna únicamente los pines ligeros (cliente_id, latitud, longitud) de pan_ruteo
+     * Retorna los pines ligeros (cliente_id, latitud, longitud, doble_visita) desde pan_ruteo
      * para dibujar el mapa en Android.
      * Por defecto filtra los clientes del día de visita actual; si $todos = true, retorna
-     * todos los clientes activos de la ruta.
+     * todos los clientes activos de la ruta sin duplicar pines.
      *
-     * @return Collection<int, array{cliente_id: int, latitud: float, longitud: float}>
+     * @return Collection<int, array{cliente_id: int, latitud: float, longitud: float, doble_visita: bool}>
      */
     public function execute(User $user, bool $todos = false): Collection
     {
@@ -40,7 +40,8 @@ class GetPlanRuteoAction
 
         $cleanRuta = strtoupper(trim((string) preg_replace('/\s+/', ' ', $rutaUsuario)));
 
-        $query = DB::connection('supervisor')
+        // 1. Obtener todas las filas activas de la ruta en pan_ruteo con coordenadas válidas
+        $rows = DB::connection('supervisor')
             ->table('pan_ruteo')
             ->whereRaw('TRIM(UPPER(ruta)) = ?', [$cleanRuta])
             ->where(function ($q): void {
@@ -51,41 +52,105 @@ class GetPlanRuteoAction
             ->whereNotNull('latitud')
             ->whereNotNull('longitud')
             ->where('latitud', '!=', 0)
-            ->where('longitud', '!=', 0);
+            ->where('longitud', '!=', 0)
+            ->select(['cliente_id', 'latitud', 'longitud', 'dia', 'dia_norm'])
+            ->orderBy('cliente_id', 'asc')
+            ->get();
 
+        if ($rows->isEmpty()) {
+            return collect();
+        }
+
+        // 2. Agrupar días distintos por cliente_id para detectar doble_visita (>= 2 días)
+        $diasPorCliente = [];
+        $coordsPorCliente = [];
+
+        foreach ($rows as $row) {
+            $cid = (int) $row->cliente_id;
+            if (!isset($coordsPorCliente[$cid])) {
+                $coordsPorCliente[$cid] = [
+                    'latitud' => (float) $row->latitud,
+                    'longitud' => (float) $row->longitud,
+                ];
+            }
+
+            $rawDia = trim((string) ($row->dia_norm ?: $row->dia ?: ''));
+            foreach ($this->extraerDiasNormalizados($rawDia) as $dNorm) {
+                $diasPorCliente[$cid][$dNorm] = true;
+            }
+        }
+
+        // 3. Si no se pidieron todos, filtrar clientes cuyo día coincida con los días de visita de hoy
+        $diasObjetivoNorm = null;
         if (!$todos) {
             $nowBolivia = Carbon::now('America/La_Paz');
             $dayOfWeekIso = (int) $nowBolivia->dayOfWeekIso;
             $diaActual = self::DIAS_MAP[$dayOfWeekIso] ?? 'Lunes';
             $diasVisitaObjetivo = $this->resolverDiasVisita($cleanRuta, $dayOfWeekIso, $diaActual);
 
-            $variantesTodas = [];
+            $diasObjetivoNorm = [];
             foreach ($diasVisitaObjetivo as $dia) {
-                foreach ($this->obtenerVariantesDia((string) $dia) as $v) {
-                    $variantesTodas[$v] = true;
+                foreach ($this->extraerDiasNormalizados((string) $dia) as $dNorm) {
+                    $diasObjetivoNorm[$dNorm] = true;
                 }
-            }
-            $variantesLista = array_keys($variantesTodas);
-
-            if (!empty($variantesLista)) {
-                $query->where(function ($q) use ($variantesLista): void {
-                    $q->whereIn('dia_norm', $variantesLista)
-                      ->orWhereIn('dia', $variantesLista);
-                });
             }
         }
 
-        return $query
-            ->select(['cliente_id', 'latitud', 'longitud'])
-            ->distinct()
-            ->orderBy('cliente_id', 'asc')
-            ->get()
-            ->map(static fn (object $row): array => [
-                'cliente_id' => (int) $row->cliente_id,
-                'latitud' => (float) $row->latitud,
-                'longitud' => (float) $row->longitud,
-            ])
-            ->values();
+        $resultado = [];
+        foreach ($coordsPorCliente as $cid => $coords) {
+            $diasCliente = array_keys($diasPorCliente[$cid] ?? []);
+
+            if ($diasObjetivoNorm !== null) {
+                $coincideHoy = false;
+                foreach ($diasCliente as $dCli) {
+                    if (isset($diasObjetivoNorm[$dCli])) {
+                        $coincideHoy = true;
+                        break;
+                    }
+                }
+                if (!$coincideHoy) {
+                    continue;
+                }
+            }
+
+            $resultado[] = [
+                'cliente_id' => $cid,
+                'latitud' => $coords['latitud'],
+                'longitud' => $coords['longitud'],
+                'doble_visita' => count($diasCliente) >= 2,
+            ];
+        }
+
+        return collect($resultado);
+    }
+
+    /**
+     * Extrae uno o más días normalizados (sin tildes, mayúsculas) de un texto de día.
+     *
+     * @return array<int, string>
+     */
+    protected function extraerDiasNormalizados(string $raw): array
+    {
+        if ($raw === '') {
+            return [];
+        }
+
+        $partes = preg_split('/\s*(?:,|\/|-|;|\by\b)\s*/iu', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $dias = [];
+
+        foreach ($partes as $parte) {
+            $norm = strtoupper(str_replace(
+                ['á', 'é', 'í', 'ó', 'ú', 'Á', 'É', 'Í', 'Ó', 'Ú'],
+                ['A', 'E', 'I', 'O', 'U', 'A', 'E', 'I', 'O', 'U'],
+                trim($parte)
+            ));
+
+            if (in_array($norm, ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO', 'DOMINGO'], true)) {
+                $dias[$norm] = true;
+            }
+        }
+
+        return array_keys($dias);
     }
 
     /**
@@ -117,26 +182,5 @@ class GetPlanRuteoAction
         }
 
         return [$diaActual];
-    }
-
-    /**
-     * Retorna variantes con/sin tildes y mayúsculas/minúsculas para cotejar en pan_ruteo.
-     *
-     * @return array<int, string>
-     */
-    protected function obtenerVariantesDia(string $dia): array
-    {
-        $diaCanonical = ucfirst(mb_strtolower(trim($dia), 'UTF-8'));
-
-        return match ($diaCanonical) {
-            'Lunes' => ['Lunes', 'LUNES', 'lunes'],
-            'Martes' => ['Martes', 'MARTES', 'martes'],
-            'Miércoles', 'Miercoles' => ['Miercoles', 'Miércoles', 'MIERCOLES', 'MIÉRCOLES', 'miercoles', 'miércoles'],
-            'Jueves' => ['Jueves', 'JUEVES', 'jueves'],
-            'Viernes' => ['Viernes', 'VIERNES', 'viernes'],
-            'Sábado', 'Sabado' => ['Sabado', 'Sábado', 'SABADO', 'SÁBADO', 'sabado', 'sábado'],
-            'Domingo' => ['Domingo', 'DOMINGO', 'domingo'],
-            default => [$dia, mb_strtoupper($dia, 'UTF-8'), mb_strtolower($dia, 'UTF-8')],
-        };
     }
 }

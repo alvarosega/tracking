@@ -5,17 +5,15 @@ declare(strict_types=1);
 namespace App\Actions\Api\Fronteras;
 
 use App\Models\User;
-use App\Services\Shared\GeometryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class GetFronteraRutaAction
 {
     /**
-     * Retorna el polígono de frontera de la ruta comercial para la aplicación móvil Android.
+     * Retorna exclusivamente el polígono de frontera oficial activo registrado en dim_fronteras_rutas.
+     * No consulta pan_ruteo ni genera polígonos automáticos de respaldo.
      *
-     * @param User $user
-     * @param string|null $rutaParam Ruta opcional a consultar; si es null, toma la ruta del vendedor autenticado
      * @return array<string, mixed>|null
      */
     public function execute(User $user, ?string $rutaParam = null): ?array
@@ -25,14 +23,13 @@ class GetFronteraRutaAction
             return null;
         }
 
-        $cleanRuta = strtoupper(trim(preg_replace('/\s+/', ' ', $ruta)));
+        $cleanRuta = strtoupper(trim((string) preg_replace('/\s+/', ' ', $ruta)));
 
-        // 1. Consultar polígono activo en dim_fronteras_rutas
         try {
             $row = DB::connection('supervisor')
                 ->table('dim_fronteras_rutas as f')
-                ->leftJoin('dim_rutas as r', DB::raw("TRIM(UPPER(f.ruta))"), '=', DB::raw("TRIM(UPPER(r.ruta))"))
-                ->whereRaw("TRIM(UPPER(f.ruta)) = ?", [$cleanRuta])
+                ->leftJoin('dim_rutas as r', DB::raw('TRIM(UPPER(f.ruta))'), '=', DB::raw('TRIM(UPPER(r.ruta))'))
+                ->whereRaw('TRIM(UPPER(f.ruta)) = ?', [$cleanRuta])
                 ->where('f.estado', 'ACTIVO')
                 ->select([
                     'f.id',
@@ -57,12 +54,11 @@ class GetFronteraRutaAction
             Log::error("GetFronteraRutaAction dim_fronteras_rutas error for {$cleanRuta}: " . $e->getMessage());
         }
 
-        // 2. Si no tiene polígono explícito registrado, generar Convex Hull dinámico con los clientes de pan_ruteo
-        return $this->generarFronteraFallback($cleanRuta);
+        return null;
     }
 
     /**
-     * Formatea la estructura completa para Retrofit y Google Maps en Android.
+     * Formatea la estructura del polígono para Retrofit y Google Maps en Android.
      *
      * @return array<string, mixed>|null
      */
@@ -78,18 +74,12 @@ class GetFronteraRutaAction
             return null;
         }
 
-        $coordsLonLat = $gj['coordinates'][0];
         $puntos = [];
-        $poligonoLatLon = [];
-
-        foreach ($coordsLonLat as $pt) {
-            $lat = (float) $pt[1];
-            $lon = (float) $pt[0];
+        foreach ($gj['coordinates'][0] as $pt) {
             $puntos[] = [
-                'latitud' => $lat,
-                'longitud' => $lon,
+                'latitud' => (float) $pt[1],
+                'longitud' => (float) $pt[0],
             ];
-            $poligonoLatLon[] = [$lat, $lon];
         }
 
         return [
@@ -101,70 +91,4 @@ class GetFronteraRutaAction
             'puntos' => $puntos,
         ];
     }
-
-    /**
-     * Calcula la envolvente convexa con margen de seguridad a partir de los clientes activos de pan_ruteo.
-     *
-     * @return array<string, mixed>|null
-     */
-    protected function generarFronteraFallback(string $cleanRuta): ?array
-    {
-        try {
-            $pts = DB::connection('supervisor')
-                ->table('pan_ruteo')
-                ->whereRaw("TRIM(UPPER(ruta)) = ?", [$cleanRuta])
-                ->where(function ($w): void {
-                    $w->whereNull('estado')
-                      ->orWhere('estado', '')
-                      ->orWhere('estado', 'Activo')
-                      ->orWhereRaw("UPPER(TRIM(estado)) IN ('ACTIVO', 'ACTIVA', 'VIGENTE')");
-                })
-                ->whereNotNull('latitud')
-                ->where('latitud', '!=', 0.0)
-                ->whereNotNull('longitud')
-                ->where('longitud', '!=', 0.0)
-                ->select(['latitud', 'longitud'])
-                ->get();
-
-            if ($pts->count() >= 3) {
-                $coords = $pts->map(fn($p) => [(float) $p->latitud, (float) $p->longitud])->all();
-                $hull = GeometryService::convexHull($coords);
-
-                if (count($hull) >= 3) {
-                    $polyOffset = GeometryService::expandPolygonOffset($hull, 35.0);
-
-                    // Cerrar el polígono si no está cerrado
-                    if ($polyOffset[0] !== end($polyOffset)) {
-                        $polyOffset[] = $polyOffset[0];
-                    }
-
-                    $puntos = [];
-                    $poligonoLatLon = [];
-                    $coordsGeoJson = [];
-
-                    foreach ($polyOffset as $pt) {
-                        $lat = (float) $pt[0];
-                        $lon = (float) $pt[1];
-                        $puntos[] = ['latitud' => $lat, 'longitud' => $lon];
-                        $poligonoLatLon[] = [$lat, $lon];
-                        $coordsGeoJson[] = [$lon, $lat];
-                    }
-
-                    return [
-                        'ruta' => $cleanRuta,
-                        'canal' => 'TDB',
-                        'version' => 1,
-                        'origen' => 'AUTOMATICO_FALLBACK',
-                        'total_puntos' => count($puntos),
-                        'puntos' => $puntos,
-                    ];
-                }
-            }
-        } catch (\Throwable $e) {
-            Log::warning("GetFronteraRutaAction fallback error for {$cleanRuta}: " . $e->getMessage());
-        }
-
-        return null;
-    }
 }
-
