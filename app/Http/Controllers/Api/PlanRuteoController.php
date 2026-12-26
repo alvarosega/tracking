@@ -12,13 +12,16 @@ use Illuminate\Http\Request;
 class PlanRuteoController extends Controller
 {
     /**
-     * Descarga del plan de ruteo maestro unificado con ediciones y visitas del día.
-     * GET /api/plan-ruteo
+     * Descarga ligera de pines (cliente_id, latitud, longitud) desde pan_ruteo para el mapa en Android.
+     * GET /api/plan-ruteo          -> Solo clientes del día de visita actual
+     * GET /api/plan-ruteo?todos=1  -> Todos los clientes activos de la ruta
      */
     public function index(Request $request, GetPlanRuteoAction $action): JsonResponse
     {
         $user = $request->user();
-        $planRuteo = $action->execute($user);
+        $todos = $request->boolean('todos') || $request->boolean('all');
+
+        $planRuteo = $action->execute($user, $todos);
 
         return response()->json($planRuteo, 200);
     }
