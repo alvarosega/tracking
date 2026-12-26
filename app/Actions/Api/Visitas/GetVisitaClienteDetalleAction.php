@@ -86,21 +86,22 @@ class GetVisitaClienteDetalleAction
         $nombre = trim((string) ($base->cliente ?: ($base->cliente_norm ?: "Cliente #{$clienteId}")));
         $zona = trim((string) ($base->territorio ?: ($base->zona_venta ?: '')));
 
+        $cleanOpt = static fn (?string $v): ?string => ($v !== null && trim($v) !== '') ? trim($v) : null;
+
         return [
             'cliente_id' => $clienteId,
             'nombre' => $nombre,
-            'cliente' => $nombre,
             'ruta' => trim((string) ($base->ruta ?? '')),
             'estado' => trim((string) ($base->estado ?: 'Activo')),
-            'tipo_negocio' => trim((string) ($base->tipo_negocio ?? '')),
-            'zona' => $zona,
-            'direccion' => trim((string) ($base->direccion ?? '')),
-            'referencia' => trim((string) ($base->referencia ?? '')),
-            'contacto' => trim((string) ($base->contacto ?? '')),
-            'telefono' => trim((string) ($base->telefono ?? '')),
-            'celular' => trim((string) ($base->celular ?? '')),
-            'nombre_factura' => trim((string) ($base->nombre_factura ?? '')),
-            'nit' => trim((string) ($base->nit ?? '')),
+            'tipo_negocio' => $cleanOpt($base->tipo_negocio ?? null),
+            'zona' => $cleanOpt($zona),
+            'direccion' => $cleanOpt($base->direccion ?? null),
+            'referencia' => $cleanOpt($base->referencia ?? null),
+            'contacto' => $cleanOpt($base->contacto ?? null),
+            'telefono' => $cleanOpt($base->telefono ?? null),
+            'celular' => $cleanOpt($base->celular ?? null),
+            'nombre_factura' => $cleanOpt($base->nombre_factura ?? null),
+            'nit' => $cleanOpt($base->nit ?? null),
             'latitud' => $base->latitud !== null ? (float) $base->latitud : null,
             'longitud' => $base->longitud !== null ? (float) $base->longitud : null,
             'dias_visita' => $diasVisita,

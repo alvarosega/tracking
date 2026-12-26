@@ -27,20 +27,20 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Control Dinámico de Módulos (Android App)
-    Route::get('/app/modulos', [AppModuleController::class, 'index']);
+    Route::get('/app/modulos', [AppModuleController::class, 'index'])->middleware('api.etag');
 
     // Estado automático de horario laboral por ruta (route_schedules)
-    Route::get('/workday/status', [WorkdayController::class, 'status']);
+    Route::get('/workday/status', [WorkdayController::class, 'status'])->middleware('api.etag');
 
     // Descarga del plan de ruteo maestro unificado (Submódulo Ruteo / Saneamiento)
-    Route::get('/plan-ruteo', [PlanRuteoController::class, 'index']);
+    Route::get('/plan-ruteo', [PlanRuteoController::class, 'index'])->middleware('api.etag');
 
     // Submódulo de Visitas: listado ligero de clientes y detalle puntual por cliente
-    Route::get('/visitas/clientes', [VisitaController::class, 'clientes']);
-    Route::get('/visitas/plan', [VisitaController::class, 'clientes']);
-    Route::get('/visitas', [VisitaController::class, 'clientes']);
-    Route::get('/visitas/clientes/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId');
-    Route::get('/visitas/cliente/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId');
+    Route::get('/visitas/clientes', [VisitaController::class, 'clientes'])->middleware('api.etag');
+    Route::get('/visitas/plan', [VisitaController::class, 'clientes'])->middleware('api.etag');
+    Route::get('/visitas', [VisitaController::class, 'clientes'])->middleware('api.etag');
+    Route::get('/visitas/clientes/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId')->middleware('api.etag');
+    Route::get('/visitas/cliente/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId')->middleware('api.etag');
 
     // Módulo independiente: Pedido Sugerido por cliente (con precios unificados)
     Route::match(['get', 'post'], '/sugerido/clientes/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
@@ -68,10 +68,10 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::match(['get', 'post'], '/visitas/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente']);
 
     // Polígono de Frontera de la Ruta Comercial para Android (Mapas y Geocercas)
-    Route::get('/fronteras/ruta', [FronteraController::class, 'ruta']);
-    Route::get('/fronteras/rutas', [FronteraController::class, 'ruta']);
-    Route::get('/visitas/frontera', [FronteraController::class, 'ruta']);
-    Route::get('/ruteo/frontera', [FronteraController::class, 'ruta']);
+    Route::get('/fronteras/ruta', [FronteraController::class, 'ruta'])->middleware('api.etag');
+    Route::get('/fronteras/rutas', [FronteraController::class, 'ruta'])->middleware('api.etag');
+    Route::get('/visitas/frontera', [FronteraController::class, 'ruta'])->middleware('api.etag');
+    Route::get('/ruteo/frontera', [FronteraController::class, 'ruta'])->middleware('api.etag');
 
     // Registro de Visitas en Campo (ambos alias para compatibilidad total con Retrofit)
     Route::post('/visitas', [VisitaController::class, 'store']);
@@ -139,7 +139,7 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     }
 
     // Catálogo de precios unificados por producto (precio_lista y precio_marcaje)
-    Route::match(['get', 'post'], '/productos/precios', [ProductoPrecioController::class, 'index']);
-    Route::match(['get', 'post'], '/producto/precio', [ProductoPrecioController::class, 'index']);
-    Route::match(['get', 'post'], '/precios', [ProductoPrecioController::class, 'index']);
+    Route::match(['get', 'post'], '/productos/precios', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/producto/precio', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/precios', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
 });

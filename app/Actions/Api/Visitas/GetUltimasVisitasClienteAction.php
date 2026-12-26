@@ -101,7 +101,16 @@ class GetUltimasVisitasClienteAction
                 $statusRaw = trim((string) ($r->status ?? ''));
                 $commentsRaw = trim((string) ($r->comments ?? ''));
                 $evList = ($evidencesByVisit->get((int) $r->id) ?? collect())
-                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray())
+                    ->map(static function (VisitEvidence $ev): array {
+                        $arr = $ev->toApiArray();
+                        return [
+                            'id' => $arr['id'],
+                            'activity_type' => $arr['activity_type'],
+                            'photo_url' => $arr['photo_url'],
+                            'captured_at' => $arr['captured_at'],
+                            'audit_status' => $arr['audit_status'],
+                        ];
+                    })
                     ->values()
                     ->all();
 
@@ -110,13 +119,11 @@ class GetUltimasVisitasClienteAction
                     'hora' => $hora,
                     'fecha_hora' => $fechaHora,
                     'estado' => $statusRaw !== '' ? $statusRaw : 'Visitado',
-                    'tipo' => $statusRaw !== '' ? $statusRaw : 'Visitado',
                     'motivo' => null,
                     'comentario' => $commentsRaw !== '' ? $commentsRaw : null,
                     'monto' => 0.0,
                     'vendedor' => trim((string) ($r->vendedor ?? '')) ?: null,
                     'ruta' => trim((string) ($r->route ?? '')) ?: $rutaCliente,
-                    'photo_url' => $evList[0]['photo_url'] ?? null,
                     'evidences' => $evList,
                     'origen' => 'APP',
                 ];
@@ -185,13 +192,11 @@ class GetUltimasVisitasClienteAction
                         'hora' => $hora,
                         'fecha_hora' => $fechaHora,
                         'estado' => $estado,
-                        'tipo' => $tipoRaw !== '' ? $tipoRaw : $estado,
                         'motivo' => $motivoRaw !== '' ? $motivoRaw : null,
                         'comentario' => null,
                         'monto' => $monto,
                         'vendedor' => trim((string) ($r->empleado ?? '')) ?: null,
                         'ruta' => $rutaCliente,
-                        'photo_url' => null,
                         'evidences' => [],
                         'origen' => 'ERP',
                     ];
@@ -250,7 +255,6 @@ class GetUltimasVisitasClienteAction
                 $appUsadas[$matchIdx] = true;
 
                 $erp['comentario'] = $app['comentario'];
-                $erp['photo_url'] = $app['photo_url'];
                 $erp['evidences'] = $app['evidences'] ?? [];
                 if (empty($erp['ruta']) && !empty($app['ruta'])) {
                     $erp['ruta'] = $app['ruta'];

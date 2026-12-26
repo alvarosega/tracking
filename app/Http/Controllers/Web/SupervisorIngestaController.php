@@ -20,6 +20,7 @@ use App\Actions\Web\Supervisor\Ingesta\ProcessVisitasIngestaAction;
 use App\Actions\Web\Supervisor\Ingesta\RollbackSnapshotRuteoAction;
 use App\Actions\Web\Supervisor\Ingesta\SaveProductoPrecioAction;
 use App\Http\Controllers\Controller;
+use App\Services\Shared\AvanceComercialService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -174,6 +175,7 @@ class SupervisorIngestaController extends Controller
             $this->validarArchivoIngesta($request);
             $file = $request->file('file');
             $resultado = $action->execute($file, $file->getClientOriginalName());
+            AvanceComercialService::bumpErpCacheVersion();
             return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
@@ -189,6 +191,7 @@ class SupervisorIngestaController extends Controller
             $this->validarArchivoIngesta($request);
             $file = $request->file('file');
             $resultado = $action->execute($file, $file->getClientOriginalName());
+            AvanceComercialService::bumpErpCacheVersion();
             return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
@@ -205,6 +208,7 @@ class SupervisorIngestaController extends Controller
             $file = $request->file('file');
             $fechaRuteo = $request->input('fecha_ruteo');
             $resultado = $action->execute($file, $file->getClientOriginalName(), $fechaRuteo);
+            AvanceComercialService::bumpErpCacheVersion();
             return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
@@ -220,6 +224,7 @@ class SupervisorIngestaController extends Controller
             $this->validarArchivoIngesta($request);
             $file = $request->file('file');
             $resultado = $action->execute($file, $file->getClientOriginalName());
+            AvanceComercialService::bumpErpCacheVersion();
             return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
@@ -235,6 +240,7 @@ class SupervisorIngestaController extends Controller
             $this->validarArchivoIngesta($request);
             $file = $request->file('file');
             $resultado = $action->execute($file, $file->getClientOriginalName());
+            AvanceComercialService::bumpErpCacheVersion();
             return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);
@@ -364,6 +370,7 @@ class SupervisorIngestaController extends Controller
             $this->validarArchivoIngesta($request);
             $file = $request->file('file');
             $resultado = $action->execute($file, $file->getClientOriginalName());
+            AvanceComercialService::bumpErpCacheVersion();
             return response()->json(array_merge(['status' => 'success', 'detalle' => $resultado], $resultado));
         } catch (\Illuminate\Validation\ValidationException $ve) {
             return response()->json(['message' => 'Error de validación: ' . implode(', ', $ve->validator->errors()->all())], 422);

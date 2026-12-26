@@ -122,7 +122,6 @@ class GetPizarraResumenAction
                 'aprobado' => ($score >= 80),
                 'kpis' => [
                     'kpi1_horario' => [
-                        'nombre' => '1. Horario de Inicio',
                         'puntos' => $kpi1PuntosApi,
                         'puntos_max' => 10,
                         'cumple' => $kpi1CumpleApi,
@@ -134,7 +133,6 @@ class GetPizarraResumenAction
                         'retraso_minutos' => $kpi1RetrasoApi,
                     ],
                     'kpi2_visitas' => [
-                        'nombre' => '2. Cobertura de Visitas',
                         'puntos' => (int) ($miEvaluacion['kpi2_visitas']['puntos'] ?? 0),
                         'puntos_max' => 5,
                         'cumple' => (bool) ($miEvaluacion['kpi2_visitas']['cumple'] ?? false),
@@ -146,7 +144,6 @@ class GetPizarraResumenAction
                         'cobertura_pct' => round((float) ($miEvaluacion['kpi2_visitas']['cobertura_pct'] ?? 0.0), 1),
                     ],
                     'kpi3_objetivo' => [
-                        'nombre' => '3. Objetivo Diario',
                         'puntos' => (int) ($miEvaluacion['kpi3_objetivo']['puntos'] ?? 0),
                         'puntos_max' => 10,
                         'cumple' => (bool) ($miEvaluacion['kpi3_objetivo']['cumple'] ?? false),
@@ -160,7 +157,6 @@ class GetPizarraResumenAction
                         'dias_habiles_restantes' => (int) ($miEvaluacion['kpi3_objetivo']['dias_habiles_restantes'] ?? 0),
                     ],
                     'kpi4_efectividad' => [
-                        'nombre' => '4. Efectividad de Venta',
                         'puntos' => (int) ($miEvaluacion['kpi4_efectividad']['puntos'] ?? 0),
                         'puntos_max' => 30,
                         'cumple' => (bool) ($miEvaluacion['kpi4_efectividad']['cumple'] ?? false),
@@ -172,7 +168,6 @@ class GetPizarraResumenAction
                         'umbral_pct' => round((float) ($miEvaluacion['kpi4_efectividad']['umbral_pct'] ?? 80.0), 1),
                     ],
                     'kpi5_compra_minima' => [
-                        'nombre' => '5. Compra Mínima (Drop Size)',
                         'puntos' => (int) ($miEvaluacion['kpi5_compra_minima']['puntos'] ?? 0),
                         'puntos_max' => 5,
                         'cumple' => (bool) ($miEvaluacion['kpi5_compra_minima']['cumple'] ?? false),
@@ -182,7 +177,6 @@ class GetPizarraResumenAction
                         'monto_minimo_estandar' => round((float) ($miEvaluacion['kpi5_compra_minima']['monto_minimo_estandar'] ?? 70.0), 2),
                     ],
                     'kpi6_reposicion' => [
-                        'nombre' => '6. Reposición (Canasta Habitual)',
                         'puntos' => (int) ($miEvaluacion['kpi6_reposicion']['puntos'] ?? 0),
                         'puntos_max' => 15,
                         'cumple' => (bool) ($miEvaluacion['kpi6_reposicion']['cumple'] ?? false),
@@ -195,7 +189,6 @@ class GetPizarraResumenAction
                         'skus_esperados' => (int) ($miEvaluacion['kpi6_reposicion']['skus_esperados'] ?? 0),
                     ],
                     'kpi7_ampliacion' => [
-                        'nombre' => '7. Ampliación de Portafolio',
                         'puntos' => 0,
                         'puntos_max' => 20,
                         'cumple' => false,
@@ -208,7 +201,6 @@ class GetPizarraResumenAction
                         'total_skus' => 0,
                     ],
                     'kpi8_covers' => [
-                        'nombre' => '8. Covers / Descuentos',
                         'puntos' => (int) ($miEvaluacion['kpi8_covers']['puntos'] ?? 0),
                         'puntos_max' => 5,
                         'cumple' => (bool) ($miEvaluacion['kpi8_covers']['cumple'] ?? false),

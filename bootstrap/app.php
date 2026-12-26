@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiEtagMiddleware;
 use App\Http\Middleware\EnsureUserHasModuleAccess;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active.user'    => EnsureUserIsActive::class,
+            'api.etag'       => ApiEtagMiddleware::class,
             'supervisor'     => EnsureUserIsSupervisor::class,
             'superadmin'     => EnsureUserIsSuperAdmin::class,
             'module.access'  => EnsureUserHasModuleAccess::class,
