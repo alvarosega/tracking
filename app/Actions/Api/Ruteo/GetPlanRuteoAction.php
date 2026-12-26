@@ -23,13 +23,23 @@ class GetPlanRuteoAction
         7 => 'Domingo',
     ];
 
+    private const DIAS_ORDEN = [
+        'LUNES' => [1, 'Lunes'],
+        'MARTES' => [2, 'Martes'],
+        'MIERCOLES' => [3, 'Miércoles'],
+        'JUEVES' => [4, 'Jueves'],
+        'VIERNES' => [5, 'Viernes'],
+        'SABADO' => [6, 'Sábado'],
+        'DOMINGO' => [7, 'Domingo'],
+    ];
+
     /**
-     * Retorna los pines ligeros (cliente_id, latitud, longitud, doble_visita) desde pan_ruteo
+     * Retorna los pines ligeros (cliente_id, latitud, longitud, doble_visita, dias_visita) desde pan_ruteo
      * para dibujar el mapa en Android.
      * Por defecto filtra los clientes del día de visita actual; si $todos = true, retorna
      * todos los clientes activos de la ruta sin duplicar pines.
      *
-     * @return Collection<int, array{cliente_id: int, latitud: float, longitud: float, doble_visita: bool}>
+     * @return Collection<int, array{cliente_id: int, latitud: float, longitud: float, doble_visita: bool, dias_visita: array<int, string>}>
      */
     public function execute(User $user, bool $todos = false): Collection
     {
@@ -113,15 +123,38 @@ class GetPlanRuteoAction
                 }
             }
 
+            $diasFormateados = $this->formatearDiasOrdenados($diasCliente);
+
             $resultado[] = [
                 'cliente_id' => $cid,
                 'latitud' => $coords['latitud'],
                 'longitud' => $coords['longitud'],
-                'doble_visita' => count($diasCliente) >= 2,
+                'doble_visita' => count($diasFormateados) >= 2,
+                'dias_visita' => $diasFormateados,
             ];
         }
 
         return collect($resultado);
+    }
+
+    /**
+     * Ordena los días de lunes a domingo y los devuelve con formato legible (con tildes).
+     *
+     * @param array<int, string> $diasNorm
+     * @return array<int, string>
+     */
+    protected function formatearDiasOrdenados(array $diasNorm): array
+    {
+        $ordenados = [];
+        foreach ($diasNorm as $d) {
+            if (isset(self::DIAS_ORDEN[$d])) {
+                [$idx, $label] = self::DIAS_ORDEN[$d];
+                $ordenados[$idx] = $label;
+            }
+        }
+        ksort($ordenados);
+
+        return array_values($ordenados);
     }
 
     /**
