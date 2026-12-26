@@ -77,7 +77,8 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::post('/visitas', [VisitaController::class, 'store']);
     Route::post('/visitas/store', [VisitaController::class, 'store']);
 
-    // Pizarra Modelo Unilever (Android App - Resumen de los 8 KPIs en tiempo real)
+    // Módulo independiente: Avance Diario (Preventas / Pizarra Modelo Unilever - solo avance del vendedor)
+    Route::match(['get', 'post'], '/avance/diario', [PizarraController::class, 'resumen']);
     Route::match(['get', 'post'], '/pizarra', [PizarraController::class, 'resumen']);
     Route::match(['get', 'post'], '/pizarra/resumen', [PizarraController::class, 'resumen']);
 

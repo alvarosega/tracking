@@ -29,7 +29,7 @@ class GetPizarraResumenAction
 
         $fecha = !empty($fechaParam)
             ? (string) $fechaParam
-            : $nowBolivia->toDateString();
+            : $this->resolverFechaConfigurada($nowBolivia->toDateString());
 
         $rutaInput = $params['ruta'] ?? null;
         if (!empty($rutaInput)) {
@@ -49,14 +49,13 @@ class GetPizarraResumenAction
         $data = $this->cumplimientoService->getCumplimiento(
             fecha: $fecha,
             canales: (array) ($params['canales'] ?? []),
-            rutas: [],
+            rutas: $rutaClean !== '' ? [$rutaClean] : [],
             estrictoHorario: $estrictoHorario,
             semanasHistoria: 13,
             validarApp: $validarApp
         );
 
         $rutasEvaluadas = $data['rutas'] ?? [];
-        $totalRutas = count($rutasEvaluadas);
 
         $miEvaluacion = null;
         foreach ($rutasEvaluadas as $r) {
@@ -121,8 +120,6 @@ class GetPizarraResumenAction
                 'canal' => (string) ($miEvaluacion['canal'] ?? ''),
                 'score_total' => $score,
                 'aprobado' => ($score >= 80),
-                'rank' => (int) ($miEvaluacion['rank'] ?? 1),
-                'total_rutas' => $totalRutas,
                 'kpis' => [
                     'kpi1_horario' => [
                         'nombre' => '1. Horario de Inicio',
@@ -225,44 +222,40 @@ class GetPizarraResumenAction
             ];
         }
 
-        $rutasTdb = array_values(array_filter(
-            $rutasEvaluadas,
-            static fn ($r) => strtoupper(trim((string) ($r['canal'] ?? ''))) === 'TDB'
-        ));
-
-        $ranking = [];
-        $miRankTdb = null;
-        foreach ($rutasTdb as $idx => $r) {
-            $esMiRuta = (strtoupper(trim((string) ($r['ruta'] ?? ''))) === $rutaClean);
-            $rankNum = $idx + 1;
-            if ($esMiRuta) {
-                $miRankTdb = $rankNum;
-            }
-            $ranking[] = [
-                'rank' => $rankNum,
-                'ruta' => (string) ($r['ruta'] ?? ''),
-                'vendedor' => (string) ($r['vendedor'] ?? ''),
-                'canal' => (string) ($r['canal'] ?? 'TDB'),
-                'score_total' => (int) ($r['score_total'] ?? 0),
-                'aprobado' => ((int) ($r['score_total'] ?? 0) >= 80),
-                'es_mi_ruta' => $esMiRuta,
-            ];
-        }
-
-        if ($miResumen !== null && $miRankTdb !== null) {
-            $miResumen['rank'] = $miRankTdb;
-            $miResumen['total_rutas'] = count($rutasTdb);
-        }
-
         return [
             'status' => 'success',
             'fecha' => $data['fecha'] ?? $fecha,
             'dia_semana' => $data['dia_semana'] ?? '',
             'mi_ruta' => $miResumen,
-            'kpis_globales' => $data['kpis_globales'] ?? [],
-            'resumen_kpis' => $data['kpis_globales']['resumen_kpis'] ?? [],
-            'ranking' => $ranking,
         ];
+    }
+
+    /**
+     * Lee desde la configuración web si la pizarra muestra la fecha de hoy o una fecha fija.
+     */
+    private function resolverFechaConfigurada(string $hoyBolivia): string
+    {
+        try {
+            $rawConfig = DB::connection('mysql')
+                ->table('app_modules')
+                ->where('code', 'pizarra')
+                ->value('config');
+
+            if (is_string($rawConfig) && $rawConfig !== '') {
+                $cfg = json_decode($rawConfig, true);
+                if (
+                    is_array($cfg)
+                    && ($cfg['modo'] ?? 'hoy') === 'fecha_fija'
+                    && !empty($cfg['fecha_especifica'])
+                ) {
+                    return (string) $cfg['fecha_especifica'];
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::warning('GetPizarraResumenAction resolverFechaConfigurada: ' . $e->getMessage());
+        }
+
+        return $hoyBolivia;
     }
 
     private function obtenerPrimeraHoraTablaVisitas(string $fecha, string $rutaUpper, ?int $userId): ?string
