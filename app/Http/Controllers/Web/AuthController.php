@@ -33,6 +33,7 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $credentials['username'] = trim((string) $credentials['username']);
         $credentials['is_active'] = true;
 
         if (!Auth::attempt($credentials, $request->boolean('remember'))) {

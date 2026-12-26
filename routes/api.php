@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Route;
 // Autenticación pública (con límite de intentos contra fuerza bruta)
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-// Endpoints protegidos por token Sanctum
-Route::middleware('auth:sanctum')->group(function (): void {
+// Endpoints protegidos por token Sanctum y usuario activo
+Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Control Dinámico de Módulos (Android App)

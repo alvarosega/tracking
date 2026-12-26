@@ -106,7 +106,7 @@ class User extends Authenticatable
                 : $this->modulePermissions()->get();
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("No se pudo consultar supervisor_module_permissions (posible tabla pendiente de creacion): " . $e->getMessage());
-            return true;
+            return false;
         }
 
         // Por defecto: Si no tiene registros configurados, NO TIENE PERMISOS
@@ -217,7 +217,7 @@ class User extends Authenticatable
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning("No se pudo consultar supervisor_module_permissions (posible tabla pendiente de creacion): " . $e->getMessage());
             return [
-                'is_all_allowed' => true,
+                'is_all_allowed' => false,
                 'modules' => [],
                 'submodules' => [],
                 'can_write' => [],

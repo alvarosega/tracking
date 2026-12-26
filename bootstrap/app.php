@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckActiveWorkday;
 use App\Http\Middleware\EnsureUserHasModuleAccess;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\EnsureUserIsSupervisor;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
+            'active.user'    => EnsureUserIsActive::class,
             'supervisor'     => EnsureUserIsSupervisor::class,
             'superadmin'     => EnsureUserIsSuperAdmin::class,
             'module.access'  => EnsureUserHasModuleAccess::class,

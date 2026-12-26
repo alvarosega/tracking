@@ -16,7 +16,8 @@ class LoginUserAction
      */
     public function execute(array $data): array
     {
-        $user = User::where('ruta', $data['username'])->first();
+        $username = trim((string) $data['username']);
+        $user = User::where('username', $username)->first();
 
         if (!$user || !Hash::check($data['password'], (string) $user->password)) {
             throw ValidationException::withMessages([
