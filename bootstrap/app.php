@@ -1,13 +1,11 @@
 <?php
 
-use App\Http\Middleware\CheckActiveWorkday;
 use App\Http\Middleware\EnsureUserHasModuleAccess;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
 use App\Http\Middleware\EnsureUserIsSupervisor;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeadersMiddleware;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,11 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'supervisor'     => EnsureUserIsSupervisor::class,
             'superadmin'     => EnsureUserIsSuperAdmin::class,
             'module.access'  => EnsureUserHasModuleAccess::class,
-            'workday.active' => CheckActiveWorkday::class,
         ]);
-    })
-    ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('workday:close-expired')->everyMinute();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

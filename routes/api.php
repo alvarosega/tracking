@@ -29,10 +29,8 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     // Control Dinámico de Módulos (Android App)
     Route::get('/app/modulos', [AppModuleController::class, 'index']);
 
-    // Control de Jornada Laboral (Workday)
+    // Estado automático de horario laboral por ruta (route_schedules)
     Route::get('/workday/status', [WorkdayController::class, 'status']);
-    Route::post('/workday/start', [WorkdayController::class, 'start']);
-    Route::post('/workday/stop', [WorkdayController::class, 'stop']);
 
     // Tracking periódico de ubicación (independiente de Workday)
     Route::post('/tracking/sync', [TrackingController::class, 'sync']);
@@ -142,10 +140,4 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::match(['get', 'post'], '/productos/precios', [ProductoPrecioController::class, 'index']);
     Route::match(['get', 'post'], '/producto/precio', [ProductoPrecioController::class, 'index']);
     Route::match(['get', 'post'], '/precios', [ProductoPrecioController::class, 'index']);
-
-    // Endpoints operativos de Workday exclusivos para supervisión
-    Route::middleware('supervisor')->group(function (): void {
-        Route::get('/supervisor/workdays/today', [WorkdayController::class, 'todayWorkdays']);
-        Route::post('/supervisor/workdays/{userId}/close', [WorkdayController::class, 'forceCloseBySupervisor']);
-    });
 });

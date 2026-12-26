@@ -12,7 +12,6 @@ use App\Http\Controllers\Web\SupervisorDiasRuteoController;
 use App\Http\Controllers\Web\SupervisorHorariosController;
 use App\Http\Controllers\Web\SupervisorIndexController;
 use App\Http\Controllers\Web\SupervisorIngestaController;
-use App\Http\Controllers\Web\SupervisorJornadasController;
 use App\Http\Controllers\Web\SupervisorModulosController;
 use App\Http\Controllers\Web\SupervisorPizarraFechaController;
 use App\Http\Controllers\Web\SupervisorPreventasController;
@@ -376,43 +375,15 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         });
     });
 
-    // Módulo Control de Jornadas
-    Route::prefix('jornadas')->name('jornadas.')->middleware('module.access:jornadas')->group(function () {
-        Route::get('/', function (\Illuminate\Http\Request $request) {
-            $user = $request->user();
-            if ($user->hasModuleAccess('jornadas', 'control') || $user->hasModuleAccess('jornadas', 'cierre-masivo')) {
-                return app()->call([app(SupervisorJornadasController::class), 'index']);
-            }
-            return redirect()->route('supervisor.index')->with('warning', 'No tienes submódulos habilitados en Control de Jornadas.');
-        })->name('index');
-
-        Route::middleware('module.access:jornadas,control')->group(function () {
-            Route::post('/{userId}/close', [SupervisorJornadasController::class, 'closeSingle'])->name('close.single');
-        });
-
-        Route::middleware('module.access:jornadas,cierre-masivo')->group(function () {
-            Route::post('/close-all', [SupervisorJornadasController::class, 'closeAllActive'])->name('close.all');
-        });
-    });
-
     // Módulo Matriz de Horarios
     Route::prefix('horarios')->name('horarios.')->middleware('module.access:horarios')->group(function () {
-        Route::get('/', function (\Illuminate\Http\Request $request) {
-            $user = $request->user();
-            if ($user->hasModuleAccess('horarios', 'matriz') || $user->hasModuleAccess('horarios', 'activos')) {
-                return app()->call([app(SupervisorHorariosController::class), 'index']);
-            }
-            return redirect()->route('supervisor.index')->with('warning', 'No tienes submódulos habilitados en Matriz de Horarios.');
-        })->name('index');
+        Route::get('/', [SupervisorHorariosController::class, 'index'])
+            ->middleware('module.access:horarios,matriz')
+            ->name('index');
 
         Route::middleware('module.access:horarios,matriz')->group(function () {
             Route::post('/data', [SupervisorHorariosController::class, 'data'])->name('data');
             Route::post('/update', [SupervisorHorariosController::class, 'update'])->name('update');
-        });
-
-        Route::middleware('module.access:horarios,activos')->group(function () {
-            Route::post('/active-workdays', [SupervisorHorariosController::class, 'activeWorkdays'])->name('active-workdays');
-            Route::post('/close/{userId}', [SupervisorHorariosController::class, 'forceCloseWorkday'])->name('close');
         });
     });
 

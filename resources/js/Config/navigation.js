@@ -329,25 +329,17 @@ export const navigationConfig = {
       ]
     },
     {
-      id: 'jornadas',
-      name: 'Jornadas, Horarios & Módulos',
-      shortName: 'Jornadas & Horarios',
-      route: 'supervisor.jornadas.index',
-      permissionModules: ['jornadas', 'horarios', 'modulos'],
-      componentPrefix: ['Supervisor/Jornadas', 'Supervisor/Horarios', 'Supervisor/DiasRuteo', 'Supervisor/PizarraFecha', 'Supervisor/StockVentana', 'Supervisor/RechazosVentana', 'Supervisor/Modulos'],
-      icon: 'ClockIcon',
+      id: 'horarios',
+      name: 'Horarios & Módulos',
+      shortName: 'Horarios & Módulos',
+      route: 'supervisor.horarios.index',
+      permissionModules: ['horarios', 'modulos'],
+      componentPrefix: ['Supervisor/Horarios', 'Supervisor/DiasRuteo', 'Supervisor/PizarraFecha', 'Supervisor/StockVentana', 'Supervisor/RechazosVentana', 'Supervisor/Modulos'],
+      icon: 'CalendarIcon',
       badge: 'CONTROL',
       badgeColor: 'amber',
-      description: 'Control de jornadas, horarios, días de visita, ventanas operativas y módulos móviles',
+      description: 'Horarios automáticos, días de visita, ventanas operativas y módulos móviles',
       submodules: [
-        {
-          id: 'jornadas',
-          module: 'jornadas',
-          name: 'Control de Jornadas',
-          route: 'supervisor.jornadas.index',
-          component: 'Supervisor/Jornadas',
-          icon: 'ClockIcon'
-        },
         {
           id: 'horarios',
           module: 'horarios',
@@ -508,8 +500,7 @@ export const navigationConfig = {
   quickLinks: [
     { label: 'Cumplimiento Unilever', route: 'supervisor.preventas.cumplimiento' },
     { label: 'Tracking Activo', route: 'supervisor.tracking.index' },
-    { label: 'Matriz Horarios', route: 'supervisor.horarios.index' },
-    { label: 'Cierre de Turnos', route: 'supervisor.jornadas.index' }
+    { label: 'Matriz Horarios', route: 'supervisor.horarios.index' }
   ]
 };
 
@@ -561,7 +552,6 @@ export const trackingVisitasSubTabs = [
 ];
 
 export const jornadasHorariosModulosTabs = [
-  { id: 'jornadas', module: 'jornadas', name: 'Control de Jornadas', route: 'supervisor.jornadas.index', icon: 'ClockIcon', componentPrefix: 'Supervisor/Jornadas' },
   { id: 'horarios', module: 'horarios', name: 'Matriz de Horarios', route: 'supervisor.horarios.index', icon: 'CalendarIcon', componentPrefix: 'Supervisor/Horarios' },
   { id: 'dias-ruteo', module: 'horarios', name: 'Días de Visita', route: 'supervisor.dias-ruteo.index', icon: 'CalendarDaysIcon', componentPrefix: 'Supervisor/DiasRuteo' },
   { id: 'pizarra-fecha', module: 'horarios', name: 'Fecha Pizarra', route: 'supervisor.pizarra-fecha.index', icon: 'ChartBarIcon', componentPrefix: 'Supervisor/PizarraFecha' },
