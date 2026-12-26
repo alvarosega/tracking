@@ -14,7 +14,6 @@ use App\Http\Controllers\Api\PizarraController;
 use App\Http\Controllers\Api\PlanRuteoController;
 use App\Http\Controllers\Api\ProductoPrecioController;
 use App\Http\Controllers\Api\SaneamientoController;
-use App\Http\Controllers\Api\TrackingController;
 use App\Http\Controllers\Api\VisitaController;
 use App\Http\Controllers\Api\WorkdayController;
 use Illuminate\Support\Facades\Route;
@@ -31,9 +30,6 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
 
     // Estado automático de horario laboral por ruta (route_schedules)
     Route::get('/workday/status', [WorkdayController::class, 'status']);
-
-    // Tracking periódico de ubicación (independiente de Workday)
-    Route::post('/tracking/sync', [TrackingController::class, 'sync']);
 
     // Descarga del plan de ruteo maestro unificado (Submódulo Ruteo / Saneamiento)
     Route::get('/plan-ruteo', [PlanRuteoController::class, 'index']);

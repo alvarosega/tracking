@@ -18,7 +18,6 @@ use App\Http\Controllers\Web\SupervisorPreventasController;
 use App\Http\Controllers\Web\SupervisorRechazosVentanaController;
 use App\Http\Controllers\Web\SupervisorSaneamientoController;
 use App\Http\Controllers\Web\SupervisorStockVentanaController;
-use App\Http\Controllers\Web\SupervisorTrackingController;
 use App\Http\Controllers\Web\SupervisorVisitasController;
 use Illuminate\Support\Facades\Route;
 
@@ -292,32 +291,6 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
         Route::get('/altas', [SupervisorAuditoriaController::class, 'altas'])->name('altas');
         Route::match(['get', 'post'], '/altas/consultar', [SupervisorAuditoriaController::class, 'altasConsultar'])->name('altas.consultar');
         Route::post('/altas/resolver', [SupervisorAuditoriaController::class, 'altasResolver'])->name('altas.resolver');
-    });
-
-    // Módulo Tracking en Vivo y Patrones Históricos
-    Route::prefix('tracking')->name('tracking.')->middleware('module.access:tracking')->group(function () {
-        Route::get('/', function (\Illuminate\Http\Request $request) {
-            $user = $request->user();
-            if ($user->hasModuleAccess('tracking', 'vivo')) {
-                return app()->call([app(SupervisorTrackingController::class), 'index']);
-            }
-            if ($user->hasModuleAccess('tracking', 'historico')) {
-                return redirect()->route('supervisor.tracking.historico');
-            }
-            return redirect()->route('supervisor.index')->with('warning', 'No tienes submódulos habilitados en Tracking.');
-        })->name('index');
-
-        // En Vivo
-        Route::middleware('module.access:tracking,vivo')->group(function () {
-            Route::post('/data', [SupervisorTrackingController::class, 'data'])->name('data');
-            Route::post('/workday/{userId}/close', [SupervisorTrackingController::class, 'closeWorkday'])->name('workday.close');
-        });
-
-        // Histórico
-        Route::middleware('module.access:tracking,historico')->group(function () {
-            Route::get('/historico', [SupervisorTrackingController::class, 'historico'])->name('historico');
-            Route::post('/historico/data', [SupervisorTrackingController::class, 'historicoData'])->name('historico.data');
-        });
     });
 
     // Módulo Altas & Ediciones (Dividido en 2 submódulos: Nuevas Altas y Modificaciones)

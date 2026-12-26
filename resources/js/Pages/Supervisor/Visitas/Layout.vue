@@ -1,15 +1,15 @@
 <template>
   <SupervisorLayout full-bleed>
     <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-900">
-      <!-- Barra Superior de Sub-Navegación Unificada Tracking & Visitas -->
+      <!-- Barra Superior de Sub-Navegación Visitas -->
       <div class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 h-11 flex items-center justify-between shrink-0 relative z-30">
         <div class="flex items-center space-x-2">
-          <SubNavTabs :tabs="trackingVisitasSubTabs" />
+          <SubNavTabs :tabs="visitasSubTabs" />
         </div>
 
         <div class="hidden sm:flex items-center space-x-2 text-[11px] font-mono text-slate-500">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>Tracking & Auditoría Visitas</span>
+          <span>Auditoría de Visitas</span>
         </div>
       </div>
 
@@ -23,5 +23,5 @@
 <script setup>
 import SupervisorLayout from '@/Layouts/SupervisorLayout.vue';
 import SubNavTabs from '@/Components/UI/SubNavTabs.vue';
-import { trackingVisitasSubTabs } from '@/Config/navigation';
+import { visitasSubTabs } from '@/Config/navigation';
 </script>

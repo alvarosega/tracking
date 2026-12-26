@@ -256,33 +256,17 @@ export const navigationConfig = {
       ]
     },
     {
-      id: 'tracking',
-      name: 'Tracking en Vivo & Visitas',
-      shortName: 'Tracking & Visitas',
-      route: 'supervisor.tracking.index',
-      permissionModules: ['tracking', 'visitas'],
-      componentPrefix: ['Supervisor/Tracking', 'Supervisor/Visitas'],
-      icon: 'CrosshairIcon',
-      badge: 'LIVE/FOTO',
+      id: 'visitas',
+      name: 'Auditoría de Visitas',
+      shortName: 'Visitas',
+      route: 'supervisor.visitas.index',
+      permissionModules: ['visitas'],
+      componentPrefix: ['Supervisor/Visitas'],
+      icon: 'PhotoIcon',
+      badge: 'FOTO',
       badgeColor: 'emerald',
-      description: 'Telemetría GPS en tiempo real, patrones y auditoría fotográfica de visitas',
+      description: 'Auditoría fotográfica de visitas y avance en terreno',
       submodules: [
-        {
-          id: 'vivo',
-          module: 'tracking',
-          name: 'Monitoreo en el Día',
-          route: 'supervisor.tracking.index',
-          component: 'Supervisor/Tracking/Index',
-          icon: 'ActivityIcon'
-        },
-        {
-          id: 'historico',
-          module: 'tracking',
-          name: 'Patrones Semanales',
-          route: 'supervisor.tracking.historico',
-          component: 'Supervisor/Tracking/Historico',
-          icon: 'HistoryIcon'
-        },
         {
           id: 'galeria',
           module: 'visitas',
@@ -499,7 +483,7 @@ export const navigationConfig = {
   // Accesos Rápidos
   quickLinks: [
     { label: 'Cumplimiento Unilever', route: 'supervisor.preventas.cumplimiento' },
-    { label: 'Tracking Activo', route: 'supervisor.tracking.index' },
+    { label: 'Visitas Fotográficas', route: 'supervisor.visitas.index' },
     { label: 'Matriz Horarios', route: 'supervisor.horarios.index' }
   ]
 };
@@ -536,18 +520,12 @@ export const altasEdicionesSubTabs = [
 
 export const auditoriaSaneamientoSubTabs = saneamientoSubTabs;
 
-export const trackingSubTabs = [
-  { id: 'vivo', module: 'tracking', name: 'Monitoreo en el Día', route: 'supervisor.tracking.index' },
-  { id: 'historico', module: 'tracking', name: 'Patrones Semanales', route: 'supervisor.tracking.historico' }
-];
-
 export const visitasSubTabs = [
   { id: 'galeria', module: 'visitas', name: 'Galería Fotográfica', route: 'supervisor.visitas.index' },
   { id: 'avance', module: 'visitas', name: 'Avance en Terreno', route: 'supervisor.visitas.avance' }
 ];
 
 export const trackingVisitasSubTabs = [
-  ...trackingSubTabs,
   ...visitasSubTabs
 ];
 
