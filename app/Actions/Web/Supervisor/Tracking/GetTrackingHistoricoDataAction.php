@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Tracking;
 
+use App\Models\VisitEvidence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -104,14 +105,19 @@ class GetTrackingHistoricoDataAction
         // Fechas únicas que tuvieron datos
         $fechasUnicas = $locations->pluck('fecha')->unique()->values()->toArray();
 
-        // 2. Cruce con visitas tomadas en esas mismas fechas por esa ruta (is_opportunity = 0)
-        $visitas = DB::table('visitas as v')
+        // 2. Cruce con visitas tomadas en esas mismas fechas por esa ruta (is_opportunity = 0 con evidencias)
+        $visitas = DB::connection('mysql')->table('visitas as v')
             ->leftJoin('users as u', 'v.user_id', '=', 'u.id')
             ->where('v.route', $rutaSeleccionada)
             ->where('v.is_opportunity', 0)
             ->whereIn(DB::raw('DATE(v.visited_at)'), $fechasUnicas)
-            ->whereNotNull('v.photo_path')
-            ->where('v.photo_path', '!=', '')
+            ->whereExists(function ($sub): void {
+                $sub->select(DB::raw(1))
+                    ->from('visit_evidences as ve')
+                    ->whereColumn('ve.visit_id', 'v.id')
+                    ->whereNotNull('ve.photo_path')
+                    ->where('ve.photo_path', '!=', '');
+            })
             ->select([
                 'v.id',
                 'v.client_id',
@@ -120,12 +126,24 @@ class GetTrackingHistoricoDataAction
                 'v.comments',
                 'v.latitude as visita_lat',
                 'v.longitude as visita_lng',
-                'v.photo_path',
                 'v.visited_at',
                 DB::raw('DATE(v.visited_at) as fecha'),
                 'u.username as vendedor',
             ])
             ->get();
+
+        // Eager loading de evidencias en una sola consulta (evita N+1)
+        $visitIdsHist = $visitas->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $evidencesHistByVisit = !empty($visitIdsHist)
+            ? VisitEvidence::query()
+                ->whereIn('visit_id', $visitIdsHist)
+                ->whereNotNull('photo_path')
+                ->where('photo_path', '!=', '')
+                ->orderBy('captured_at')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('visit_id')
+            : collect();
 
         // Obtener nombres de clientes desde pan_ruteo
         $clientIds = $visitas->pluck('client_id')->unique()->filter()->toArray();
@@ -144,7 +162,12 @@ class GetTrackingHistoricoDataAction
             $color = self::PALETA_COLORES[$colorIdx % count(self::PALETA_COLORES)];
             $colorIdx++;
 
-            $visitasFecha = $visitas->where('fecha', $fecha)->values()->map(function ($vis, $i) use ($clientesMap) {
+            $visitasFecha = $visitas->where('fecha', $fecha)->values()->map(function ($vis, $i) use ($clientesMap, $evidencesHistByVisit) {
+                $evList = ($evidencesHistByVisit->get((int) $vis->id) ?? collect())
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                    ->values()
+                    ->all();
+
                 return [
                     'id' => $vis->id,
                     'orden' => $i + 1,
@@ -155,7 +178,9 @@ class GetTrackingHistoricoDataAction
                     'hora' => date('H:i', strtotime($vis->visited_at)),
                     'visita_lat' => (float) $vis->visita_lat,
                     'visita_lng' => (float) $vis->visita_lng,
-                    'photo_url' => Storage::url($vis->photo_path),
+                    'activity_type' => $evList[0]['activity_type'] ?? null,
+                    'photo_url' => $evList[0]['photo_url'] ?? null,
+                    'evidences' => $evList,
                 ];
             });
 

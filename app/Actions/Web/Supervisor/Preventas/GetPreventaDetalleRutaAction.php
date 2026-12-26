@@ -6,6 +6,7 @@ namespace App\Actions\Web\Supervisor\Preventas;
 
 use App\Models\Supervisor\FactPreventa;
 use App\Models\Visita;
+use App\Models\VisitEvidence;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -473,26 +474,39 @@ class GetPreventaDetalleRutaAction
         if (!empty($clientIdsValidos)) {
             try {
                 $visitasLar = Visita::query()
+                    ->with('evidences')
                     ->whereIn('client_id', $clientIdsValidos)
                     ->whereRaw("TRIM(UPPER(route)) = ?", [$rutaClean])
                     ->whereDate('visited_at', $fechaNorm)
-                    ->whereNotNull('photo_path')
-                    ->whereRaw("TRIM(photo_path) != ''")
+                    ->whereHas('evidences', function ($q): void {
+                        $q->whereNotNull('photo_path')->whereRaw("TRIM(photo_path) != ''");
+                    })
                     ->orderBy('visited_at', 'asc')
                     ->get();
 
                 foreach ($visitasLar as $vLar) {
                     $cid = (int) $vLar->client_id;
-                    $pPath = ltrim((string) $vLar->photo_path, '/');
-                    $fotoUrl = str_starts_with($pPath, 'http') ? $pPath : "/storage/{$pPath}";
+                    foreach ($vLar->evidences as $ev) {
+                        $fotoUrl = VisitEvidence::resolvePublicUrl($ev->photo_path, true);
+                        if (!$fotoUrl) {
+                            continue;
+                        }
 
-                    $fotosMap[$cid][] = [
-                        'url' => $fotoUrl,
-                        'hora' => $vLar->visited_at ? $vLar->visited_at->format('H:i:s') : '',
-                        'lat' => (float) ($vLar->latitude ?: 0.0),
-                        'lng' => (float) ($vLar->longitude ?: 0.0),
-                        'comentarios' => (string) ($vLar->comments ?? ''),
-                    ];
+                        $fotosMap[$cid][] = [
+                            'id' => (int) $ev->id,
+                            'activity_type' => (string) $ev->activity_type,
+                            'audit_status' => (string) ($ev->audit_status ?: 'PENDIENTE'),
+                            'url' => $fotoUrl,
+                            'photo_url' => $fotoUrl,
+                            'captured_at' => $ev->captured_at ? $ev->captured_at->format('Y-m-d H:i:s') : null,
+                            'hora' => $ev->captured_at
+                                ? $ev->captured_at->format('H:i:s')
+                                : ($vLar->visited_at ? $vLar->visited_at->format('H:i:s') : ''),
+                            'lat' => (float) ($vLar->latitude ?: 0.0),
+                            'lng' => (float) ($vLar->longitude ?: 0.0),
+                            'comentarios' => (string) ($vLar->comments ?? ''),
+                        ];
+                    }
                 }
             } catch (\Throwable $e) {
                 Log::warning('Error consultando fotos de visitas en Laravel: ' . $e->getMessage());

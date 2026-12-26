@@ -255,7 +255,7 @@ class GetAvanceHorariosMatrizAction
                     DB::raw("DATE(visited_at) as fecha"),
                     DB::raw("COALESCE(NULLIF(TRIM(UPPER(route)), ''), 'SIN RUTA') as ruta"),
                     DB::raw("TIME(visited_at) as hora"),
-                    DB::raw("photo_path IS NOT NULL AND TRIM(photo_path) != '' as tiene_foto"),
+                    DB::raw("EXISTS (SELECT 1 FROM visit_evidences ve WHERE ve.visit_id = visitas.id AND ve.photo_path IS NOT NULL AND TRIM(ve.photo_path) != '') as tiene_foto"),
                 ])
                 ->orderBy('visited_at')
                 ->get();

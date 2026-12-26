@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Web\Supervisor\Preventas;
 
 use App\Models\Supervisor\FactPreventa;
+use App\Models\VisitEvidence;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -239,7 +240,6 @@ class GetPizarraVisualHorarioDataAction
                     'v.comments',
                     'v.latitude',
                     'v.longitude',
-                    'v.photo_path',
                     'v.visited_at',
                     'v.created_at',
                     'v.is_opportunity',
@@ -247,6 +247,18 @@ class GetPizarraVisualHorarioDataAction
                 ])
                 ->orderBy('v.visited_at', 'asc')
                 ->get();
+
+            $visitIdsPh = $rowsMovil->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $evidencesPhByVisit = !empty($visitIdsPh)
+                ? VisitEvidence::query()
+                    ->whereIn('visit_id', $visitIdsPh)
+                    ->whereNotNull('photo_path')
+                    ->where('photo_path', '!=', '')
+                    ->orderBy('captured_at')
+                    ->orderBy('id')
+                    ->get()
+                    ->groupBy('visit_id')
+                : collect();
 
             foreach ($visitasMovilRaw as $vm) {
                 // Asignar ruta: por v.route, por u.ruta/u.username, o por client_id en la cartera del día
@@ -278,7 +290,13 @@ class GetPizarraVisualHorarioDataAction
                     'latitude' => $vm->latitude ? (float)$vm->latitude : null,
                     'longitude' => $vm->longitude ? (float)$vm->longitude : null,
                     'hora' => ($horaStr !== '' && $horaStr !== '00:00:00') ? $horaStr : null,
-                    'foto_url' => $this->formatearUrlFoto($vm->photo_path),
+                    'foto_url' => ($evidencesPhByVisit->get((int) $vm->id)?->first())
+                        ? VisitEvidence::resolvePublicUrl($evidencesPhByVisit->get((int) $vm->id)->first()->photo_path, true)
+                        : null,
+                    'evidences' => ($evidencesPhByVisit->get((int) $vm->id) ?? collect())
+                        ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                        ->values()
+                        ->all(),
                     'is_opportunity' => (bool)$vm->is_opportunity,
                 ];
             }

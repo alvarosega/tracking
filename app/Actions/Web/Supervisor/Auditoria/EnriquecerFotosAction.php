@@ -42,17 +42,18 @@ class EnriquecerFotosAction
 
         $mapaFotos = [];
         try {
-            $visitas = DB::table('visitas')
-                ->whereIn('client_id', $cids)
-                ->whereNotNull('photo_path')
-                ->where('photo_path', '!=', '')
+            $visitas = DB::connection('mysql')->table('visit_evidences as ve')
+                ->join('visitas as v', 've.visit_id', '=', 'v.id')
+                ->whereIn('v.client_id', $cids)
+                ->whereNotNull('ve.photo_path')
+                ->where('ve.photo_path', '!=', '')
                 ->select([
-                    'client_id',
-                    DB::raw('COUNT(*) as cant_fotos'),
-                    DB::raw("SUBSTRING_INDEX(GROUP_CONCAT(photo_path ORDER BY visited_at DESC SEPARATOR '###'), '###', 1) as foto_reciente"),
-                    DB::raw('MAX(visited_at) as ultima_fecha'),
+                    'v.client_id',
+                    DB::raw('COUNT(ve.id) as cant_fotos'),
+                    DB::raw("SUBSTRING_INDEX(GROUP_CONCAT(ve.photo_path ORDER BY COALESCE(ve.captured_at, v.visited_at) DESC, ve.id DESC SEPARATOR '###'), '###', 1) as foto_reciente"),
+                    DB::raw('MAX(COALESCE(ve.captured_at, v.visited_at)) as ultima_fecha'),
                 ])
-                ->groupBy('client_id')
+                ->groupBy('v.client_id')
                 ->get();
 
             foreach ($visitas as $v) {

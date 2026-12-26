@@ -474,13 +474,20 @@
 
                 <!-- Detalle de la Visita -->
                 <div class="flex-1 min-w-0">
-                  <div class="flex items-center justify-between gap-1">
-                    <span
-                      class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-[#E5E5EA]"
-                      :class="vis.status === 'PREVENTA' ? 'bg-[#EBF9EF] text-[#248A3D]' : 'bg-[#FFF5E5] text-[#B25E00]'"
-                    >
-                      {{ vis.status }}
-                    </span>
+                  <div class="flex items-center justify-between gap-1 flex-wrap">
+                    <div class="flex items-center gap-1 flex-wrap">
+                      <span
+                        class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-800 uppercase"
+                      >
+                        {{ vis.activity_type || 'HISTORICO' }}
+                      </span>
+                      <span
+                        class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-[#E5E5EA]"
+                        :class="vis.status === 'PREVENTA' ? 'bg-[#EBF9EF] text-[#248A3D]' : 'bg-[#FFF5E5] text-[#B25E00]'"
+                      >
+                        {{ vis.status }}
+                      </span>
+                    </div>
                     <span class="text-[10px] font-mono text-[#86868B]">{{ vis.fecha }} {{ vis.hora }}</span>
                   </div>
                   <p class="text-[10px] font-mono text-[#1D1D1F] mt-1">
@@ -585,7 +592,10 @@
           </div>
 
           <div class="w-full max-w-4xl bg-white/10 backdrop-blur-sm rounded-[8px] p-3 text-white text-xs border border-white/10 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center flex-wrap gap-2">
+              <span class="px-2 py-0.5 rounded font-mono font-bold text-[10px] bg-sky-500 text-white uppercase">
+                {{ fotoActiva.activity_type || 'HISTORICO' }}
+              </span>
               <span
                 class="px-2 py-0.5 rounded font-mono font-bold text-[10px]"
                 :class="fotoActiva.status === 'PREVENTA' ? 'bg-[#248A3D] text-white' : 'bg-[#B25E00] text-white'"

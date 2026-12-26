@@ -7,6 +7,7 @@ namespace App\Actions\Api\PedidosRechazados;
 use App\Models\PedidoRechazado;
 use App\Models\PedidoRechazadoItem;
 use App\Models\User;
+use App\Services\ImageCompressionService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\Storage;
 
 class StorePedidoRechazadoAction
 {
+    public function __construct(
+        private readonly ImageCompressionService $imageCompressionService
+    ) {}
     /**
      * Guarda el registro de pedido rechazado con sus ítems y evidencia con garantía de idempotencia y resiliencia.
      *
@@ -170,12 +174,12 @@ class StorePedidoRechazadoAction
             }
         }
 
-        // 3. Manejo de foto opcional
+        // 3. Manejo de foto opcional (con compresión sin redimensionar)
         $photoPath = null;
         if ($photo && $photo->isValid()) {
             $year = date('Y');
             $month = date('m');
-            $photoPath = $photo->store("rechazos/{$year}/{$month}", 'public');
+            $photoPath = $this->imageCompressionService->storeCompressed($photo, "rechazos/{$year}/{$month}", 'public');
         }
 
         $fechaRechazo = !empty($data['fecha_rechazo']) && $data['fecha_rechazo'] !== 'null'

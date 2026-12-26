@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Avance;
 
+use App\Models\VisitEvidence;
 use Illuminate\Support\Facades\DB;
 
 class GetAvanceHorariosTimelineAction
@@ -142,7 +143,6 @@ class GetAvanceHorariosTimelineAction
                     'opportunity_client_name',
                     DB::raw("COALESCE(status, 'VISITADO') as status"),
                     DB::raw("COALESCE(comments, '') as comments"),
-                    'photo_path',
                     'visited_at',
                     'latitude',
                     'longitude',
@@ -153,6 +153,19 @@ class GetAvanceHorariosTimelineAction
         } catch (\Throwable $e) {
             // Silencioso si la conexión de visitas no responde
         }
+
+        // Eager loading de evidencias fotográficas (evita N+1)
+        $visitIdsTimeline = $filasMovil->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $evidencesTimelineByVisit = !empty($visitIdsTimeline)
+            ? VisitEvidence::query()
+                ->whereIn('visit_id', $visitIdsTimeline)
+                ->whereNotNull('photo_path')
+                ->where('photo_path', '!=', '')
+                ->orderBy('captured_at')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('visit_id')
+            : collect();
 
         // Resolver nombres de clientes para visitas móviles si falta el nombre
         $clientIds = $filasMovil->pluck('client_id')->filter()->unique()->values()->all();
@@ -225,17 +238,11 @@ class GetAvanceHorariosTimelineAction
                 $nombreCli .= " (ID: {$cid})";
             }
 
-            $fotoRel = ltrim(str_replace('\\', '/', (string) ($m->photo_path ?? '')), '/');
-            $fotoUrl = null;
-            if ($fotoRel !== '') {
-                if (str_starts_with($fotoRel, 'http://') || str_starts_with($fotoRel, 'https://')) {
-                    $fotoUrl = $fotoRel;
-                } elseif (str_starts_with($fotoRel, 'storage/')) {
-                    $fotoUrl = '/' . $fotoRel;
-                } else {
-                    $fotoUrl = '/storage/' . $fotoRel;
-                }
-            }
+            $evList = ($evidencesTimelineByVisit->get((int) $m->id) ?? collect())
+                ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                ->values()
+                ->all();
+            $fotoUrl = $evList[0]['photo_url'] ?? null;
 
             if ($hora !== '00:00:00' && $hora !== '0' && $hora !== '') {
                 $validMovHoras[] = $hora;

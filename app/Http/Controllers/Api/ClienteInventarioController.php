@@ -61,7 +61,7 @@ class ClienteInventarioController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al registrar el inventario en el servidor: ' . $e->getMessage(),
+                'message' => 'Error al registrar el inventario en el servidor.',
             ], 500);
         }
     }

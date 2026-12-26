@@ -101,7 +101,7 @@ class PedidoRechazadoController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al registrar el pedido rechazado en el servidor: ' . $e->getMessage(),
+                'message' => 'Error al registrar el pedido rechazado en el servidor.',
             ], 500);
         }
     }
@@ -182,7 +182,7 @@ class PedidoRechazadoController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al obtener preventas pendientes: ' . $e->getMessage(),
+                'message' => 'Error al obtener preventas pendientes.',
                 'data' => [],
             ], 500);
         }
@@ -222,7 +222,7 @@ class PedidoRechazadoController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al obtener historial de pedidos rechazados: ' . $e->getMessage(),
+                'message' => 'Error al obtener historial de pedidos rechazados.',
                 'data' => [],
             ], 500);
         }

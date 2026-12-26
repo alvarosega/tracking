@@ -76,16 +76,24 @@
               :key="foto.id"
               class="border border-slate-200/90 rounded-xl overflow-hidden bg-slate-50/50 shadow-2xs"
             >
-              <div class="px-3.5 py-2 bg-slate-100/80 border-b border-slate-200/80 flex items-center justify-between text-xs font-mono">
+              <div class="px-3.5 py-2 bg-slate-100/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <div class="flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                   <span class="font-bold text-slate-800">{{ foto.fecha }} {{ foto.hora }}</span>
                   <span class="text-slate-400">•</span>
                   <span class="text-slate-600">Ruta: {{ foto.ruta }}</span>
                 </div>
-                <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                  {{ foto.status || 'VISITADO' }}
-                </span>
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="text-[10px] uppercase font-bold px-2 py-0.5 rounded border"
+                    :class="activityBadgeClass(foto.activity_type)"
+                  >
+                    {{ foto.activity_type || 'HISTORICO' }}
+                  </span>
+                  <span class="text-[10px] uppercase font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                    {{ foto.status || 'VISITADO' }}
+                  </span>
+                </div>
               </div>
 
               <!-- Imagen con zoom -->
@@ -166,6 +174,48 @@ watch(
   { immediate: true }
 );
 
+function activityBadgeClass(type) {
+  switch (String(type || 'HISTORICO').toUpperCase()) {
+    case 'EXHIBICION_POP':
+      return 'bg-sky-100 text-sky-800 border-sky-200';
+    case 'MARCAPRECIOS':
+      return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+    case 'STICKER':
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    case 'TIENDA_CERRADA':
+      return 'bg-rose-100 text-rose-800 border-rose-200';
+    default:
+      return 'bg-slate-200/80 text-slate-700 border-slate-300';
+  }
+}
+
+function normalizarEvidencias(lista) {
+  if (!Array.isArray(lista)) return [];
+  const out = [];
+  for (const item of lista) {
+    if (Array.isArray(item.evidences) && item.evidences.length > 0) {
+      for (const ev of item.evidences) {
+        out.push({
+          ...item,
+          id: ev.id ?? `${item.id}_${out.length}`,
+          activity_type: ev.activity_type || 'HISTORICO',
+          audit_status: ev.audit_status || 'PENDIENTE',
+          photo_url: ev.photo_url || ev.url || '',
+          url: ev.url || ev.photo_url || '',
+          captured_at: ev.captured_at || item.captured_at || null,
+        });
+      }
+    } else if (item.photo_url || item.url) {
+      out.push({
+        ...item,
+        activity_type: item.activity_type || 'HISTORICO',
+        photo_url: item.photo_url || item.url || '',
+      });
+    }
+  }
+  return out;
+}
+
 async function cargarFotos(id) {
   if (!id) return;
   cargando.value = true;
@@ -185,13 +235,13 @@ async function cargarFotos(id) {
     const res = await axios.post(url);
     const data = res.data;
     if (data?.success && Array.isArray(data.fotos)) {
-      fotos.value = data.fotos;
+      fotos.value = normalizarEvidencias(data.fotos);
     } else if (Array.isArray(data)) {
-      fotos.value = data;
+      fotos.value = normalizarEvidencias(data);
     } else if (data?.fotos && Array.isArray(data.fotos)) {
-      fotos.value = data.fotos;
+      fotos.value = normalizarEvidencias(data.fotos);
     } else if (data?.visitas && Array.isArray(data.visitas)) {
-      fotos.value = data.visitas;
+      fotos.value = normalizarEvidencias(data.visitas);
     } else {
       fotos.value = [];
     }

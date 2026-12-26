@@ -292,7 +292,7 @@ class GetCumplimientoDataAction
                     'v.created_at',
                     'v.latitude',
                     'v.longitude',
-                    'v.photo_path',
+                    DB::raw("EXISTS (SELECT 1 FROM visit_evidences ve WHERE ve.visit_id = v.id AND ve.photo_path IS NOT NULL AND TRIM(ve.photo_path) != '') as has_photo"),
                     'u.username as vendedor_movil',
                     'u.ruta as user_ruta',
                 ])
@@ -837,7 +837,7 @@ class GetCumplimientoDataAction
             foreach ($visitasMovilRuta as $vm) {
                 $cId = (int) ($vm->client_id ?? 0);
                 $hMovil = $this->extraerHoraString($vm->visited_at ?? null);
-                $hasPhoto = !empty($vm->photo_path);
+                $hasPhoto = (bool) ($vm->has_photo ?? false);
 
                 if ($cId > 0) {
                     $enPlan = $carteraPlanClientes->contains('cliente_id', $cId);

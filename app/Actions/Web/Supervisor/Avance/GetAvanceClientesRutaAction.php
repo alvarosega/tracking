@@ -911,15 +911,17 @@ class GetAvanceClientesRutaAction
             }
         }
         }
-        // Evidencia fotográfica del punto de venta (visitas)
+        // Evidencia fotográfica del punto de venta (visit_evidences)
         $fotosClientesMap = [];
         if (!empty($carteraClientIds)) {
-            $fotosRaw = DB::table('visitas')
-                ->whereIn('client_id', $carteraClientIds)
-                ->whereNotNull('photo_path')
-                ->where('photo_path', '!=', '')
-                ->select(['client_id', 'photo_path', 'visited_at', 'status', 'comments'])
-                ->orderByDesc('visited_at')
+            $fotosRaw = DB::connection('mysql')->table('visit_evidences as ve')
+                ->join('visitas as v', 've.visit_id', '=', 'v.id')
+                ->whereIn('v.client_id', $carteraClientIds)
+                ->whereNotNull('ve.photo_path')
+                ->where('ve.photo_path', '!=', '')
+                ->select(['v.client_id', 've.photo_path', DB::raw('COALESCE(ve.captured_at, v.visited_at) as visited_at'), 'v.status', 'v.comments', 've.activity_type'])
+                ->orderByDesc(DB::raw('COALESCE(ve.captured_at, v.visited_at)'))
+                ->orderByDesc('ve.id')
                 ->get();
 
             foreach ($fotosRaw as $fRow) {

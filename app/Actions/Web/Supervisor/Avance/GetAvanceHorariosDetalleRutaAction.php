@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Avance;
 
+use App\Models\VisitEvidence;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
@@ -228,12 +229,23 @@ class GetAvanceHorariosDetalleRutaAction
                     'visited_at',
                     'status',
                     'comments',
-                    'photo_path',
                     'latitude',
                     'longitude',
                 ])
                 ->orderBy('visited_at', 'asc')
                 ->get();
+
+            $visitIdsDet = $filasMovil->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $evidencesDetByVisit = !empty($visitIdsDet)
+                ? VisitEvidence::query()
+                    ->whereIn('visit_id', $visitIdsDet)
+                    ->whereNotNull('photo_path')
+                    ->where('photo_path', '!=', '')
+                    ->orderBy('captured_at')
+                    ->orderBy('id')
+                    ->get()
+                    ->groupBy('visit_id')
+                : collect();
 
             foreach ($filasMovil as $fm) {
                 $cid = (int) ($fm->client_id ?? 0);
@@ -245,17 +257,11 @@ class GetAvanceHorariosDetalleRutaAction
                 $fecha = $fm->visited_at ? substr((string) $fm->visited_at, 0, 10) : $fechaInicio;
                 $horaM = $fm->visited_at ? substr((string) $fm->visited_at, 11, 8) : '00:00:00';
 
-                $fotoUrl = null;
-                $fotoRel = ltrim(str_replace('\\', '/', (string) ($fm->photo_path ?? '')), '/');
-                if ($fotoRel !== '') {
-                    if (str_starts_with($fotoRel, 'http://') || str_starts_with($fotoRel, 'https://')) {
-                        $fotoUrl = $fotoRel;
-                    } elseif (str_starts_with($fotoRel, 'storage/')) {
-                        $fotoUrl = '/' . $fotoRel;
-                    } else {
-                        $fotoUrl = '/storage/' . $fotoRel;
-                    }
-                }
+                $evList = ($evidencesDetByVisit->get((int) $fm->id) ?? collect())
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                    ->values()
+                    ->all();
+                $fotoUrl = $evList[0]['photo_url'] ?? null;
 
                 $cliInfo = $cid > 0 && isset($dictPorId[$cid])
                     ? $dictPorId[$cid]

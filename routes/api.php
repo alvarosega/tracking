@@ -96,15 +96,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
         });
     }
 
-    // Módulo Historial de Altas de Clientes (Android App - Opción A: /api/altas/historial y alias)
+    // Módulo Historial y Registro de Altas de Clientes (Android App)
     foreach (['altas', 'alta'] as $prefix) {
         Route::prefix($prefix)->group(function (): void {
             Route::get('/', [AltaController::class, 'historial']);
             Route::match(['get', 'post'], '/historial', [AltaController::class, 'historial']);
             Route::match(['get', 'post'], '/listar', [AltaController::class, 'historial']);
             Route::match(['get', 'post'], '/catalogos', [AltaController::class, 'catalogos']);
-            Route::post('/', [SaneamientoController::class, 'store']);
-            Route::post('/store', [SaneamientoController::class, 'store']);
+            Route::post('/', [AltaController::class, 'store']);
+            Route::post('/store', [AltaController::class, 'store']);
         });
     }
 

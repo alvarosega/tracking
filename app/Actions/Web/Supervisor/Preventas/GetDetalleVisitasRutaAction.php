@@ -6,6 +6,7 @@ namespace App\Actions\Web\Supervisor\Preventas;
 
 use App\Models\Supervisor\FactPreventa;
 use App\Models\Visita;
+use App\Models\VisitEvidence;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -366,6 +367,7 @@ class GetDetalleVisitasRutaAction
             // 5. Visitas de la App Móvil (visitas)
             // Se consultan estrictamente las visitas ejecutadas por esta ruta en el día
             $filasMovil = Visita::query()
+                ->with('evidences')
                 ->whereBetween('visited_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"])
                 ->whereRaw("TRIM(UPPER(route)) = ?", [$rutaClean])
                 ->orderBy('visited_at', 'asc')
@@ -384,17 +386,11 @@ class GetDetalleVisitasRutaAction
                 if ($horaM === '00:00:00' || $horaM === '00:00') {
                     $horaM = null;
                 }
-                $fotoUrl = null;
-                $fotoRel = ltrim(str_replace('\\', '/', (string) $fm->photo_path), '/');
-                if ($fotoRel !== '') {
-                    if (str_starts_with($fotoRel, 'http://') || str_starts_with($fotoRel, 'https://')) {
-                        $fotoUrl = $fotoRel;
-                    } elseif (str_starts_with($fotoRel, 'storage/')) {
-                        $fotoUrl = '/' . $fotoRel;
-                    } else {
-                        $fotoUrl = '/storage/' . $fotoRel;
-                    }
-                }
+                $evList = $fm->evidences
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                    ->values()
+                    ->all();
+                $fotoUrl = $evList[0]['photo_url'] ?? null;
 
                 if ($cid > 0 && isset($carteraTotalRuta[$cid])) {
                     if (!isset($visitasMovilPorCid[$cid])) {

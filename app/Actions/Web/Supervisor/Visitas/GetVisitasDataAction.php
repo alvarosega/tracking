@@ -116,15 +116,16 @@ class GetVisitasDataAction
             return $emptyResult;
         }
 
-        // Historial de fotos en alva.visitas
+        // Historial de evidencias fotográficas en alva.visit_evidences
         $clientIds = $clientesRaw->pluck('cliente_id')->toArray();
 
-        $visitasResumen = DB::table('visitas')
-            ->whereIn('client_id', $clientIds)
-            ->whereNotNull('photo_path')
-            ->where('photo_path', '!=', '')
-            ->selectRaw('client_id, COUNT(id) as total_fotos, MAX(visited_at) as ultima_foto_at')
-            ->groupBy('client_id')
+        $visitasResumen = DB::connection('mysql')->table('visit_evidences as ve')
+            ->join('visitas as v', 've.visit_id', '=', 'v.id')
+            ->whereIn('v.client_id', $clientIds)
+            ->whereNotNull('ve.photo_path')
+            ->where('ve.photo_path', '!=', '')
+            ->selectRaw('v.client_id, COUNT(ve.id) as total_fotos, MAX(COALESCE(ve.captured_at, v.visited_at)) as ultima_foto_at')
+            ->groupBy('v.client_id')
             ->get()
             ->keyBy('client_id');
 

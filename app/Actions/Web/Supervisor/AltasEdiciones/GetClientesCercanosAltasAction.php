@@ -192,17 +192,18 @@ class GetClientesCercanosAltasAction
         $fotosVisitasMap = [];
         if (!empty($clienteIds)) {
             try {
-                $visitasFotos = DB::table('visitas')
-                    ->whereIn('client_id', $clienteIds)
-                    ->whereNotNull('photo_path')
-                    ->where('photo_path', '!=', '')
+                $visitasFotos = DB::connection('mysql')->table('visit_evidences as ve')
+                    ->join('visitas as v', 've.visit_id', '=', 'v.id')
+                    ->whereIn('v.client_id', $clienteIds)
+                    ->whereNotNull('ve.photo_path')
+                    ->where('ve.photo_path', '!=', '')
                     ->select([
-                        'client_id',
-                        DB::raw('COUNT(*) as total_fotos'),
-                        DB::raw('MAX(photo_path) as ultima_foto'),
-                        DB::raw('MAX(visited_at) as ultima_fecha'),
+                        'v.client_id',
+                        DB::raw('COUNT(ve.id) as total_fotos'),
+                        DB::raw("SUBSTRING_INDEX(GROUP_CONCAT(ve.photo_path ORDER BY COALESCE(ve.captured_at, v.visited_at) DESC, ve.id DESC SEPARATOR '###'), '###', 1) as ultima_foto"),
+                        DB::raw('MAX(COALESCE(ve.captured_at, v.visited_at)) as ultima_fecha'),
                     ])
-                    ->groupBy('client_id')
+                    ->groupBy('v.client_id')
                     ->get();
 
                 foreach ($visitasFotos as $vf) {

@@ -6,6 +6,7 @@ namespace App\Actions\Web\Supervisor\Preventas;
 
 use App\Models\Supervisor\FactPreventa;
 use App\Models\Visita;
+use App\Models\VisitEvidence;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -360,6 +361,7 @@ class GetDetalleHorarioRutaAction
             // 5. Marcajes de la App Móvil (tabla visitas)
             // Se consultan estrictamente las visitas ejecutadas por esta ruta en el día
             $filasMovil = Visita::query()
+                ->with('evidences')
                 ->whereBetween('visited_at', ["{$fechaNorm} 00:00:00", "{$fechaNorm} 23:59:59"])
                 ->whereRaw("TRIM(UPPER(route)) = ?", [$rutaClean])
                 ->orderBy('visited_at', 'asc')
@@ -378,17 +380,11 @@ class GetDetalleHorarioRutaAction
                 if ($horaM === '00:00:00' || $horaM === '00:00') {
                     $horaM = null;
                 }
-                $fotoUrl = null;
-                $fotoRel = ltrim(str_replace('\\', '/', (string) $fm->photo_path), '/');
-                if ($fotoRel !== '') {
-                    if (str_starts_with($fotoRel, 'http://') || str_starts_with($fotoRel, 'https://')) {
-                        $fotoUrl = $fotoRel;
-                    } elseif (str_starts_with($fotoRel, 'storage/')) {
-                        $fotoUrl = '/' . $fotoRel;
-                    } else {
-                        $fotoUrl = '/storage/' . $fotoRel;
-                    }
-                }
+                $evList = $fm->evidences
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                    ->values()
+                    ->all();
+                $fotoUrl = $evList[0]['photo_url'] ?? null;
 
                 // Si pertenece a la cartera planificada del día para esta ruta
                 if ($cid > 0 && isset($carteraPlanDia[$cid])) {
@@ -643,8 +639,9 @@ class GetDetalleHorarioRutaAction
                 try {
                     $cidsConHistorial = Visita::query()
                         ->whereIn('client_id', $todosClientIds)
-                        ->whereNotNull('photo_path')
-                        ->where('photo_path', '!=', '')
+                        ->whereHas('evidences', function ($q): void {
+                            $q->whereNotNull('photo_path')->where('photo_path', '!=', '');
+                        })
                         ->select('client_id')
                         ->distinct()
                         ->pluck('client_id')

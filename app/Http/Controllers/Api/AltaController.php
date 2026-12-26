@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Actions\Api\Altas\GetHistorialAltasAction;
+use App\Actions\Api\Saneamiento\StoreSaneamientoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Saneamiento\StoreSaneamientoRequest;
 use Illuminate\Http\JsonResponse;
@@ -85,10 +86,41 @@ class AltaController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al consultar historial de altas: ' . $e->getMessage(),
+                'message' => 'Error al consultar historial de altas.',
                 'data' => [],
                 'altas' => [],
             ], 500);
         }
+    }
+
+    /**
+     * Registra una nueva alta de cliente desde Android.
+     * POST /api/altas y /api/altas/store
+     */
+    public function store(
+        StoreSaneamientoRequest $request,
+        StoreSaneamientoAction $action
+    ): JsonResponse {
+        $user = $request->user();
+        $validated = $request->validated();
+        if (empty($validated['tipo_registro'])) {
+            $validated['tipo_registro'] = 'ALTA';
+        }
+
+        $result = $action->execute(
+            user: $user,
+            validated: $validated,
+            photo: $request->file('photo')
+        );
+
+        return response()->json([
+            'message' => 'Alta de cliente procesada correctamente.',
+            'id' => $result['id'],
+            'tipo_registro' => $result['tipo_registro'],
+            'zona' => $result['zona'],
+            'zona_comercial' => $result['zona_comercial'],
+            'territorio' => $result['territorio'],
+            'photo_url' => $result['photo_url'],
+        ], 201);
     }
 }

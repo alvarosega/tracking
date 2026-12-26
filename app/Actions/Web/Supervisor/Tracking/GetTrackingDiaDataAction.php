@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Tracking;
 
+use App\Models\VisitEvidence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -94,12 +95,24 @@ class GetTrackingDiaDataAction
                 'v.longitude as visita_lng',
                 'v.distance_to_client',
                 'v.is_mock',
-                'v.photo_path',
                 'v.visited_at',
                 'u.username as vendedor_usuario',
             ])
             ->orderBy('v.visited_at', 'asc')
             ->get();
+
+        // Eager loading de evidencias fotográficas (evita N+1)
+        $visitIdsTracking = $visitasAndroidRaw->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $evidencesTrackingByVisit = !empty($visitIdsTracking)
+            ? VisitEvidence::query()
+                ->whereIn('visit_id', $visitIdsTracking)
+                ->whereNotNull('photo_path')
+                ->where('photo_path', '!=', '')
+                ->orderBy('captured_at')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('visit_id')
+            : collect();
 
         // 5. Visitas registradas en Web (tabla fact_visitas de supervisor)
         $factVisitasRaw = collect();
@@ -227,7 +240,13 @@ class GetTrackingDiaDataAction
                 'web_lng' => $webLng,
                 'desviacion_metros' => $distMetros,
                 'is_mock' => $isMock,
-                'photo_url' => $va->photo_path ? Storage::url($va->photo_path) : null,
+                'photo_url' => ($evidencesTrackingByVisit->get((int) $va->id)?->first())
+                    ? VisitEvidence::resolvePublicUrl($evidencesTrackingByVisit->get((int) $va->id)->first()->photo_path, true)
+                    : null,
+                'evidences' => ($evidencesTrackingByVisit->get((int) $va->id) ?? collect())
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                    ->values()
+                    ->all(),
                 'check_in_web' => $fv ? (string)$fv->check_in : null,
                 'check_out_web' => $fv ? (string)$fv->check_out : null,
                 'tiempo_pdv_web' => $fv ? (string)$fv->tiempo_pdv : null,

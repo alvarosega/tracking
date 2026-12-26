@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Api\Visitas;
 
+use App\Models\VisitEvidence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -72,14 +73,23 @@ class GetUltimasVisitasClienteAction
                     'v.status',
                     'v.comments',
                     'v.visited_at',
-                    'v.photo_path',
                     'u.username as vendedor',
                 ])
                 ->orderByDesc('v.visited_at')
                 ->limit($fetchLimit)
                 ->get();
 
-            $storageBase = rtrim((string) env('STORAGE_BASE_URL', 'https://alvarosega.com/storage'), '/');
+            $visitIds = $rowsApp->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $evidencesByVisit = !empty($visitIds)
+                ? VisitEvidence::query()
+                    ->whereIn('visit_id', $visitIds)
+                    ->whereNotNull('photo_path')
+                    ->where('photo_path', '!=', '')
+                    ->orderBy('captured_at')
+                    ->orderBy('id')
+                    ->get()
+                    ->groupBy('visit_id')
+                : collect();
 
             foreach ($rowsApp as $r) {
                 $visitedAtStr = trim((string) ($r->visited_at ?? ''));
@@ -90,7 +100,10 @@ class GetUltimasVisitasClienteAction
 
                 $statusRaw = trim((string) ($r->status ?? ''));
                 $commentsRaw = trim((string) ($r->comments ?? ''));
-                $photoUrl = $this->resolvePhotoUrl((string) ($r->photo_path ?? ''), $storageBase);
+                $evList = ($evidencesByVisit->get((int) $r->id) ?? collect())
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray())
+                    ->values()
+                    ->all();
 
                 $appVisitas[] = [
                     'fecha' => $fecha,
@@ -103,7 +116,8 @@ class GetUltimasVisitasClienteAction
                     'monto' => 0.0,
                     'vendedor' => trim((string) ($r->vendedor ?? '')) ?: null,
                     'ruta' => trim((string) ($r->route ?? '')) ?: $rutaCliente,
-                    'photo_url' => $photoUrl,
+                    'photo_url' => $evList[0]['photo_url'] ?? null,
+                    'evidences' => $evList,
                     'origen' => 'APP',
                 ];
             }
@@ -178,6 +192,7 @@ class GetUltimasVisitasClienteAction
                         'vendedor' => trim((string) ($r->empleado ?? '')) ?: null,
                         'ruta' => $rutaCliente,
                         'photo_url' => null,
+                        'evidences' => [],
                         'origen' => 'ERP',
                     ];
                 }
@@ -236,6 +251,7 @@ class GetUltimasVisitasClienteAction
 
                 $erp['comentario'] = $app['comentario'];
                 $erp['photo_url'] = $app['photo_url'];
+                $erp['evidences'] = $app['evidences'] ?? [];
                 if (empty($erp['ruta']) && !empty($app['ruta'])) {
                     $erp['ruta'] = $app['ruta'];
                 }

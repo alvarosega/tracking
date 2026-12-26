@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Web\Supervisor\Visitas;
 
+use App\Models\VisitEvidence;
 use App\Services\GeoSpatialService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -60,13 +61,18 @@ class GetVisitasAvanceDataAction
                 : $rutasPorCanal;
         }
 
-        // Consultar visitas del día (is_opportunity = 0 con foto)
-        $visitasQuery = DB::table('visitas as v')
+        // Consultar visitas del día (is_opportunity = 0 que tengan evidencias en visit_evidences)
+        $visitasQuery = DB::connection('mysql')->table('visitas as v')
             ->leftJoin('users as u', 'v.user_id', '=', 'u.id')
             ->whereDate('v.visited_at', $fecha)
             ->where('v.is_opportunity', 0)
-            ->whereNotNull('v.photo_path')
-            ->where('v.photo_path', '!=', '')
+            ->whereExists(function ($sub): void {
+                $sub->select(DB::raw(1))
+                    ->from('visit_evidences as ve')
+                    ->whereColumn('ve.visit_id', 'v.id')
+                    ->whereNotNull('ve.photo_path')
+                    ->where('ve.photo_path', '!=', '');
+            })
             ->select([
                 'v.id',
                 'v.client_id',
@@ -76,7 +82,6 @@ class GetVisitasAvanceDataAction
                 'v.latitude as visita_lat',
                 'v.longitude as visita_lng',
                 'v.accuracy',
-                'v.photo_path',
                 'v.visited_at',
                 'u.username as vendedor',
             ])
@@ -91,6 +96,17 @@ class GetVisitasAvanceDataAction
         if ($visitasRaw->isEmpty()) {
             return $emptyResult;
         }
+
+        // Eager loading de evidencias en una sola consulta (evita N+1)
+        $visitIds = $visitasRaw->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $evidencesByVisit = VisitEvidence::query()
+            ->whereIn('visit_id', $visitIds)
+            ->whereNotNull('photo_path')
+            ->where('photo_path', '!=', '')
+            ->orderBy('captured_at')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('visit_id');
 
         // Extraer datos oficiales del cliente desde supervisor.pan_ruteo
         $clientIds = $visitasRaw->pluck('client_id')->unique()->filter()->toArray();
@@ -156,6 +172,12 @@ class GetVisitasAvanceDataAction
                 }
                 $visitaAnteriorAt = $v->visited_at;
 
+                $evList = ($evidencesByVisit->get((int) $v->id) ?? collect())
+                    ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                    ->values()
+                    ->all();
+                $firstEv = $evList[0] ?? null;
+
                 $puntos[] = [
                     'id' => $v->id,
                     'orden' => $orden++,
@@ -173,7 +195,9 @@ class GetVisitasAvanceDataAction
                     'hora' => date('H:i', strtotime((string) $v->visited_at)),
                     'fecha_hora' => $v->visited_at,
                     'delta_minutos' => $deltaMinutos,
-                    'photo_url' => Storage::url($v->photo_path),
+                    'activity_type' => $firstEv['activity_type'] ?? null,
+                    'photo_url' => $firstEv['photo_url'] ?? null,
+                    'evidences' => $evList,
                     'visita_lat' => $visitaLat,
                     'visita_lng' => $visitaLng,
                     'oficial_lat' => $tieneGpsOficial ? $oficialLat : null,

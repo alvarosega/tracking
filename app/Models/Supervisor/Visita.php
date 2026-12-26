@@ -1,12 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models\Supervisor;
 
+use App\Models\VisitEvidence;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Visita extends Model
 {
-    // Conexión a la base de datos de Visitas y Fotos en producción (alva)
+    // Conexión a la base de datos de Visitas y Evidencias en producción (alva)
     protected $connection = 'mysql';
     protected $table = 'visitas';
 
@@ -18,19 +23,24 @@ class Visita extends Model
         'visited_at' => 'datetime',
     ];
 
-    public function getPhotoUrlAttribute(): ?string
+    protected static function booted(): void
     {
-        if (empty($this->photo_path)) {
-            return null;
-        }
+        static::deleting(function (Visita $visita): void {
+            $evidences = $visita->evidences()->get(['id', 'photo_path']);
+            foreach ($evidences as $ev) {
+                $clean = ltrim(str_replace('\\', '/', (string) $ev->photo_path), '/');
+                if (str_starts_with($clean, 'storage/')) {
+                    $clean = substr($clean, 8);
+                }
+                if ($clean !== '' && !str_starts_with($clean, 'http://') && !str_starts_with($clean, 'https://')) {
+                    Storage::disk('public')->delete($clean);
+                }
+            }
+        });
+    }
 
-        if (str_starts_with($this->photo_path, 'http://') || str_starts_with($this->photo_path, 'https://')) {
-            return $this->photo_path;
-        }
-
-        $baseUrl = rtrim(env('STORAGE_BASE_URL', 'https://alvarosega.com/storage'), '/');
-        $path = ltrim($this->photo_path, '/');
-
-        return "{$baseUrl}/{$path}";
+    public function evidences(): HasMany
+    {
+        return $this->hasMany(VisitEvidence::class, 'visit_id')->orderBy('captured_at')->orderBy('id');
     }
 }

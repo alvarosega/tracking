@@ -6,6 +6,7 @@ namespace App\Actions\Web\Supervisor\Preventas;
 
 use App\Models\Supervisor\FactPreventa;
 use App\Models\Visita;
+use App\Models\VisitEvidence;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -233,7 +234,6 @@ class GetPizarraVisualVisitasDataAction
                 'v.latitude',
                 'v.longitude',
                 'v.accuracy',
-                'v.photo_path',
                 'v.visited_at',
                 'v.created_at',
                 'v.is_opportunity',
@@ -241,6 +241,18 @@ class GetPizarraVisualVisitasDataAction
             ])
             ->orderBy('v.visited_at', 'asc')
             ->get();
+
+            $visitIdsPv = $rowsMovil->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $evidencesPvByVisit = !empty($visitIdsPv)
+                ? VisitEvidence::query()
+                    ->whereIn('visit_id', $visitIdsPv)
+                    ->whereNotNull('photo_path')
+                    ->where('photo_path', '!=', '')
+                    ->orderBy('captured_at')
+                    ->orderBy('id')
+                    ->get()
+                    ->groupBy('visit_id')
+                : collect();
 
         $visitasMovilPorRutaCliente = [];
         $visitasMovilFueraPlan = [];
@@ -259,7 +271,11 @@ class GetPizarraVisualVisitasDataAction
                     ? substr($tsMovil, 11, 8)
                     : ($tsMovil instanceof \DateTimeInterface ? $tsMovil->format('H:i:s') : (string)$tsMovil);
             }
-            $fotoUrl = $this->formatearUrlFoto($vm->photo_path);
+            $evListPv = ($evidencesPvByVisit->get((int) $vm->id) ?? collect())
+                ->map(static fn (VisitEvidence $ev): array => $ev->toApiArray(true))
+                ->values()
+                ->all();
+            $fotoUrl = $evListPv[0]['photo_url'] ?? null;
 
             $item = [
                 'id' => $vm->id,

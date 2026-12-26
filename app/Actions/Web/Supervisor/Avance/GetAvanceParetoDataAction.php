@@ -138,14 +138,15 @@ class GetAvanceParetoDataAction
         );
         $fechaMaximaGlobal = max($fActFin, $fLmFin, $fM2Fin, $fM3Fin, $fLyFin);
 
-        // 4. Clientes con fotos y última evidencia fotográfica desde visitas
+        // 4. Clientes con fotos y última evidencia fotográfica desde visit_evidences
         $mapaFotos = [];
         try {
-            $visitasRows = DB::connection('mysql')->table('visitas')
-                ->whereNotNull('photo_path')
-                ->where('photo_path', '!=', '')
-                ->selectRaw('client_id, COUNT(*) as cant_fotos, MAX(visited_at) as ultima_fecha, SUBSTRING_INDEX(GROUP_CONCAT(photo_path ORDER BY visited_at DESC SEPARATOR "###"), "###", 1) as foto_reciente')
-                ->groupBy('client_id')
+            $visitasRows = DB::connection('mysql')->table('visit_evidences as ve')
+                ->join('visitas as v', 've.visit_id', '=', 'v.id')
+                ->whereNotNull('ve.photo_path')
+                ->where('ve.photo_path', '!=', '')
+                ->selectRaw('v.client_id, COUNT(ve.id) as cant_fotos, MAX(COALESCE(ve.captured_at, v.visited_at)) as ultima_fecha, SUBSTRING_INDEX(GROUP_CONCAT(ve.photo_path ORDER BY COALESCE(ve.captured_at, v.visited_at) DESC, ve.id DESC SEPARATOR "###"), "###", 1) as foto_reciente')
+                ->groupBy('v.client_id')
                 ->get();
 
             foreach ($visitasRows as $vr) {
