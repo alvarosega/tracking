@@ -52,12 +52,12 @@ class SupervisorDiasRuteoController extends Controller
 
         $validated = $request->validate([
             'route' => 'required|string|max:50',
-            'day_of_week' => 'nullable|integer|between:1,6',
+            'day_of_week' => 'nullable|integer|between:1,7',
             'dias_visita' => 'nullable|array',
             'dias_visita.*' => 'string|max:20',
             'is_active' => 'nullable|boolean',
             'dias_config' => 'nullable|array',
-            'dias_config.*.day_of_week' => 'required|integer|between:1,6',
+            'dias_config.*.day_of_week' => 'required|integer|between:1,7',
             'dias_config.*.dias_visita' => 'required|array',
             'dias_config.*.dias_visita.*' => 'string|max:20',
             'dias_config.*.is_active' => 'nullable|boolean',

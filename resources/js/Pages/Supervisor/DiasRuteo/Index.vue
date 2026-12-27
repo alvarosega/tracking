@@ -25,7 +25,7 @@
             </span>
           </div>
           <p class="text-xs text-[#6E6E73] mt-0.5">
-            Define qué días de clientes de pan_ruteo se cargan en la app móvil de cada vendedor según el día de trabajo (Lunes a Sábado).
+            Define qué días de clientes de pan_ruteo se cargan en la app móvil de cada vendedor según el día de trabajo (Lunes a Domingo).
           </p>
         </div>
 
@@ -107,7 +107,7 @@
             <tbody v-if="loading" class="divide-y divide-[#E5E5EA]">
               <tr v-for="n in 5" :key="n" class="animate-pulse">
                 <td class="py-3 px-3.5"><div class="h-4 bg-[#EFEFF4] rounded w-28"></div></td>
-                <td v-for="i in 6" :key="i" class="py-3 px-2 text-center">
+                <td v-for="i in 7" :key="i" class="py-3 px-2 text-center">
                   <div class="h-7 bg-[#EFEFF4] rounded w-24 mx-auto"></div>
                 </td>
                 <td class="py-3 px-3 text-right"><div class="h-6 bg-[#EFEFF4] rounded w-14 ml-auto"></div></td>
@@ -208,7 +208,7 @@
             <!-- Empty State -->
             <tbody v-else>
               <tr>
-                <td :colspan="8" class="p-8 text-center text-xs text-[#86868B]">
+                <td :colspan="9" class="p-8 text-center text-xs text-[#86868B]">
                   No se encontraron rutas con los filtros aplicados.
                 </td>
               </tr>
@@ -462,6 +462,7 @@ const diasSemana = [
   { id: 4, name: 'Jueves' },
   { id: 5, name: 'Viernes' },
   { id: 6, name: 'Sábado' },
+  { id: 7, name: 'Domingo' },
 ];
 
 const CANAL_COLORS = {
@@ -572,7 +573,7 @@ const modalEdicion = ref({
 
 function abrirModalEdicion(rutaObj, diaEspecifico = null) {
   const formInit = {};
-  for (let dow = 1; dow <= 6; dow++) {
+  for (let dow = 1; dow <= 7; dow++) {
     const diaConf = rutaObj.dias?.[dow];
     formInit[dow] = diaConf?.dias_visita ? [...diaConf.dias_visita] : [getNombreDia(dow)];
   }
@@ -662,7 +663,7 @@ async function guardarCambiosModal() {
     dias_config: [],
   };
 
-  for (let dow = 1; dow <= 6; dow++) {
+  for (let dow = 1; dow <= 7; dow++) {
     payload.dias_config.push({
       day_of_week: dow,
       dias_visita: modalEdicion.value.formDias[dow] || [getNombreDia(dow)],

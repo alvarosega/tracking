@@ -16,6 +16,7 @@ class UpdateRouteVisitDaysAction
         4 => 'Jueves',
         5 => 'Viernes',
         6 => 'Sábado',
+        7 => 'Domingo',
     ];
 
     /**
@@ -78,7 +79,7 @@ class UpdateRouteVisitDaysAction
         DB::transaction(function () use ($route, $diasConfig, $userId, &$resultado) {
             foreach ($diasConfig as $conf) {
                 $dow = (int) ($conf['day_of_week'] ?? 0);
-                if ($dow < 1 || $dow > 6) {
+                if ($dow < 1 || $dow > 7) {
                     continue;
                 }
 
