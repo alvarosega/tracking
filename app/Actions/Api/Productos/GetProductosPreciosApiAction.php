@@ -44,6 +44,7 @@ class GetProductosPreciosApiAction
                 'dp.producto_norm',
                 DB::raw('MIN(dp.producto_unificado) as producto'),
                 DB::raw("COALESCE(MAX(NULLIF(TRIM(dp.categoria), '')), 'SIN CATEGORÍA') as categoria"),
+                DB::raw("MAX(NULLIF(TRIM(dp.codigo_barra), '')) as codigo_barra"),
                 DB::raw('MAX(pp.precio_lista) as precio_lista'),
                 DB::raw('MAX(pp.precio_marcaje) as precio_marcaje'),
             ])
@@ -85,6 +86,9 @@ class GetProductosPreciosApiAction
             $productos[] = [
                 'producto' => (string) $r->producto,
                 'categoria' => (string) $r->categoria,
+                'codigo_barra' => $r->codigo_barra !== null && trim((string) $r->codigo_barra) !== ''
+                    ? trim((string) $r->codigo_barra)
+                    : null,
                 'precio_lista' => $r->precio_lista !== null ? round((float) $r->precio_lista, 2) : null,
                 'precio_marcaje' => $r->precio_marcaje !== null ? round((float) $r->precio_marcaje, 2) : null,
             ];

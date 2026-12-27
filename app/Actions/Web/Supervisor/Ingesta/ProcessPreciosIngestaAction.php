@@ -108,19 +108,35 @@ class ProcessPreciosIngestaAction
         }
 
         $conn = DB::connection('supervisor');
-        $existentesMap = array_flip(
-            $conn->table('dim_productos_precios')->pluck('producto_norm')->map(fn ($v) => (string) $v)->all()
-        );
+        $existentesRows = $conn->table('dim_productos_precios')
+            ->select(['producto_norm', 'precio_lista', 'precio_marcaje'])
+            ->get();
+
+        $existentesMap = [];
+        foreach ($existentesRows as $er) {
+            $existentesMap[(string) $er->producto_norm] = [
+                'precio_lista' => $er->precio_lista !== null ? (float) $er->precio_lista : null,
+                'precio_marcaje' => $er->precio_marcaje !== null ? (float) $er->precio_marcaje : null,
+            ];
+        }
 
         $nuevos = 0;
         $modificados = 0;
-        foreach (array_keys($dedup) as $normKey) {
+        foreach ($dedup as $normKey => &$item) {
             if (isset($existentesMap[$normKey])) {
                 $modificados++;
+                // Conservar el precio previo en BD si el archivo solo trajo una de las dos columnas
+                if ($item['precio_lista'] === null && $existentesMap[$normKey]['precio_lista'] !== null) {
+                    $item['precio_lista'] = $existentesMap[$normKey]['precio_lista'];
+                }
+                if ($item['precio_marcaje'] === null && $existentesMap[$normKey]['precio_marcaje'] !== null) {
+                    $item['precio_marcaje'] = $existentesMap[$normKey]['precio_marcaje'];
+                }
             } else {
                 $nuevos++;
             }
         }
+        unset($item);
 
         foreach (array_chunk(array_values($dedup), 300) as $chunk) {
             $conn->table('dim_productos_precios')->upsert(

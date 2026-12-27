@@ -127,8 +127,6 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
         });
     }
 
-    // Catálogo de precios unificados por producto (precio_lista y precio_marcaje)
+    // Módulo independiente: Catálogo de precios unificados por producto (precio_lista, precio_marcaje y codigo_barra)
     Route::match(['get', 'post'], '/productos/precios', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
-    Route::match(['get', 'post'], '/producto/precio', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
-    Route::match(['get', 'post'], '/precios', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
 });
