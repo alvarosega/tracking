@@ -1,19 +1,19 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Clientes Cercanos">
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-900 font-sans text-slate-900">
+    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-transparent font-sans text-[#1D1D1F]">
       <!-- ========================================== -->
       <!-- MOBILE HEADER (< md): 3 FILAS COMPACTAS   -->
       <!-- ========================================== -->
-      <div class="flex md:hidden flex-col gap-2 p-2 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shrink-0 relative z-30 shadow-2xs">
+      <div class="flex md:hidden flex-col gap-2 p-2 apple-glass-card border-b border-white/80 shrink-0 relative z-30 shadow-2xs">
         <!-- Fila 1: [ Mapa | Lista (N) ] a la izquierda y Boton Filtros/Fronteras + Puntos en radio -->
         <div class="flex items-center justify-between gap-1.5">
           <!-- Selector Vista Mapa / Lista -->
-          <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200 shrink-0">
+          <div class="inline-flex p-0.5 bg-black/[0.04] rounded-[10px] border border-black/[0.05] shrink-0">
             <button
               type="button"
               @click="vistaMovil = 'mapa'"
-              class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1"
-              :class="vistaMovil === 'mapa' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900'"
+              class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1"
+              :class="vistaMovil === 'mapa' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934a1.12 1.12 0 01-1.006 0L9.503 3.31a1.12 1.12 0 00-1.006 0L3.623 5.748A1.125 1.125 0 003 6.754v12.37c0 .836.88 1.38 1.628 1.006l3.869-1.934a1.12 1.12 0 011.006 0l4.994 2.497a1.12 1.12 0 001.006 0z" />
@@ -23,8 +23,8 @@
             <button
               type="button"
               @click="vistaMovil = 'lista'"
-              class="px-2.5 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1"
-              :class="vistaMovil === 'lista' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900'"
+              class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1"
+              :class="vistaMovil === 'lista' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
@@ -38,19 +38,19 @@
             <button
               type="button"
               @click="drawerFiltrosMovil = true"
-              class="h-7 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer shadow-2xs transition-all"
+              class="h-7 px-2.5 apple-control-pill text-[#1D1D1F] rounded-[10px] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all"
               title="Ajustar radio, canal, rutas y fronteras"
             >
-              <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
               </svg>
               <span>Filtros</span>
-              <span v-if="verFronterasRutas || filtroCanales.length > 0 || filtroRutas.length > 0" class="w-2 h-2 rounded-full bg-sky-500"></span>
+              <span v-if="verFronterasRutas || filtroCanales.length > 0 || filtroRutas.length > 0" class="w-2 h-2 rounded-full bg-[#0071E3]"></span>
             </button>
 
-            <div class="h-7 px-2 bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1 text-xs font-mono font-bold text-slate-900 shadow-2xs">
-              <span class="text-slate-400 font-normal text-[10px]">Radio:</span>
-              <span class="tabular-nums text-xs">{{ clientesFiltrados.length }}</span>
+            <div class="h-7 px-2.5 apple-control-pill rounded-[10px] flex items-center gap-1 text-[11px] font-mono font-bold text-[#1D1D1F]">
+              <span class="text-[#86868B] font-sans font-bold uppercase text-[9px]">Radio:</span>
+              <span class="tabular-nums text-[11px] text-[#0071E3]">{{ clientesFiltrados.length }}</span>
             </div>
           </div>
         </div>
@@ -62,11 +62,11 @@
             type="button"
             @click="obtenerUbicacionActual"
             :disabled="obteniendoGps"
-            class="h-8 w-8 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200 rounded-lg flex items-center justify-center transition-all shrink-0 disabled:opacity-50 cursor-pointer shadow-2xs"
+            class="h-8 w-8 apple-control-pill text-[#1D1D1F] rounded-[10px] flex items-center justify-center transition-all shrink-0 disabled:opacity-50 cursor-pointer"
             title="Usar mi ubicacion GPS"
           >
             <span v-if="obteniendoGps" class="w-3 h-3 rounded-full bg-amber-500 animate-ping"></span>
-            <svg v-else class="w-4 h-4 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg v-else class="w-4 h-4 text-[#0071E3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
             </svg>
@@ -79,13 +79,13 @@
               v-model="inputEnlaceMaps"
               @keydown.enter.prevent="resolverEnlaceMaps"
               placeholder="Enlace Maps o coords..."
-              class="w-full h-8 pl-2.5 pr-10 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-800 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:ring-1 focus:ring-sky-500 transition-all"
+              class="w-full h-8 pl-2.5 pr-10 apple-control-pill rounded-[10px] text-xs font-mono text-[#1D1D1F] placeholder:text-[#86868B] placeholder:font-sans focus:outline-none focus:ring-1 focus:ring-[#0071E3] transition-all"
             />
             <button
               type="button"
               @click="resolverEnlaceMaps"
               :disabled="resolviendoEnlace || !inputEnlaceMaps.trim()"
-              class="absolute right-1 h-6 px-2 bg-sky-600 hover:bg-sky-500 text-white rounded text-[10px] font-bold transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center"
+              class="absolute right-1 h-6 px-2.5 bg-[#0071E3] hover:bg-[#0077ED] text-white rounded-[7px] text-[10px] font-bold transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center"
             >
               <span v-if="resolviendoEnlace" class="w-2.5 h-2.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <span v-else>Ir</span>
@@ -96,7 +96,7 @@
           <select
             v-model="radioSeleccionado"
             @change="seleccionarRadio(Number(radioSeleccionado))"
-            class="h-8 px-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 cursor-pointer shrink-0"
+            class="h-8 px-2 apple-control-pill rounded-[10px] text-[11px] font-mono font-bold text-[#1D1D1F] cursor-pointer shrink-0 focus:outline-none"
           >
             <option v-for="r in opcionesRadio" :key="r.valor" :value="r.valor">{{ r.etiqueta }}</option>
           </select>
@@ -173,7 +173,7 @@
       <!-- ========================================== -->
       <!-- DESKTOP HEADER (>= md): 1 FILA COMPLETA   -->
       <!-- ========================================== -->
-      <div class="hidden md:flex bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2 items-center justify-between gap-2 shrink-0 relative z-30">
+      <div class="hidden md:flex apple-glass-card border-b border-white/80 px-4 py-2 items-center justify-between gap-2 shrink-0 relative z-30">
         <!-- Backdrop para cerrar popovers al hacer click fuera -->
         <div
           v-if="menuAbierto"
@@ -187,17 +187,17 @@
             type="button"
             @click="obtenerUbicacionActual"
             :disabled="obteniendoGps"
-            class="h-8 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-900 border border-slate-200/90 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 disabled:opacity-50 cursor-pointer shadow-2xs"
+            class="px-2.5 py-1.5 apple-control-pill text-[#1D1D1F] hover:text-[#0071E3] rounded-[10px] text-[11px] font-bold flex items-center gap-1.5 transition-all shrink-0 disabled:opacity-50 cursor-pointer"
             title="Usar ubicacion GPS del dispositivo"
           >
-            <span class="w-2 h-2 rounded-full" :class="obteniendoGps ? 'bg-amber-500 animate-ping' : 'bg-sky-500'"></span>
+            <span class="w-2 h-2 rounded-full" :class="obteniendoGps ? 'bg-amber-500 animate-ping' : 'bg-[#0071E3]'"></span>
             <span class="whitespace-nowrap">{{ obteniendoGps ? 'Localizando...' : 'Mi Ubicacion' }}</span>
           </button>
 
           <!-- Buscador / Pegar Enlace de Google Maps o Coordenadas -->
           <div class="relative flex items-center h-8 shrink-0">
-            <div class="absolute left-2.5 text-slate-400 pointer-events-none flex items-center">
-              <svg class="w-3.5 h-3.5 text-rose-500" fill="currentColor" viewBox="0 0 24 24">
+            <div class="absolute left-2.5 text-[#86868B] pointer-events-none flex items-center">
+              <svg class="w-3.5 h-3.5 text-[#C9342C]" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
               </svg>
             </div>
@@ -206,14 +206,14 @@
               v-model="inputEnlaceMaps"
               @keydown.enter.prevent="resolverEnlaceMaps"
               placeholder="Enlace Maps o coords..."
-              class="h-8 pl-8 pr-12 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200/90 rounded-lg text-xs font-mono text-slate-800 placeholder:text-slate-400 placeholder:font-sans focus:outline-none focus:ring-1 focus:ring-sky-500 w-48 lg:w-56 transition-all"
+              class="h-8 pl-8 pr-12 apple-control-pill rounded-[10px] text-[11px] font-mono text-[#1D1D1F] placeholder:text-[#86868B] placeholder:font-sans focus:outline-none focus:ring-1 focus:ring-[#0071E3] w-48 lg:w-56 transition-all"
               title="Pega enlaces de Google Maps o coordenadas (-16.505, -68.165)"
             />
             <button
               type="button"
               @click="resolverEnlaceMaps"
               :disabled="resolviendoEnlace || !inputEnlaceMaps.trim()"
-              class="absolute right-1 h-6 px-2 bg-sky-600 hover:bg-sky-500 text-white rounded text-[10px] font-bold transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1"
+              class="absolute right-1 h-6 px-2.5 bg-[#0071E3] hover:bg-[#0077ED] text-white rounded-[7px] text-[10px] font-bold transition-all disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1 shadow-[0_2px_6px_rgba(0,113,227,0.3)]"
             >
               <span v-if="resolviendoEnlace" class="w-2.5 h-2.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <span>{{ resolviendoEnlace ? '' : 'Ir' }}</span>

@@ -1,22 +1,22 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Clientes Duplicados">
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-100/60 font-sans text-slate-900 select-none">
+    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-transparent font-sans text-[#1D1D1F] select-none">
       <!-- ============================================================== -->
-      <!-- CABECERA PRINCIPAL: FILTROS, MODOS Y METRICAS (SOBRIA)         -->
+      <!-- CABECERA PRINCIPAL: FILTROS, MODOS Y METRICAS (APPLE GLASS)    -->
       <!-- ============================================================== -->
-      <div class="bg-white border-b border-slate-200 px-3 sm:px-4 py-2 shrink-0 relative z-20 space-y-2">
+      <div class="apple-glass-card border-b border-white/80 px-3 sm:px-4 py-2 shrink-0 relative z-20 space-y-2">
         <!-- Fila 1: Selector de Modo Segmentado + Metricas Resumen -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <!-- Segmented Tab de Modo -->
-          <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200/80 text-[11px] shrink-0 max-w-full overflow-x-auto custom-scroll gap-0.5">
+          <div class="inline-flex p-0.5 bg-black/[0.04] rounded-[10px] border border-black/[0.05] text-[11px] shrink-0 max-w-full overflow-x-auto custom-scroll gap-0.5">
             <button
               type="button"
               @click="cambiarModo('TODOS')"
-              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'TODOS' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-[8px] font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'TODOS' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
             >
               <span>Todos</span>
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'TODOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'TODOS' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#6E6E73]'">
                 {{ totalGruposTodos }}
               </span>
             </button>
@@ -24,13 +24,13 @@
             <button
               type="button"
               @click="cambiarModo('CRITICOS')"
-              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'CRITICOS' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-[8px] font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'CRITICOS' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
               title="Misma ubicación física y coincidencia de datos (NIT/Nombre/Tel)"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#C9342C]"></span>
               <span>Críticos</span>
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'CRITICOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'CRITICOS' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#6E6E73]'">
                 {{ conteoMismaUbicacionYDatos }}
               </span>
             </button>
@@ -38,13 +38,13 @@
             <button
               type="button"
               @click="cambiarModo('DATOS')"
-              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'DATOS' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-[8px] font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'DATOS' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
               title="Coincidencia de Nombre, NIT, CI, Teléfono o Factura"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
               <span>Por Datos</span>
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'DATOS' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'DATOS' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#6E6E73]'">
                 {{ conteoMismosDatos }}
               </span>
             </button>
@@ -52,94 +52,94 @@
             <button
               type="button"
               @click="cambiarModo('UBICACION')"
-              class="px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
-              :class="filtroModo === 'UBICACION' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'"
+              class="px-2.5 py-1 rounded-[8px] font-medium transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+              :class="filtroModo === 'UBICACION' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
               title="Colisiones de coordenadas en el radio establecido"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#86868B]"></span>
               <span>Geolocalización</span>
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-mono font-semibold" :class="filtroModo === 'UBICACION' ? 'bg-slate-900 text-white' : 'bg-slate-200/70 text-slate-600'">
+              <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold" :class="filtroModo === 'UBICACION' ? 'bg-[#0071E3] text-white' : 'bg-black/[0.06] text-[#6E6E73]'">
                 {{ conteoMismaUbicacion }}
               </span>
             </button>
           </div>
 
-          <!-- Metricas Resumen Sobrias -->
+          <!-- Metricas Resumen -->
           <div class="hidden md:flex items-center gap-2 text-[11px] font-mono">
-            <div class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-600">
-              <span class="text-slate-400 font-sans">Clientes</span>
-              <span class="font-bold text-slate-900 tabular-nums">{{ totalClientesImplicados }}</span>
+            <div class="px-2.5 py-1 apple-control-pill rounded-[10px] flex items-center gap-1.5 text-[#6E6E73]">
+              <span class="text-[#86868B] font-sans text-[9.5px] uppercase font-bold tracking-wider">Clientes</span>
+              <span class="font-bold text-[#1D1D1F] tabular-nums">{{ totalClientesImplicados }}</span>
             </div>
-            <div class="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-600">
-              <span class="text-slate-400 font-sans">Ventas {{ periodoLabel ? `(${periodoLabel})` : 'Mes' }}</span>
-              <span class="font-bold text-slate-900 tabular-nums">Bs. {{ ventaMtdTotalAuditada }}</span>
+            <div class="px-2.5 py-1 apple-control-pill rounded-[10px] flex items-center gap-1.5 text-[#6E6E73]">
+              <span class="text-[#86868B] font-sans text-[9.5px] uppercase font-bold tracking-wider">Ventas {{ periodoLabel ? `(${periodoLabel})` : 'Mes' }}</span>
+              <span class="font-bold text-[#0071E3] tabular-nums">Bs. {{ ventaMtdTotalAuditada }}</span>
             </div>
             <button
               v-if="propuestasPendientes.length > 0"
               type="button"
               @click="mostrarPanelPropuestas = true"
-              class="px-2.5 py-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1.5 text-slate-700 cursor-pointer transition-colors"
+              class="px-2.5 py-1 bg-[#FFF5E5] hover:bg-amber-100 border border-[#B25E00]/20 rounded-[10px] flex items-center gap-1.5 text-[#B25E00] cursor-pointer transition-colors"
               title="Ver bandeja de propuestas"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-              <span class="font-bold text-slate-900 tabular-nums">{{ propuestasPendientes.length }}</span>
-              <span class="text-slate-500 font-sans text-[10.5px]">propuestas</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#B25E00]"></span>
+              <span class="font-bold tabular-nums">{{ propuestasPendientes.length }}</span>
+              <span class="font-sans font-semibold text-[10.5px]">propuestas</span>
             </button>
           </div>
         </div>
 
         <!-- Fila 2: Parametros de Auditoria (Desktop y Acceso Movil) -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-black/[0.06] text-[11px]">
           <!-- Controles en Desktop -->
-          <div class="hidden sm:flex flex-wrap items-center gap-2">
+          <div class="hidden sm:flex flex-wrap items-center gap-1.5">
             <!-- Selector Multicanal -->
             <div class="relative inline-block text-left" ref="canalDropdownRef">
               <button
                 type="button"
                 @click="menuCanalAbierto = !menuCanalAbierto; menuRutaAbierto = false"
-                class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer font-medium text-slate-800 shadow-2xs transition-colors"
+                class="px-2.5 py-1 apple-control-pill rounded-[10px] flex items-center gap-1.5 cursor-pointer font-semibold text-[#1D1D1F] transition-colors"
               >
-                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Canal</span>
-                <span class="font-semibold text-slate-900">{{ etiquetaCanales }}</span>
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
+                <span class="font-bold text-[#0071E3]">{{ etiquetaCanales }}</span>
+                <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
 
               <div
                 v-if="menuCanalAbierto"
-                class="absolute top-full left-0 mt-1 w-56 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50 space-y-1"
+                class="absolute top-full left-0 mt-1.5 w-56 glass-dropdown rounded-[14px] shadow-float p-2 z-50 space-y-1"
               >
-                <div class="flex items-center justify-between pb-1 border-b border-slate-100 px-1 text-[10px]">
-                  <span class="font-bold text-slate-400 uppercase">Canales</span>
+                <div class="flex items-center justify-between pb-1.5 border-b border-black/[0.06] px-1 text-[10px]">
+                  <span class="font-bold text-[#86868B] uppercase">Canales</span>
                   <div class="flex items-center gap-1.5">
                     <button type="button" @click="seleccionarSoloTDB" class="text-purple-600 hover:underline cursor-pointer font-bold">Solo TDB</button>
-                    <span class="text-slate-300">|</span>
-                    <button type="button" @click="seleccionarTodosCanales" class="text-sky-600 hover:underline cursor-pointer font-bold">Todos</button>
-                    <span class="text-slate-300">|</span>
-                    <button type="button" @click="limpiarCanales" class="text-slate-500 hover:underline cursor-pointer">Limpiar</button>
+                    <span class="text-black/20">|</span>
+                    <button type="button" @click="seleccionarTodosCanales" class="text-[#0071E3] hover:underline cursor-pointer font-bold">Todos</button>
+                    <span class="text-black/20">|</span>
+                    <button type="button" @click="limpiarCanales" class="text-[#6E6E73] hover:underline cursor-pointer">Limpiar</button>
                   </div>
                 </div>
                 <div class="max-h-44 overflow-y-auto custom-scroll space-y-0.5">
                   <label
                     v-for="c in canalesDisponibles"
                     :key="c"
-                    class="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-slate-50 cursor-pointer text-xs"
+                    class="flex items-center gap-2 px-1.5 py-1 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px]"
                   >
                     <input
                       type="checkbox"
                       :value="c"
                       v-model="canalesSeleccionados"
-                      class="rounded border-slate-300 text-sky-600 focus:ring-0 cursor-pointer"
+                      class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer"
                     />
-                    <span class="text-slate-800 font-medium">{{ c }}</span>
+                    <span class="text-[#1D1D1F] font-semibold">{{ c }}</span>
                   </label>
                 </div>
-                <div class="pt-1 border-t border-slate-100 flex justify-end">
+                <div class="pt-1.5 border-t border-black/[0.06] flex justify-end">
                   <button
                     type="button"
                     @click="menuCanalAbierto = false; ejecutarAuditoriaDuplicados()"
-                    class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-bold cursor-pointer"
+                    class="px-3 py-1 bg-[#0071E3] hover:bg-[#0077ED] text-white rounded-[8px] text-[10px] font-bold cursor-pointer"
                   >
                     Aplicar
                   </button>
@@ -152,25 +152,25 @@
               <button
                 type="button"
                 @click="menuRutaAbierto = !menuRutaAbierto; menuCanalAbierto = false"
-                class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg flex items-center gap-1.5 cursor-pointer font-medium text-slate-800 shadow-2xs transition-colors"
+                class="px-2.5 py-1 apple-control-pill rounded-[10px] flex items-center gap-1.5 cursor-pointer font-semibold text-[#1D1D1F] transition-colors"
               >
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Ruta:</span>
-                <span class="font-bold text-slate-700">{{ etiquetaRutas }}</span>
-                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Ruta:</span>
+                <span class="font-bold text-[#0071E3]">{{ etiquetaRutas }}</span>
+                <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
 
               <div
                 v-if="menuRutaAbierto"
-                class="absolute top-full left-0 mt-1 w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50 space-y-1.5"
+                class="absolute top-full left-0 mt-1.5 w-64 glass-dropdown rounded-[14px] shadow-float p-2 z-50 space-y-1.5"
               >
-                <div class="flex items-center justify-between pb-1 border-b border-slate-100 px-1 text-[10px]">
-                  <span class="font-bold text-slate-400 uppercase">Rutas ({{ rutasDisponibles.length }})</span>
+                <div class="flex items-center justify-between pb-1.5 border-b border-black/[0.06] px-1 text-[10px]">
+                  <span class="font-bold text-[#86868B] uppercase">Rutas ({{ rutasDisponibles.length }})</span>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" @click="seleccionarTodasRutas" class="text-sky-600 hover:underline cursor-pointer font-bold">Todas</button>
-                    <span class="text-slate-300">|</span>
-                    <button type="button" @click="limpiarRutas" class="text-slate-500 hover:underline cursor-pointer">Limpiar</button>
+                    <button type="button" @click="seleccionarTodasRutas" class="text-[#0071E3] hover:underline cursor-pointer font-bold">Todas</button>
+                    <span class="text-black/20">|</span>
+                    <button type="button" @click="limpiarRutas" class="text-[#6E6E73] hover:underline cursor-pointer">Limpiar</button>
                   </div>
                 </div>
 
@@ -180,9 +180,9 @@
                     type="text"
                     v-model="filtroTextoRuta"
                     placeholder="Buscar ruta..."
-                    class="w-full h-7 pl-6 pr-2 bg-slate-50 border border-slate-200 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-sky-500 font-mono"
+                    class="w-full h-7 pl-6 pr-2 bg-[#F5F5F7] border border-black/[0.08] rounded-[8px] text-[11px] focus:outline-none focus:ring-1 focus:ring-[#0071E3] font-mono"
                   />
-                  <svg class="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg class="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                   </svg>
                 </div>
@@ -191,29 +191,29 @@
                   <label
                     v-for="r in rutasFiltradasEnDropdown"
                     :key="r.ruta"
-                    class="flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-50 cursor-pointer text-xs"
+                    class="flex items-center justify-between px-1.5 py-1 rounded-[8px] hover:bg-blue-500/10 cursor-pointer text-[11px]"
                   >
                     <div class="flex items-center gap-1.5 min-w-0">
                       <input
                         type="checkbox"
                         :value="r.ruta"
                         v-model="rutasSeleccionadas"
-                        class="rounded border-slate-300 text-sky-600 focus:ring-0 cursor-pointer"
+                        class="rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer"
                       />
-                      <span class="text-slate-800 font-mono font-bold">{{ r.ruta }}</span>
+                      <span class="text-[#1D1D1F] font-mono font-bold">{{ r.ruta }}</span>
                     </div>
-                    <span class="text-[9.5px] font-mono text-slate-400 bg-slate-100 px-1 py-0.2 rounded">{{ r.canal }}</span>
+                    <span class="text-[9.5px] font-mono text-[#6E6E73] bg-black/[0.05] px-1.5 py-0.2 rounded">{{ r.canal }}</span>
                   </label>
-                  <div v-if="rutasFiltradasEnDropdown.length === 0" class="text-center py-3 text-slate-400 text-xs">
+                  <div v-if="rutasFiltradasEnDropdown.length === 0" class="text-center py-3 text-[#86868B] text-xs">
                     Sin coincidencias
                   </div>
                 </div>
 
-                <div class="pt-1 border-t border-slate-100 flex justify-end">
+                <div class="pt-1.5 border-t border-black/[0.06] flex justify-end">
                   <button
                     type="button"
                     @click="menuRutaAbierto = false; ejecutarAuditoriaDuplicados()"
-                    class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-bold cursor-pointer"
+                    class="px-3 py-1 bg-[#0071E3] hover:bg-[#0077ED] text-white rounded-[8px] text-[10px] font-bold cursor-pointer"
                   >
                     Aplicar
                   </button>
@@ -222,12 +222,12 @@
             </div>
 
             <!-- Selector de Radio en Metros -->
-            <div class="flex items-center h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono shadow-2xs">
-              <span class="text-slate-400 mr-1.5 font-sans text-[10px] uppercase font-bold tracking-wider">Radio:</span>
+            <div class="flex items-center px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-mono">
+              <span class="text-[#86868B] mr-1.5 font-sans text-[9px] uppercase font-bold tracking-wider">Radio:</span>
               <select
                 v-model="radioMetros"
                 @change="ejecutarAuditoriaDuplicados"
-                class="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer text-xs"
+                class="bg-transparent font-bold text-[#1D1D1F] focus:outline-none cursor-pointer text-[11px]"
               >
                 <option :value="5">5 m</option>
                 <option :value="10">10 m</option>
@@ -238,12 +238,12 @@
             </div>
 
             <!-- Selector de Periodo de Ventas (Referencial) -->
-            <div v-if="mesesDisponibles.length > 0" class="flex items-center h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono shadow-2xs">
-              <span class="text-slate-400 mr-1.5 font-sans text-[10px] uppercase font-bold tracking-wider">Ventas:</span>
+            <div v-if="mesesDisponibles.length > 0" class="flex items-center px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-mono">
+              <span class="text-[#86868B] mr-1.5 font-sans text-[9px] uppercase font-bold tracking-wider">Ventas:</span>
               <select
                 v-model="periodoSeleccionado"
                 @change="ejecutarAuditoriaDuplicados"
-                class="bg-transparent font-bold text-slate-900 focus:outline-none cursor-pointer text-xs"
+                class="bg-transparent font-bold text-[#1D1D1F] focus:outline-none cursor-pointer text-[11px]"
                 title="Periodo referencial de ventas desde fact_ventas"
               >
                 <option v-for="m in mesesDisponibles" :key="m.periodo" :value="m.periodo">
@@ -257,13 +257,13 @@
               type="button"
               @click="ejecutarAuditoriaDuplicados"
               :disabled="cargando"
-              class="h-8 px-3.5 bg-slate-900 hover:bg-black text-white rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              class="px-3.5 py-1.5 bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white rounded-[10px] text-[11px] font-semibold transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
-              <svg v-if="cargando" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <svg v-if="cargando" class="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
               </svg>
-              <svg v-else class="w-3.5 h-3.5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg v-else class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
               </svg>
               <span>{{ cargando ? 'Rastreando...' : 'Auditar' }}</span>
@@ -275,13 +275,13 @@
             <button
               type="button"
               @click="drawerFiltrosMovil = true"
-              class="h-8 px-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer shadow-2xs shrink-0"
+              class="h-8 px-2.5 apple-control-pill text-[#1D1D1F] rounded-[10px] text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
               </svg>
               <span>Filtros</span>
-              <span class="px-1.5 py-0.2 bg-sky-100 text-sky-800 font-bold font-mono rounded text-[9.5px]">
+              <span class="px-1.5 py-0.2 bg-[#0071E3]/10 text-[#0071E3] font-bold font-mono rounded text-[9.5px]">
                 {{ radioMetros }}m
               </span>
             </button>

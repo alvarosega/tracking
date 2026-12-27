@@ -1,10 +1,8 @@
 <template>
-  <SupervisorLayout title="Auditoría | Cambios Pendientes de Ruteo">
-    <div class="space-y-3 max-w-full font-sans select-none pb-12">
-      <AuditoriaSubTabs active-tab="pendientes" />
-
-      <!-- PANEL PRINCIPAL DE CONTROL Y FILTROS -->
-      <div class="sticky top-0 z-30 apple-glass-card rounded-[16px] p-3 space-y-2.5 shadow-sm border border-white/70">
+  <SupervisorLayout title="Saneamiento | Cambios Pendientes">
+    <div class="space-y-2.5 max-w-full font-sans select-none pb-12">
+      <!-- PANEL PRINCIPAL DE CONTROL Y FILTROS (ESTILO AVANCE KPIs) -->
+      <div class="sticky top-0 z-30 apple-glass-card rounded-[14px] p-2 sm:p-2.5 space-y-2">
         
         <!-- FILA 1: CATEGORÍAS DE CAMBIO (CHIPS INTERACTIVOS CON CONTEOS EN VIVO) -->
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-touch pb-0.5">

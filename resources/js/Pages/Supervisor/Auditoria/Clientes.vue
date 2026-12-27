@@ -1,21 +1,19 @@
 <template>
-  <SupervisorLayout title="Auditoría | Matriz de Cambios">
-    <div class="space-y-3 max-w-full font-sans select-none pb-12">
-      <AuditoriaSubTabs active-tab="clientes" />
-
-      <!-- BARRA DE FILTROS MINIMALISTA (ESTILO PIZARRA UNILEVER) -->
-      <div class="sticky top-0 z-30 apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-white/80 shadow-xs space-y-2">
+  <SupervisorLayout title="Saneamiento | Matriz de Cambios">
+    <div class="space-y-2.5 max-w-full font-sans select-none pb-12">
+      <!-- BARRA DE FILTROS UNIFICADA (ESTILO AVANCE KPIs) -->
+      <div class="sticky top-0 z-30 apple-glass-card rounded-[14px] p-2 sm:p-2.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           
           <!-- Filtros de Selección Rápida -->
           <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <!-- Canal -->
-            <div class="flex items-center gap-1 apple-control-pill rounded-[8px] px-2 py-1 text-[11px]">
-              <span class="text-[9px] font-bold text-[#86868B] uppercase">Canal:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px]">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
               <select
                 v-model="filtros.canal"
                 @change="onCanalChange"
-                class="bg-transparent text-[11px] font-semibold text-[#1D1D1F] focus:outline-none cursor-pointer"
+                class="bg-transparent text-[11px] font-bold text-[#0071E3] focus:outline-none cursor-pointer"
               >
                 <option value="TODOS">Todos</option>
                 <option v-for="c in canales" :key="c" :value="c">{{ c }}</option>

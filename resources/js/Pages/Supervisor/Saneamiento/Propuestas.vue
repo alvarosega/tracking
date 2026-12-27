@@ -1,20 +1,18 @@
 <template>
   <SupervisorLayout title="Saneamiento | Historial de Propuestas">
-    <div class="space-y-3 font-sans select-none pb-8">
-      <SaneamientoSubTabs active-tab="propuestas" />
-
-      <!-- Barra de Filtros, Búsqueda y Acciones Masivas -->
-      <div class="apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-black/[0.06] bg-white/80 shadow-2xs space-y-2.5">
+    <div class="space-y-2.5 font-sans select-none pb-8">
+      <!-- Barra de Filtros, Búsqueda y Acciones Masivas (Estilo Avance KPIs) -->
+      <div class="apple-glass-card rounded-[14px] p-2 sm:p-2.5 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <!-- Filtro de Tipo de Hallazgo -->
-            <div class="flex items-center gap-1.5 apple-control-pill rounded-[9px] px-2.5 py-1">
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Hallazgo:</span>
               <select
                 v-model="filtroTipo"
                 @change="cargarPropuestas"
-                class="bg-transparent font-bold text-[#1D1D1F] focus:outline-none cursor-pointer"
+                class="bg-transparent font-bold text-[#0071E3] focus:outline-none cursor-pointer"
               >
                 <option value="TODOS">Todos los hallazgos</option>
                 <option value="INTRUSO_FRONTERA">Intrusos en frontera</option>
@@ -27,7 +25,7 @@
             </div>
 
             <!-- Filtro de Estado -->
-            <div class="flex items-center gap-1.5 apple-control-pill rounded-[9px] px-2.5 py-1">
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Estado:</span>
               <select
                 v-model="filtroEstado"
@@ -42,7 +40,7 @@
             </div>
 
             <!-- Filtro de Ruta -->
-            <div class="flex items-center gap-1.5 apple-control-pill rounded-[9px] px-2.5 py-1" v-if="rutasDisponibles.length > 0">
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1" v-if="rutasDisponibles.length > 0">
               <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Ruta:</span>
               <select
                 v-model="filtroRuta"
@@ -63,7 +61,7 @@
                 @keydown.enter="cargarPropuestas"
                 type="text"
                 placeholder="Buscar cliente, cód o ID..."
-                class="w-full h-7 pl-7 pr-6 text-[11px] rounded-[9px] bg-black/[0.04] border border-black/[0.06] focus:bg-white focus:border-[#0071E3] focus:outline-none transition-all placeholder:text-[#86868B]"
+                class="w-full h-7 pl-7 pr-6 text-[11px] rounded-[10px] apple-control-pill focus:outline-none focus:ring-1 focus:ring-[#0071E3] transition-all placeholder:text-[#86868B]"
               />
               <svg class="w-3.5 h-3.5 text-[#86868B] absolute left-2 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -71,7 +69,7 @@
               <button
                 v-if="busqueda"
                 @click="busqueda = ''; cargarPropuestas()"
-                class="absolute right-2 top-1.5 text-[#86868B] hover:text-[#1D1D1F] text-xs font-bold"
+                class="absolute right-2 top-1.5 text-[#86868B] hover:text-[#1D1D1F] text-xs font-bold cursor-pointer"
               >
                 &times;
               </button>
@@ -82,21 +80,21 @@
               type="button"
               @click="cargarPropuestas"
               :disabled="cargando"
-              class="flex items-center gap-1.5 px-3 py-1 rounded-[9px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.3)] cursor-pointer disabled:opacity-75"
+              class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] cursor-pointer disabled:opacity-60"
             >
-              <svg v-if="cargando" class="w-3 h-3 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+              <svg v-if="cargando" class="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
               </svg>
-              <svg v-else class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg v-else class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <span>{{ cargando ? 'Consultando...' : 'Consultar' }}</span>
             </button>
           </div>
 
           <!-- Acciones Masivas y Contador de Seleccionados -->
-          <div class="flex items-center gap-2 flex-wrap sm:ml-auto">
+          <div class="flex items-center gap-1.5 flex-wrap sm:ml-auto">
             <span v-if="seleccionados.length > 0" class="text-[10px] font-mono text-[#6E6E73]">
               {{ seleccionados.length }} pend. seleccionado(s)
             </span>
@@ -105,7 +103,7 @@
               type="button"
               @click="aprobarSeleccionados"
               :disabled="seleccionados.length === 0 || accionProcesando"
-              class="px-2.5 py-1 bg-[#1E6B37] hover:bg-[#16562B] text-white rounded-[8px] font-bold text-[11px] shadow-2xs transition-all cursor-pointer disabled:opacity-40"
+              class="px-3 py-1.5 bg-[#248A3D] hover:bg-[#1E7433] text-white rounded-[10px] font-semibold text-[11px] shadow-xs transition-all cursor-pointer disabled:opacity-40"
             >
               Aprobar ({{ seleccionados.length }})
             </button>
@@ -114,7 +112,7 @@
               type="button"
               @click="descartarSeleccionados"
               :disabled="seleccionados.length === 0 || accionProcesando"
-              class="px-2.5 py-1 bg-[#C9342C] hover:bg-[#B3261E] text-white rounded-[8px] font-bold text-[11px] shadow-2xs transition-all cursor-pointer disabled:opacity-40"
+              class="px-3 py-1.5 bg-[#C9342C] hover:bg-[#B3261E] text-white rounded-[10px] font-semibold text-[11px] shadow-xs transition-all cursor-pointer disabled:opacity-40"
             >
               Descartar ({{ seleccionados.length }})
             </button>

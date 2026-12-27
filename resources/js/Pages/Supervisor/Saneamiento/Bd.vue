@@ -1,21 +1,19 @@
 <template>
   <SupervisorLayout title="Saneamiento | Matriz BD">
-    <div class="space-y-3 max-w-full font-sans select-none pb-12">
-      <SaneamientoSubTabs active-tab="bd" />
-
-      <!-- BARRA DE FILTROS MINIMALISTA Y COMPACTA (ESTILO PIZARRA UNILEVER) -->
-      <div class="sticky top-0 z-30 apple-glass-card rounded-[14px] p-2.5 sm:p-3 border border-white/80 shadow-xs space-y-2 bg-white/80 backdrop-blur-md">
+    <div class="space-y-2.5 max-w-full font-sans select-none pb-12">
+      <!-- BARRA DE FILTROS UNIFICADA (ESTILO AVANCE KPIs) -->
+      <div class="sticky top-0 z-30 apple-glass-card rounded-[14px] p-2 sm:p-2.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           
           <!-- Filtros de Selección Rápida -->
           <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <!-- Canal -->
-            <div class="flex items-center gap-1 apple-control-pill rounded-[8px] px-2 py-1 text-[11px] bg-white border border-black/[0.06]">
-              <span class="text-[9px] font-bold text-[#86868B] uppercase">Canal:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px]">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
               <select
                 v-model="filtroCanal"
                 @change="alCambiarCanal"
-                class="bg-transparent text-[11px] font-semibold text-[#0071E3] focus:outline-none cursor-pointer"
+                class="bg-transparent text-[11px] font-bold text-[#0071E3] focus:outline-none cursor-pointer"
               >
                 <option value="TDB">TDB (Por defecto)</option>
                 <option value="TODOS">Todos los Canales</option>
@@ -30,12 +28,12 @@
             </div>
 
             <!-- Ruta -->
-            <div class="flex items-center gap-1 apple-control-pill rounded-[8px] px-2 py-1 text-[11px] bg-white border border-black/[0.06]">
-              <span class="text-[9px] font-bold text-[#86868B] uppercase">Ruta:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px]">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Ruta:</span>
               <select
                 v-model="filtroRuta"
                 @change="consultarMatriz"
-                class="bg-transparent text-[11px] font-semibold text-[#1D1D1F] focus:outline-none cursor-pointer max-w-[130px]"
+                class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer max-w-[130px]"
               >
                 <option value="TODAS">Todas</option>
                 <option v-for="r in rutasDisponibles" :key="r.ruta" :value="r.ruta">
@@ -45,12 +43,12 @@
             </div>
 
             <!-- Día -->
-            <div class="flex items-center gap-1 apple-control-pill rounded-[8px] px-2 py-1 text-[11px] bg-white border border-black/[0.06]">
-              <span class="text-[9px] font-bold text-[#86868B] uppercase">Día:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px]">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Día:</span>
               <select
                 v-model="filtroDia"
                 @change="consultarMatriz"
-                class="bg-transparent text-[11px] font-semibold text-[#1D1D1F] focus:outline-none cursor-pointer"
+                class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer"
               >
                 <option value="TODOS">Todos</option>
                 <option value="lunes">Lunes</option>
@@ -59,16 +57,17 @@
                 <option value="jueves">Jueves</option>
                 <option value="viernes">Viernes</option>
                 <option value="sabado">Sábado</option>
+                <option value="domingo">Domingo</option>
               </select>
             </div>
 
             <!-- Falla / Tipo Error -->
-            <div class="flex items-center gap-1 apple-control-pill rounded-[8px] px-2 py-1 text-[11px] bg-neutral-100/80 border border-black/[0.06]">
-              <span class="text-[9px] font-bold text-[#86868B] uppercase">Falla:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 text-[11px]">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Falla:</span>
               <select
                 v-model="filtroTipoDato"
                 @change="consultarMatriz"
-                class="bg-transparent text-[11px] font-semibold text-[#1D1D1F] focus:outline-none cursor-pointer"
+                class="bg-transparent text-[11px] font-bold text-[#1D1D1F] focus:outline-none cursor-pointer"
               >
                 <option value="TODOS">Todas las Fallas</option>
                 <option value="SOLO_DEFECTUOSOS">Solo con Datos Incorrectos</option>
@@ -87,13 +86,13 @@
               type="button"
               @click="consultarMatriz"
               :disabled="cargando"
-              class="flex items-center gap-1.5 px-3 py-1 rounded-[8px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] transition-all cursor-pointer shadow-xs disabled:opacity-60"
+              class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold text-white bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] transition-all cursor-pointer shadow-[0_2px_8px_rgba(0,113,227,0.35)] disabled:opacity-60"
             >
-              <svg v-if="cargando" class="w-3 h-3 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+              <svg v-if="cargando" class="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
               </svg>
-              <svg v-else class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg v-else class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <span>{{ cargando ? 'Cargando...' : 'Consultar' }}</span>
@@ -104,7 +103,7 @@
               v-if="filtroCanal !== 'TDB' || filtroRuta !== 'TODAS' || filtroDia !== 'TODOS' || filtroTipoDato !== 'TODOS' || filtroBusqueda"
               type="button"
               @click="restablecerFiltros"
-              class="apple-control-pill text-[#6E6E73] hover:text-[#FF3B30] text-[10px] font-semibold px-2 py-1 rounded-[8px] cursor-pointer"
+              class="apple-control-pill text-[#6E6E73] hover:text-[#C9342C] text-[10.5px] font-semibold px-2.5 py-1 rounded-[10px] cursor-pointer transition-colors"
             >
               Limpiar
             </button>

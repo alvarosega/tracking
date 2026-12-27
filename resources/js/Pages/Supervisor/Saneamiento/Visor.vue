@@ -1,47 +1,47 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Visor & Fronteras">
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-900 text-slate-900 font-sans">
+    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-transparent text-[#1D1D1F] font-sans">
       <!-- ========================================== -->
       <!-- MOBILE HEADER (< md): ULTRA-COMPACT COMMAND BAR -->
       <!-- ========================================== -->
-      <div class="flex md:hidden flex-col bg-white/95 backdrop-blur-md border-b border-slate-200/90 shrink-0 relative z-30">
+      <div class="flex md:hidden flex-col apple-glass-card border-b border-white/80 shrink-0 relative z-30">
         <!-- Fila Principal (48px) -->
         <div class="h-12 px-2.5 flex items-center justify-between gap-1.5">
           <!-- Selector de Modo Compacto: [ Ver | RTM ] -->
-          <div class="inline-flex p-0.5 bg-slate-200 rounded-lg border border-slate-300 shrink-0">
+          <div class="inline-flex p-0.5 bg-black/[0.04] rounded-[10px] border border-black/[0.05] shrink-0">
             <button
               type="button"
               @click="setModoPrincipal('visualizacion')"
-              class="px-2 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1"
-              :class="modoPrincipal === 'visualizacion' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600'"
+              class="px-2 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1"
+              :class="modoPrincipal === 'visualizacion' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               <span>Ver</span>
             </button>
             <button
               type="button"
               @click="setModoPrincipal('ajuste_rtm')"
-              class="px-2 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1"
-              :class="modoPrincipal === 'ajuste_rtm' ? 'bg-slate-900 text-white shadow-2xs font-bold' : 'text-slate-600'"
+              class="px-2 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1"
+              :class="modoPrincipal === 'ajuste_rtm' ? 'bg-[#0071E3] text-white shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               <span>RTM</span>
             </button>
           </div>
 
           <!-- Segmented Switcher de Vista Central: [ Mapa | Datos | Cambios ] -->
-          <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200 shrink-0">
+          <div class="inline-flex p-0.5 bg-black/[0.04] rounded-[10px] border border-black/[0.05] shrink-0">
             <button
               type="button"
               @click="vistaMovil = 'mapa'"
-              class="px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer"
-              :class="vistaMovil === 'mapa' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'"
+              class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer"
+              :class="vistaMovil === 'mapa' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               Mapa
             </button>
             <button
               type="button"
               @click="vistaMovil = 'lista'"
-              class="px-2.5 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer"
-              :class="vistaMovil === 'lista' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'"
+              class="px-2.5 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer"
+              :class="vistaMovil === 'lista' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               {{ modoPrincipal === 'ajuste_rtm' ? 'Balance' : 'Lista' }}
             </button>
@@ -49,14 +49,14 @@
               v-if="modoPrincipal === 'ajuste_rtm'"
               type="button"
               @click="vistaMovil = 'cambios'"
-              class="px-2 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1"
-              :class="vistaMovil === 'cambios' ? 'bg-slate-900 text-white shadow-2xs font-bold' : 'text-slate-500'"
+              class="px-2 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1"
+              :class="vistaMovil === 'cambios' ? 'bg-[#0071E3] text-white shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               <span>Cambios</span>
               <span
                 v-if="clientesConCambio.length > 0"
                 class="px-1 py-0.2 rounded-full text-[8.5px] font-mono font-bold"
-                :class="vistaMovil === 'cambios' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'"
+                :class="vistaMovil === 'cambios' ? 'bg-white/20 text-white' : 'bg-black/[0.06] text-[#1D1D1F]'"
               >
                 {{ clientesConCambio.length }}
               </span>
@@ -68,25 +68,25 @@
             <button
               type="button"
               @click="drawerFiltrosMovil = true"
-              class="h-8 px-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 flex items-center gap-1 transition-colors cursor-pointer"
+              class="h-8 px-2.5 apple-control-pill rounded-[10px] text-[11px] font-bold text-[#1D1D1F] flex items-center gap-1 transition-colors cursor-pointer"
               title="Abrir filtros y parámetros"
             >
-              <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
               </svg>
-              <span class="text-[11px]">Filtros</span>
-              <span v-if="filtroCanales.length > 0 || filtroRutas.length > 0" class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+              <span>Filtros</span>
+              <span v-if="filtroCanales.length > 0 || filtroRutas.length > 0" class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
             </button>
 
             <button
               type="button"
               @click="cargarDatos(false)"
               :disabled="cargando"
-              class="relative h-8 w-8 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg flex items-center justify-center transition-all cursor-pointer disabled:opacity-50"
-              :class="hayFiltrosPendientes ? 'ring-2 ring-sky-400/80' : ''"
+              class="relative h-8 w-8 bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white rounded-[10px] shadow-[0_2px_8px_rgba(0,113,227,0.35)] flex items-center justify-center transition-all cursor-pointer disabled:opacity-60"
+              :class="hayFiltrosPendientes ? 'ring-2 ring-[#0071E3]/40' : ''"
               :title="hayFiltrosPendientes ? 'Hay cambios en los filtros: clic para Consultar' : 'Consultar'"
             >
-              <span v-if="hayFiltrosPendientes && !cargando" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-white"></span>
+              <span v-if="hayFiltrosPendientes && !cargando" class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"></span>
               <span v-if="cargando" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -131,7 +131,7 @@
       <!-- ========================================== -->
       <!-- DESKTOP HEADER (>= md): 2 FILAS ESTRUCTURADAS -->
       <!-- ========================================== -->
-      <div class="hidden md:flex flex-col gap-2 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2 shrink-0 relative z-30">
+      <div class="hidden md:flex flex-col gap-2 apple-glass-card border-b border-white/80 px-4 py-2 shrink-0 relative z-30">
         <!-- Backdrop invisible para cerrar menú al hacer click afuera -->
         <div
           v-if="menuAbierto !== null"
@@ -143,12 +143,12 @@
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <div class="flex items-center gap-2.5 flex-wrap">
             <!-- Modos Principales Desktop: [ Visualización | Ajuste RTM ] -->
-            <div class="inline-flex p-0.5 bg-slate-200 rounded-lg border border-slate-300 shrink-0">
+            <div class="inline-flex p-0.5 bg-black/[0.04] rounded-[10px] border border-black/[0.05] shrink-0">
               <button
                 type="button"
                 @click="setModoPrincipal('visualizacion')"
-                class="px-3 py-1 text-xs font-semibold rounded-md transition-all flex items-center cursor-pointer"
-                :class="modoPrincipal === 'visualizacion' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+                class="px-3 py-1 text-[11px] font-semibold rounded-[8px] transition-all flex items-center cursor-pointer"
+                :class="modoPrincipal === 'visualizacion' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
                 title="Modo Visualización: Consulta limpia y comparativa del padrón"
               >
                 <span>Visualización</span>
@@ -156,26 +156,26 @@
               <button
                 type="button"
                 @click="setModoPrincipal('ajuste_rtm')"
-                class="px-3 py-1 text-xs font-semibold rounded-md transition-all flex items-center cursor-pointer"
-                :class="modoPrincipal === 'ajuste_rtm' ? 'bg-slate-900 text-white shadow-2xs font-bold' : 'text-slate-600 hover:text-slate-900'"
+                class="px-3 py-1 text-[11px] font-semibold rounded-[8px] transition-all flex items-center cursor-pointer"
+                :class="modoPrincipal === 'ajuste_rtm' ? 'bg-[#0071E3] text-white shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
                 title="Modo Ajuste RTM: Mover fronteras territoriales y reasignar rutas o días"
               >
                 <span>Ajuste RTM</span>
               </button>
             </div>
 
-            <div class="h-5 w-px bg-slate-200 shrink-0"></div>
+            <div class="h-5 w-px bg-black/[0.08] shrink-0"></div>
 
             <!-- BOTÓN CONSULTAR (Desktop) -->
             <button
               type="button"
               @click="cargarDatos(false)"
               :disabled="cargando"
-              class="relative h-8 px-4 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 select-none shrink-0"
-              :class="hayFiltrosPendientes ? 'ring-2 ring-sky-400/80' : ''"
+              class="relative px-3.5 py-1.5 bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white rounded-[10px] text-[11px] font-semibold transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] flex items-center gap-1.5 cursor-pointer disabled:opacity-60 select-none shrink-0"
+              :class="hayFiltrosPendientes ? 'ring-2 ring-[#0071E3]/40' : ''"
               :title="hayFiltrosPendientes ? 'Hay cambios pendientes en los filtros. Haz clic en Consultar para aplicarlos.' : 'Consultar puntos y fronteras de rutas seleccionadas'"
             >
-              <span v-if="hayFiltrosPendientes && !cargando" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0"></span>
+              <span v-if="hayFiltrosPendientes && !cargando" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
               <svg v-if="!cargando" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
               </svg>
@@ -185,24 +185,24 @@
           </div>
 
           <!-- Métricas y KPIs en Desktop (a la derecha de la fila 1) -->
-          <div class="flex items-center space-x-2 text-xs font-mono shrink-0 flex-wrap">
-            <div class="px-2 py-0.5 bg-slate-50 border border-slate-200 rounded-md flex items-center gap-1.5 shadow-2xs">
-              <span class="text-slate-400">Total:</span>
-              <span class="font-bold text-slate-900 tabular-nums">{{ kpisVisibles.total }}</span>
+          <div class="flex items-center space-x-2 text-[11px] font-mono shrink-0 flex-wrap">
+            <div class="px-2.5 py-1 apple-control-pill rounded-[10px] flex items-center gap-1.5">
+              <span class="text-[9px] font-sans font-bold uppercase tracking-wider text-[#86868B]">Total:</span>
+              <span class="font-bold text-[#1D1D1F] tabular-nums">{{ kpisVisibles.total }}</span>
             </div>
 
-            <div class="flex px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-md items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <div class="flex px-2.5 py-1 apple-control-pill text-[#1D1D1F] rounded-[10px] items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
               <span class="font-semibold tabular-nums">{{ kpisVisibles.con_gps }} GPS</span>
             </div>
 
             <div
               v-if="kpisVisibles.inactivos > 0"
               @click="setFiltroEstadoCliente('inactivos')"
-              class="flex px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-md items-center gap-1.5 font-bold cursor-pointer hover:bg-rose-100 transition-colors shadow-2xs"
+              class="flex px-2.5 py-1 bg-[#FDF0EF] text-[#C9342C] border border-[#C9342C]/20 rounded-[10px] items-center gap-1.5 font-bold cursor-pointer hover:bg-rose-100 transition-colors shadow-2xs"
               title="Clic para ver únicamente clientes inactivos"
             >
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#C9342C]"></span>
               <span class="tabular-nums">{{ kpisVisibles.inactivos }} Inactivos</span>
             </div>
 
@@ -210,7 +210,7 @@
             <div
               v-if="kpisVisibles.total_multidia > 0"
               @click="toggleFiltroMultidia"
-              class="flex px-2 py-0.5 rounded-md items-center gap-1.5 font-bold cursor-pointer transition-colors shadow-2xs"
+              class="flex px-2.5 py-1 rounded-[10px] items-center gap-1.5 font-bold cursor-pointer transition-colors shadow-2xs"
               :class="filtroSoloMultidia ? 'bg-purple-600 text-white border border-purple-700' : 'bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100'"
               :title="filtroSoloMultidia ? 'Clic para mostrar todos los clientes' : 'Clic para filtrar únicamente clientes con más de un día de visita'"
             >
@@ -218,32 +218,32 @@
               <span class="tabular-nums">{{ kpisVisibles.total_multidia }} Varios Días</span>
             </div>
 
-            <div v-if="modoPrincipal === 'ajuste_rtm' && (kpisVisibles.total_propuestas || kpisVisibles.con_cambios) > 0" class="flex px-2 py-0.5 bg-slate-100 text-slate-900 border border-slate-300 rounded-md items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+            <div v-if="modoPrincipal === 'ajuste_rtm' && (kpisVisibles.total_propuestas || kpisVisibles.con_cambios) > 0" class="flex px-2.5 py-1 bg-[#0071E3]/10 text-[#0071E3] border border-[#0071E3]/25 rounded-[10px] items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#0071E3]"></span>
               <span class="font-bold tabular-nums">
                 {{ `${kpisVisibles.con_cambios} cambios aplicados` }}
               </span>
             </div>
 
-            <div v-if="kpisVisibles.sin_gps > 0" class="flex px-2 py-0.5 bg-slate-50 text-slate-500 border border-slate-200 rounded-md items-center gap-1.5">
+            <div v-if="kpisVisibles.sin_gps > 0" class="flex px-2.5 py-1 apple-control-pill text-[#6E6E73] rounded-[10px] items-center gap-1.5">
               <span class="font-medium tabular-nums">{{ kpisVisibles.sin_gps }} sin GPS</span>
             </div>
           </div>
         </div>
 
         <!-- FILA 2: BARRA DE FILTROS (CANAL, RUTAS, FRONTERAS RUTA/DÍA, DÍAS + VARIOS DÍAS CHECKBOX, COLOR, ESTADO, MESES) -->
-        <div class="flex items-center gap-2 flex-wrap text-xs pt-1.5 border-t border-slate-100">
+        <div class="flex items-center gap-1.5 flex-wrap text-[11px] pt-1.5 border-t border-black/[0.06]">
           <!-- 1. CANAL (Dropdown) -->
           <button
             type="button"
             @click.stop="toggleMenu('canales', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'canales' }"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="{ 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]': menuAbierto === 'canales' }"
             title="Seleccionar canal comercial"
           >
-            <span class="text-slate-400 font-normal">Canal:</span>
-            <span class="font-bold text-slate-900">{{ labelCanales }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
+            <span class="font-bold text-[#0071E3]">{{ labelCanales }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
@@ -252,13 +252,13 @@
           <button
             type="button"
             @click.stop="toggleMenu('puntos_rutas', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'puntos_rutas' || filtroRutas.length > 0 }"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="{ 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]': menuAbierto === 'puntos_rutas' || filtroRutas.length > 0 }"
             title="Mostrar u ocultar puntos de clientes por ruta"
           >
-            <span class="text-slate-400 font-normal">Rutas:</span>
-            <span class="font-bold text-slate-900">{{ labelRutasPuntos }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Rutas:</span>
+            <span class="font-bold text-[#0071E3]">{{ labelRutasPuntos }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
@@ -267,13 +267,13 @@
           <button
             type="button"
             @click.stop="toggleMenu('fronteras_rutas', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'fronteras_rutas' || filtroFronterasRutas.length > 0 }"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="{ 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]': menuAbierto === 'fronteras_rutas' || filtroFronterasRutas.length > 0 }"
             title="Filtrar polígonos de frontera de ruta"
           >
-            <span class="text-slate-400 font-normal">Frontera Ruta:</span>
-            <span class="font-bold text-slate-900">{{ labelFronterasRutas }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Frontera Ruta:</span>
+            <span class="font-bold text-[#1D1D1F]">{{ labelFronterasRutas }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
@@ -282,47 +282,47 @@
           <button
             type="button"
             @click.stop="toggleMenu('fronteras_dias', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'fronteras_dias' || filtroFronterasDias.length > 0 }"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="{ 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]': menuAbierto === 'fronteras_dias' || filtroFronterasDias.length > 0 }"
             title="Filtrar polígonos de frontera de día por ruta"
           >
-            <span class="text-slate-400 font-normal">Frontera Día:</span>
-            <span class="font-bold text-slate-900">{{ labelFronterasDias }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Frontera Día:</span>
+            <span class="font-bold text-[#1D1D1F]">{{ labelFronterasDias }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
 
-          <div class="h-5 w-px bg-slate-200 shrink-0 hidden sm:block"></div>
+          <div class="h-4 w-px bg-black/[0.08] shrink-0 hidden sm:block"></div>
 
           <!-- 5. DÍAS DE VISITA (Dropdown) -->
           <button
             type="button"
             @click.stop="toggleMenu('dias', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'dias' || (filtroDias.length > 0 && filtroDias.length < diasSemana.length) }"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="{ 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]': menuAbierto === 'dias' || (filtroDias.length > 0 && filtroDias.length < diasSemana.length) }"
             title="Filtrar clientes por día de visita"
           >
-            <span class="text-slate-400 font-normal">Días:</span>
-            <span class="font-bold text-slate-900">{{ labelDias }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Días:</span>
+            <span class="font-bold text-[#1D1D1F]">{{ labelDias }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
 
           <!-- 6. VARIOS DÍAS (CHECKBOX EXPLÍCITO) -->
           <label
-            class="h-8 px-2.5 rounded-lg border flex items-center gap-2 cursor-pointer select-none transition-all shrink-0 shadow-2xs"
-            :class="filtroSoloMultidia ? 'bg-purple-50/90 border-purple-300 text-purple-950 shadow-xs' : 'bg-slate-50 hover:bg-slate-100/90 border-slate-200/90 hover:border-slate-300 text-slate-700'"
+            class="px-2.5 py-1 rounded-[10px] border flex items-center gap-1.5 cursor-pointer select-none transition-all shrink-0"
+            :class="filtroSoloMultidia ? 'bg-purple-50/90 border-purple-300 text-purple-950 shadow-xs' : 'apple-control-pill text-[#1D1D1F]'"
             title="Filtrar clientes con más de un día de visita asignado"
           >
             <input
               type="checkbox"
               v-model="filtroSoloMultidia"
               @change="onMultidiaCheckboxChange"
-              class="w-3.5 h-3.5 rounded border-slate-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+              class="w-3.5 h-3.5 rounded border-[#D2D2D7] text-[#0071E3] focus:ring-0 cursor-pointer"
             />
-            <span class="text-xs font-semibold">Varios Días</span>
+            <span class="text-[11px] font-semibold">Varios Días</span>
             <span
               v-if="kpisVisibles.total_multidia > 0"
               class="px-1.5 py-0.2 text-[10px] rounded-full font-mono font-bold transition-colors"
@@ -332,19 +332,19 @@
             </span>
           </label>
 
-          <div class="h-5 w-px bg-slate-200 shrink-0 hidden md:block"></div>
+          <div class="h-4 w-px bg-black/[0.08] shrink-0 hidden md:block"></div>
 
           <!-- 7. COLOR POR (Dropdown) -->
           <button
             type="button"
             @click.stop="toggleMenu('color', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="{ 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs': menuAbierto === 'color' }"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="{ 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]': menuAbierto === 'color' }"
             title="Seleccionar criterio de coloración de puntos en el mapa"
           >
-            <span class="text-slate-400 font-normal">Color:</span>
-            <span class="font-bold text-slate-900">{{ labelModoColor }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Color:</span>
+            <span class="font-bold text-[#1D1D1F]">{{ labelModoColor }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
@@ -353,17 +353,17 @@
           <button
             type="button"
             @click.stop="toggleMenu('estado', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border border-slate-200/90 hover:border-slate-300 rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="menuAbierto === 'estado' ? 'bg-sky-50/80 border-sky-300 font-semibold text-sky-950 shadow-xs' : (filtroEstadoCliente === 'inactivos' ? 'bg-rose-50/80 border-rose-300 text-rose-900' : (filtroEstadoCliente === 'activos' ? 'border-emerald-300/80 bg-emerald-50/40' : ''))"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="menuAbierto === 'estado' ? 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]' : (filtroEstadoCliente === 'inactivos' ? 'bg-[#FDF0EF] border-[#C9342C]/30 text-[#C9342C]' : (filtroEstadoCliente === 'activos' ? 'bg-[#EBF9EF]/70 border-[#248A3D]/25' : ''))"
             title="Filtrar clientes por estado (Activos, Inactivos o Todos)"
           >
             <span
               class="w-2 h-2 rounded-full shrink-0"
-              :class="filtroEstadoCliente === 'activos' ? 'bg-emerald-500' : (filtroEstadoCliente === 'inactivos' ? 'bg-rose-500' : 'bg-slate-400')"
+              :class="filtroEstadoCliente === 'activos' ? 'bg-[#248A3D]' : (filtroEstadoCliente === 'inactivos' ? 'bg-[#C9342C]' : 'bg-[#86868B]')"
             ></span>
-            <span class="text-slate-400 font-normal">Estado:</span>
-            <span class="font-bold text-slate-900">{{ labelEstadoCliente }}</span>
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Estado:</span>
+            <span class="font-bold text-[#1D1D1F]">{{ labelEstadoCliente }}</span>
+            <svg class="w-3 h-3 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
@@ -372,12 +372,12 @@
           <button
             type="button"
             @click.stop="toggleMenu('meses_historicos', $event)"
-            class="h-8 px-2.5 bg-slate-50 hover:bg-slate-100/90 border rounded-lg text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0 shadow-2xs"
-            :class="menuAbierto === 'meses_historicos' ? 'border-sky-500 bg-sky-50 text-sky-900 font-semibold' : 'border-slate-200/90 hover:border-slate-300'"
+            class="px-2.5 py-1 apple-control-pill rounded-[10px] text-[11px] font-semibold text-[#1D1D1F] flex items-center gap-1.5 transition-all cursor-pointer select-none shrink-0"
+            :class="menuAbierto === 'meses_historicos' ? 'ring-1 ring-[#0071E3]/40 bg-[#0071E3]/[0.06]' : ''"
             title="Seleccionar cantidad de meses evaluados para el historial de ventas"
           >
-            <span class="text-slate-400 font-normal">Meses:</span>
-            <span class="font-bold text-slate-900 font-mono">{{ mesesHistoricosSeleccionados.length }}</span>
+            <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Meses:</span>
+            <span class="font-bold text-[#0071E3] font-mono">{{ mesesHistoricosSeleccionados.length }}</span>
             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>

@@ -1,18 +1,18 @@
 <template>
   <SupervisorLayout full-bleed title="Saneamiento | Ruteo Cronológico">
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-slate-900 text-slate-900 font-sans">
-      <!-- Barra de Controles y Filtros -->
-      <div class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3 sm:px-4 py-2 shrink-0 relative z-20 space-y-2">
+    <div class="flex-1 flex flex-col min-h-0 overflow-hidden bg-transparent text-[#1D1D1F] font-sans">
+      <!-- Barra de Controles y Filtros (Estilo Avance KPIs / Apple Glass) -->
+      <div class="apple-glass-card border-b border-white/80 px-3 sm:px-4 py-2 shrink-0 relative z-20 space-y-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <!-- Filtros: Canal, Ruta, Día, Consultar -->
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <!-- Canal -->
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-semibold text-slate-500">Canal:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider">Canal:</span>
               <select
                 v-model="canalSeleccionado"
                 @change="onCanalChange"
-                class="h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-sky-500 cursor-pointer"
+                class="bg-transparent text-[11px] font-bold text-[#0071E3] focus:outline-none cursor-pointer"
               >
                 <option value="">Todos</option>
                 <option v-for="c in canales" :key="c" :value="c">{{ c }}</option>
@@ -20,12 +20,12 @@
             </div>
 
             <!-- Ruta -->
-            <div class="flex items-center gap-1.5 max-w-full">
-              <span class="text-[11px] font-semibold text-slate-500 shrink-0">Ruta:</span>
+            <div class="flex items-center gap-1.5 apple-control-pill rounded-[10px] px-2.5 py-1 max-w-full">
+              <span class="text-[9px] font-bold text-[#86868B] uppercase tracking-wider shrink-0">Ruta:</span>
               <select
                 v-model="rutaSeleccionada"
                 @change="cargarDatos"
-                class="h-8 px-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-sky-500 cursor-pointer w-full sm:w-auto sm:max-w-[240px]"
+                class="bg-transparent text-[11px] font-mono font-bold text-[#1D1D1F] focus:outline-none cursor-pointer w-full sm:w-auto sm:max-w-[230px]"
               >
                 <option value="" disabled>-- Seleccionar ruta --</option>
                 <option v-for="r in rutasFiltradas" :key="r.ruta" :value="r.ruta">
@@ -35,14 +35,14 @@
             </div>
 
             <!-- Días de visita -->
-            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 overflow-x-auto no-scrollbar max-w-full">
+            <div class="inline-flex items-center bg-black/[0.04] p-0.5 rounded-[10px] border border-black/[0.05] overflow-x-auto no-scrollbar max-w-full">
               <button
                 v-for="d in diasSemana"
                 :key="d.key"
                 type="button"
                 @click="seleccionarDia(d.key)"
-                class="px-2 py-1 text-[11px] font-semibold rounded-md transition-all cursor-pointer flex items-center gap-1"
-                :class="diaSeleccionado === d.key ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900'"
+                class="px-2 py-1 text-[11px] font-semibold rounded-[8px] transition-all cursor-pointer flex items-center gap-1"
+                :class="diaSeleccionado === d.key ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73] hover:text-[#1D1D1F]'"
                 :title="d.label"
               >
                 <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: d.color }"></span>
@@ -55,7 +55,7 @@
               type="button"
               @click="cargarDatos"
               :disabled="cargando || !rutaSeleccionada"
-              class="h-8 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              class="px-3.5 py-1.5 bg-[#0071E3] hover:bg-[#0077ED] active:scale-[0.98] text-white rounded-[10px] text-[11px] font-semibold transition-all shadow-[0_2px_8px_rgba(0,113,227,0.35)] flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <span v-if="cargando" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -72,10 +72,10 @@
               type="button"
               @click="abrirModalAutoOrdenar"
               :disabled="clientes.length === 0"
-              class="h-8 px-2.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
+              class="px-2.5 py-1.5 apple-control-pill text-[#0071E3] hover:bg-[#0071E3]/10 rounded-[10px] text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
               title="Sugerir secuencia automática según historial de visitas (Web + App) o cercanía GPS"
             >
-              <svg class="w-3.5 h-3.5 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-3.5 h-3.5 text-[#0071E3]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
               </svg>
               <span>Auto-ordenar</span>
@@ -86,7 +86,7 @@
               type="button"
               @click="limpiarOrden"
               :disabled="clientesOrdenados.length === 0"
-              class="h-8 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-slate-200 hover:border-rose-200 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
+              class="px-2.5 py-1.5 apple-control-pill text-[#C9342C] hover:bg-[#FDF0EF] rounded-[10px] text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-40"
               title="Quitar todos los números de orden para volver a numerar"
             >
               Limpiar
@@ -97,7 +97,7 @@
               type="button"
               @click="exportarExcel"
               :disabled="clientes.length === 0"
-              class="h-8 px-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
+              class="px-2.5 py-1.5 bg-[#248A3D] hover:bg-[#1E7433] text-white rounded-[10px] text-[11px] font-semibold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer disabled:opacity-40"
               title="Exportar secuencia a Excel"
             >
               <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -111,10 +111,10 @@
               type="button"
               @click="guardarOrden"
               :disabled="guardando || !rutaSeleccionada || clientes.length === 0"
-              class="h-8 px-3.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              class="px-3.5 py-1.5 rounded-[10px] text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
               :class="hayCambiosSinGuardar
-                ? 'bg-[#0071E3] hover:bg-blue-600 text-white ring-2 ring-blue-300/60'
-                : 'bg-slate-900 hover:bg-slate-800 text-white'"
+                ? 'bg-[#0071E3] hover:bg-[#0077ED] text-white shadow-[0_2px_8px_rgba(0,113,227,0.35)] ring-2 ring-[#0071E3]/30'
+                : 'bg-[#1D1D1F] hover:bg-[#3A3A3C] text-white shadow-xs'"
             >
               <span v-if="guardando" class="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <svg v-else class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -126,40 +126,40 @@
         </div>
 
         <!-- Fila de Resumen Compacto -->
-        <div class="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-slate-100 text-[11px] font-mono">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold border border-slate-200">
+        <div class="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-black/[0.06] text-[11px] font-mono">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-[8px] apple-control-pill text-[#1D1D1F] font-bold">
               Total: {{ clientes.length }}
             </span>
-            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">
+            <span class="px-2.5 py-0.5 rounded-[8px] bg-[#EBF9EF] text-[#248A3D] font-bold border border-[#248A3D]/20">
               Ordenados: {{ clientesOrdenados.length }}
             </span>
-            <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold border border-amber-200">
+            <span class="px-2.5 py-0.5 rounded-[8px] bg-[#FFF5E5] text-[#B25E00] font-bold border border-[#B25E00]/20">
               Sin orden: {{ clientesSinOrden.length }}
             </span>
-            <span v-if="distanciaTotalKm > 0" class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 font-bold border border-sky-200">
+            <span v-if="distanciaTotalKm > 0" class="px-2.5 py-0.5 rounded-[8px] bg-[#0071E3]/10 text-[#0071E3] font-bold border border-[#0071E3]/20">
               Recorrido est.: {{ distanciaTotalKm.toFixed(2) }} km
             </span>
-            <span v-if="ultimaActualizacion" class="text-[10px] text-slate-400">
+            <span v-if="ultimaActualizacion" class="text-[10px] text-[#86868B] font-sans">
               Último guardado: {{ ultimaActualizacion }}
             </span>
           </div>
 
           <!-- Switch Móvil Lista / Mapa -->
-          <div class="flex md:hidden items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+          <div class="flex md:hidden items-center bg-black/[0.04] p-0.5 rounded-[10px] border border-black/[0.05]">
             <button
               type="button"
               @click="vistaMovil = 'mapa'"
-              class="px-2.5 py-0.5 rounded text-[11px] font-semibold cursor-pointer"
-              :class="vistaMovil === 'mapa' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'"
+              class="px-2.5 py-0.5 rounded-[8px] text-[11px] font-semibold cursor-pointer"
+              :class="vistaMovil === 'mapa' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               Mapa
             </button>
             <button
               type="button"
               @click="vistaMovil = 'lista'"
-              class="px-2.5 py-0.5 rounded text-[11px] font-semibold cursor-pointer"
-              :class="vistaMovil === 'lista' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-500'"
+              class="px-2.5 py-0.5 rounded-[8px] text-[11px] font-semibold cursor-pointer"
+              :class="vistaMovil === 'lista' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73]'"
             >
               Lista ({{ clientes.length }})
             </button>
@@ -171,38 +171,38 @@
       <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden relative">
         <!-- Panel Lateral Izquierdo: Lista de Secuencia -->
         <aside
-          class="w-full md:w-[400px] bg-white border-r border-slate-200 flex flex-col shrink-0 z-20"
+          class="w-full md:w-[400px] bg-white/95 backdrop-blur-md border-r border-black/[0.08] flex flex-col shrink-0 z-20"
           :class="vistaMovil === 'lista' ? 'flex flex-1 h-full min-h-0 md:flex-initial' : 'hidden md:flex'"
         >
           <!-- Buscador y Filtro Lista -->
-          <div class="p-2.5 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+          <div class="p-2.5 bg-[#F8F8FA] border-b border-black/[0.08] space-y-2 shrink-0">
             <div class="relative">
               <input
                 v-model="busqueda"
                 type="text"
                 placeholder="Buscar por nombre, ID o clúster..."
-                class="w-full h-8 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+                class="w-full h-8 pl-8 pr-3 apple-control-pill rounded-[10px] text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
               />
-              <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#86868B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
               </svg>
             </div>
 
             <div class="flex items-center justify-between gap-1 text-[11px]">
-              <div class="inline-flex bg-slate-200/80 p-0.5 rounded-lg">
+              <div class="inline-flex bg-black/[0.04] p-0.5 rounded-[10px] border border-black/[0.05]">
                 <button
                   type="button"
                   @click="filtroLista = 'todos'"
-                  class="px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-all"
-                  :class="filtroLista === 'todos' ? 'bg-white text-slate-900 shadow-2xs font-bold' : 'text-slate-600'"
+                  class="px-2 py-0.5 rounded-[8px] font-semibold cursor-pointer transition-all"
+                  :class="filtroLista === 'todos' ? 'bg-white text-[#0071E3] shadow-xs font-bold' : 'text-[#6E6E73]'"
                 >
                   Todos ({{ clientes.length }})
                 </button>
                 <button
                   type="button"
                   @click="filtroLista = 'ordenados'"
-                  class="px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-all"
-                  :class="filtroLista === 'ordenados' ? 'bg-white text-emerald-800 shadow-2xs font-bold' : 'text-slate-600'"
+                  class="px-2 py-0.5 rounded-[8px] font-semibold cursor-pointer transition-all"
+                  :class="filtroLista === 'ordenados' ? 'bg-white text-[#248A3D] shadow-xs font-bold' : 'text-[#6E6E73]'"
                 >
                   Ordenados ({{ clientesOrdenados.length }})
                 </button>
