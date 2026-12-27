@@ -13,7 +13,6 @@ use App\Http\Controllers\Api\PedidoRechazadoController;
 use App\Http\Controllers\Api\PizarraController;
 use App\Http\Controllers\Api\PlanRuteoController;
 use App\Http\Controllers\Api\ProductoPrecioController;
-use App\Http\Controllers\Api\SaneamientoController;
 use App\Http\Controllers\Api\SugeridoController;
 use App\Http\Controllers\Api\VisitaController;
 use App\Http\Controllers\Api\WorkdayController;
@@ -82,37 +81,28 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::match(['get', 'post'], '/pizarra', [PizarraController::class, 'resumen']);
     Route::match(['get', 'post'], '/pizarra/resumen', [PizarraController::class, 'resumen']);
 
-    // Saneamiento de Clientes en Campo (Altas y Ediciones)
-    Route::post('/saneamiento', [SaneamientoController::class, 'store']);
-    Route::post('/saneamiento-base', [SaneamientoController::class, 'store']);
-    Route::match(['get', 'post'], '/clientes/{clienteId}', [SaneamientoController::class, 'showCliente']);
-    Route::match(['get', 'post'], '/saneamiento/cliente/{clienteId}', [SaneamientoController::class, 'showCliente']);
-
-    // Módulo Ediciones de Clientes (Android App)
+    // Módulo independiente: Ediciones de Clientes (Android App)
     foreach (['ediciones', 'edicion'] as $prefix) {
         Route::prefix($prefix)->group(function (): void {
-            Route::match(['get', 'post'], '/cliente/{clienteId}', [EdicionController::class, 'showCliente']);
+            Route::get('/', [EdicionController::class, 'historial'])->middleware('api.etag');
+            Route::match(['get', 'post'], '/historial', [EdicionController::class, 'historial'])->middleware('api.etag');
+            Route::match(['get', 'post'], '/cliente/{clienteId}', [EdicionController::class, 'showCliente'])->middleware('api.etag');
             Route::post('/', [EdicionController::class, 'store']);
             Route::post('/store', [EdicionController::class, 'store']);
         });
     }
 
-    // Módulo Historial y Registro de Altas de Clientes (Android App)
+    // Módulo independiente: Altas de Clientes (Android App)
     foreach (['altas', 'alta'] as $prefix) {
         Route::prefix($prefix)->group(function (): void {
-            Route::get('/', [AltaController::class, 'historial']);
-            Route::match(['get', 'post'], '/historial', [AltaController::class, 'historial']);
-            Route::match(['get', 'post'], '/listar', [AltaController::class, 'historial']);
-            Route::match(['get', 'post'], '/catalogos', [AltaController::class, 'catalogos']);
+            Route::get('/', [AltaController::class, 'historial'])->middleware('api.etag');
+            Route::match(['get', 'post'], '/historial', [AltaController::class, 'historial'])->middleware('api.etag');
+            Route::match(['get', 'post'], '/listar', [AltaController::class, 'historial'])->middleware('api.etag');
+            Route::match(['get', 'post'], '/catalogos', [AltaController::class, 'catalogos'])->middleware('api.etag');
             Route::post('/', [AltaController::class, 'store']);
             Route::post('/store', [AltaController::class, 'store']);
         });
     }
-
-    // Alias bajo saneamiento para compatibilidad Retrofit
-    Route::match(['get', 'post'], '/saneamiento/altas', [AltaController::class, 'historial']);
-    Route::match(['get', 'post'], '/saneamiento/altas/historial', [AltaController::class, 'historial']);
-    Route::match(['get', 'post'], '/saneamiento/catalogos', [AltaController::class, 'catalogos']);
 
     // Módulo Pedidos Rechazados (Android App - Soporte plural, singular, guiones y guiones bajos para Retrofit)
     foreach (['pedidos-rechazados', 'pedidos_rechazados', 'pedido-rechazado', 'pedido_rechazado', 'rechazos', 'rechazo'] as $prefix) {

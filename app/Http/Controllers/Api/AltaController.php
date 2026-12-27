@@ -30,8 +30,8 @@ class AltaController extends Controller
     }
 
     /**
-     * Consulta el historial de altas registradas estrictamente por el vendedor autenticado.
-     * GET /api/altas/historial (y alias /api/altas, /api/altas/listar)
+     * Consulta el historial de altas registradas por el vendedor autenticado.
+     * GET /api/altas/historial (y alias /api/altas)
      */
     public function historial(Request $request, GetHistorialAltasAction $action): JsonResponse
     {
@@ -45,21 +45,11 @@ class AltaController extends Controller
         }
 
         try {
-            $fechaDesde = $request->input('fecha_desde', $request->input('desde', $request->input('start_date', $request->input('fecha_inicio'))));
-            $fechaHasta = $request->input('fecha_hasta', $request->input('hasta', $request->input('end_date', $request->input('fecha_fin'))));
-            $horaDesde = $request->input('hora_desde');
-            $horaHasta = $request->input('hora_hasta');
-
-            if ($horaDesde && is_string($fechaDesde) && !str_contains($fechaDesde, ' ')) {
-                $fechaDesde = trim($fechaDesde) . ' ' . trim((string) $horaDesde);
-            }
-            if ($horaHasta && is_string($fechaHasta) && !str_contains($fechaHasta, ' ')) {
-                $fechaHasta = trim($fechaHasta) . ' ' . trim((string) $horaHasta);
-            }
-
-            $dias = $request->input('dias', $request->input('days', $request->input('ventana_dias')));
+            $fechaDesde = $request->input('fecha_desde', $request->input('desde', $request->input('start_date')));
+            $fechaHasta = $request->input('fecha_hasta', $request->input('hasta', $request->input('end_date')));
+            $dias = $request->input('dias', $request->input('days'));
             $estado = $request->input('estado_revision', $request->input('estado', $request->input('status')));
-            $search = $request->input('search', $request->input('q', $request->input('buscar')));
+            $search = $request->input('search', $request->input('q'));
 
             $result = $action->execute(
                 user: $user,
@@ -75,8 +65,6 @@ class AltaController extends Controller
                 'total' => $result['total'],
                 'filtros' => $result['filtros'],
                 'data' => $result['data'],
-                'altas' => $result['data'],
-                'items' => $result['data'],
             ], 200);
         } catch (\Throwable $e) {
             Log::error('Error consultando historial de altas en API: ' . $e->getMessage(), [
@@ -88,13 +76,12 @@ class AltaController extends Controller
                 'success' => false,
                 'message' => 'Error al consultar historial de altas.',
                 'data' => [],
-                'altas' => [],
             ], 500);
         }
     }
 
     /**
-     * Registra una nueva alta de cliente desde Android.
+     * Registra una nueva alta de cliente desde Android (con protección anti-duplicados).
      * POST /api/altas y /api/altas/store
      */
     public function store(
@@ -108,14 +95,16 @@ class AltaController extends Controller
             photo: $request->file('photo')
         );
 
+        $isIdempotent = !empty($result['idempotent']);
+
         return response()->json([
-            'message' => 'Alta de cliente procesada correctamente.',
+            'message' => $isIdempotent
+                ? 'Alta de cliente previamente registrada.'
+                : 'Alta de cliente procesada correctamente.',
             'id' => $result['id'],
             'tipo_registro' => $result['tipo_registro'],
             'zona' => $result['zona'],
-            'zona_comercial' => $result['zona_comercial'],
-            'territorio' => $result['territorio'],
             'photo_url' => $result['photo_url'],
-        ], 201);
+        ], $isIdempotent ? 200 : 201);
     }
 }

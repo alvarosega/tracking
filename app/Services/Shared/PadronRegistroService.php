@@ -29,12 +29,8 @@ class PadronRegistroService
         $tipoRegistro = strtoupper(trim((string) $validated['tipo_registro']));
         $esAlta = ($tipoRegistro === 'ALTA');
 
-        $photoPath = null;
-        if ($photo) {
-            $photoPath = $this->imageCompressionService->storeCompressed($photo, 'saneamiento', 'public');
-        }
-
-        $nowBolivia = Carbon::now('America/La_Paz')->format('Y-m-d H:i:s');
+        $nowBoliviaCarbon = Carbon::now('America/La_Paz');
+        $nowBolivia = $nowBoliviaCarbon->format('Y-m-d H:i:s');
         $fechaCreacion = $validated['created_at'] ?? $nowBolivia;
         $zona = !empty($validated['territorio'])
             ? trim((string) $validated['territorio'])
@@ -51,6 +47,44 @@ class PadronRegistroService
             : trim("{$nombres} {$apellidoPaterno} {$apellidoMaterno}");
 
         $clienteId = $esAlta ? null : (isset($validated['cliente_id']) ? (int) $validated['cliente_id'] : null);
+        $routeClean = trim((string) $validated['route']);
+        $celularClean = !empty($validated['celular']) ? trim((string) $validated['celular']) : null;
+
+        // Protección anti-duplicados por reintentos con mala señal (ventana de 5 minutos)
+        $ventanaDesde = $nowBoliviaCarbon->copy()->subMinutes(5)->format('Y-m-d H:i:s');
+        $duplicadoQuery = DB::connection('supervisor')
+            ->table('saneamiento_base')
+            ->where('user_id', $user->id)
+            ->where('tipo_registro', $tipoRegistro)
+            ->where('route', $routeClean)
+            ->where('created_at', '>=', $ventanaDesde);
+
+        if ($esAlta) {
+            $duplicadoQuery->where('cliente', $clienteFinal);
+            if ($celularClean !== null) {
+                $duplicadoQuery->where('celular', $celularClean);
+            }
+        } elseif ($clienteId !== null) {
+            $duplicadoQuery->where('cliente_id', $clienteId)
+                ->where('cliente', $clienteFinal);
+        }
+
+        $existente = $duplicadoQuery->orderByDesc('id')->first();
+        if ($existente) {
+            return [
+                'id' => (int) $existente->id,
+                'cliente_id' => $existente->cliente_id ? (int) $existente->cliente_id : null,
+                'tipo_registro' => (string) $existente->tipo_registro,
+                'zona' => (string) ($existente->zona ?? ''),
+                'photo_url' => !empty($existente->photo_path) ? Storage::disk('public')->url((string) $existente->photo_path) : null,
+                'idempotent' => true,
+            ];
+        }
+
+        $photoPath = null;
+        if ($photo) {
+            $photoPath = $this->imageCompressionService->storeCompressed($photo, 'saneamiento', 'public');
+        }
 
         $latitudVisita = isset($validated['latitud_visita']) && is_numeric($validated['latitud_visita'])
             ? (float) $validated['latitud_visita']
@@ -139,27 +173,9 @@ class PadronRegistroService
             'id' => $saneamientoId,
             'cliente_id' => $clienteId,
             'tipo_registro' => $tipoRegistro,
-            'cliente' => $clienteFinal,
-            'nombres' => $nombres,
-            'apellido_paterno' => $apellidoPaterno,
-            'apellido_materno' => $apellidoMaterno,
-            'documento_identidad' => $insertData['documento_identidad'],
-            'expedido' => $insertData['expedido'],
-            'complemento' => $insertData['complemento'],
-            'tipo_documento' => $insertData['tipo_documento'],
-            'tipo_nit' => $insertData['tipo_nit'],
-            'razon_social' => $insertData['razon_social'],
             'zona' => $zona,
-            'zona_comercial' => $zona,
-            'territorio' => $zona,
-            'latitude' => $insertData['latitude'],
-            'longitude' => $insertData['longitude'],
-            'latitud_visita' => $latitudVisita,
-            'longitud_visita' => $longitudVisita,
-            'direccion_visita' => $direccionVisita,
-            'referencia_visita' => $referenciaVisita,
-            'tiene_ubicacion_visita_diferente' => ($latitudVisita !== null && $longitudVisita !== null),
             'photo_url' => $photoPath ? Storage::disk('public')->url($photoPath) : null,
+            'idempotent' => false,
         ];
     }
 }
