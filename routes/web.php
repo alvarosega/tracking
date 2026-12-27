@@ -13,6 +13,7 @@ use App\Http\Controllers\Web\SupervisorHorariosController;
 use App\Http\Controllers\Web\SupervisorIndexController;
 use App\Http\Controllers\Web\SupervisorIngestaController;
 use App\Http\Controllers\Web\SupervisorModulosController;
+use App\Http\Controllers\Web\SupervisorNexoInnovacionesController;
 use App\Http\Controllers\Web\SupervisorPizarraFechaController;
 use App\Http\Controllers\Web\SupervisorPreventasController;
 use App\Http\Controllers\Web\SupervisorRechazosVentanaController;
@@ -136,7 +137,7 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
     Route::prefix('nexo')->name('nexo.')->middleware('module.access:nexo')->group(function () {
         Route::get('/', function (\Illuminate\Http\Request $request) {
             $user = $request->user();
-            $submodules = ['coberturas-core', 'pizarra-preventas', 'mapa-infaltables', 'mapa-padron', 'precios'];
+            $submodules = ['coberturas-core', 'pizarra-preventas', 'mapa-infaltables', 'mapa-padron', 'precios', 'innovaciones'];
             foreach ($submodules as $sub) {
                 if ($user->hasModuleAccess('nexo', $sub)) {
                     return redirect()->route("supervisor.nexo.{$sub}");
@@ -170,6 +171,15 @@ Route::middleware(['auth', 'supervisor'])->prefix('supervisor')->name('superviso
             Route::post('/precios/data', [SupervisorIngestaController::class, 'productosData'])->name('precios.data');
             Route::post('/precios/upload', [SupervisorIngestaController::class, 'uploadPrecios'])->middleware('module.access:nexo,precios,write')->name('precios.upload');
             Route::post('/precios/guardar', [SupervisorIngestaController::class, 'guardarPrecios'])->middleware('module.access:nexo,precios,write')->name('precios.guardar');
+        });
+
+        Route::middleware('module.access:nexo,innovaciones')->group(function () {
+            Route::get('/innovaciones', [SupervisorNexoInnovacionesController::class, 'index'])->name('innovaciones');
+            Route::post('/innovaciones/data', [SupervisorNexoInnovacionesController::class, 'data'])->name('innovaciones.data');
+            Route::post('/innovaciones/store', [SupervisorNexoInnovacionesController::class, 'store'])->middleware('module.access:nexo,innovaciones,write')->name('innovaciones.store');
+            Route::post('/innovaciones/{id}/update', [SupervisorNexoInnovacionesController::class, 'update'])->middleware('module.access:nexo,innovaciones,write')->name('innovaciones.update');
+            Route::post('/innovaciones/{id}/toggle', [SupervisorNexoInnovacionesController::class, 'toggle'])->middleware('module.access:nexo,innovaciones,write')->name('innovaciones.toggle');
+            Route::delete('/innovaciones/{id}', [SupervisorNexoInnovacionesController::class, 'destroy'])->middleware('module.access:nexo,innovaciones,write')->name('innovaciones.destroy');
         });
 
         Route::post('/data', [SupervisorAvanceController::class, 'cumplimientoData'])->name('data');

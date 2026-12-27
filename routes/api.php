@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\AvanceRutaController;
 use App\Http\Controllers\Api\ClienteInventarioController;
 use App\Http\Controllers\Api\EdicionController;
 use App\Http\Controllers\Api\FronteraController;
+use App\Http\Controllers\Api\InnovacionController;
 use App\Http\Controllers\Api\PedidoRechazadoController;
 use App\Http\Controllers\Api\PizarraController;
 use App\Http\Controllers\Api\PlanRuteoController;
@@ -129,4 +130,7 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
 
     // Módulo independiente: Catálogo de precios unificados por producto (precio_lista, precio_marcaje y codigo_barra)
     Route::match(['get', 'post'], '/productos/precios', [ProductoPrecioController::class, 'index'])->middleware('api.etag');
+
+    // Módulo independiente: Innovaciones del mes (fotografía y/o modelo 3D .glb)
+    Route::get('/innovaciones', [InnovacionController::class, 'index'])->middleware('api.etag');
 });

@@ -3,8 +3,8 @@
     "file": "assets/AuditoriaSaneamientoSubTabs-CQEa9JZ3.js",
     "name": "AuditoriaSaneamientoSubTabs"
   },
-  "_AvanceFiltrosBar-zTeYbAvs.js": {
-    "file": "assets/AvanceFiltrosBar-zTeYbAvs.js",
+  "_AvanceFiltrosBar-DkVlmTzf.js": {
+    "file": "assets/AvanceFiltrosBar-DkVlmTzf.js",
     "name": "AvanceFiltrosBar",
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
@@ -12,8 +12,8 @@
       "resources/js/app.js"
     ]
   },
-  "_ClienteFotosModal-BhXAPmSx.js": {
-    "file": "assets/ClienteFotosModal-BhXAPmSx.js",
+  "_ClienteFotosModal-BKBf2yqW.js": {
+    "file": "assets/ClienteFotosModal-BKBf2yqW.js",
     "name": "ClienteFotosModal",
     "imports": [
       "_rolldown-runtime-hePW80VL.js",
@@ -21,35 +21,35 @@
       "resources/js/app.js"
     ]
   },
-  "_SubNavTabs-CkARwPLY.js": {
-    "file": "assets/SubNavTabs-CkARwPLY.js",
+  "_SubNavTabs-BDCgiYKh.js": {
+    "file": "assets/SubNavTabs-BDCgiYKh.js",
     "name": "SubNavTabs",
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js"
     ]
   },
-  "_SupervisorLayout-DapLKpIl.js": {
-    "file": "assets/SupervisorLayout-DapLKpIl.js",
+  "_SupervisorLayout-WCkK4r6q.js": {
+    "file": "assets/SupervisorLayout-WCkK4r6q.js",
     "name": "SupervisorLayout",
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js"
+      "_navigation--PohwUnG.js"
     ]
   },
   "_UI-CfMjRmD0.css": {
     "file": "assets/UI-CfMjRmD0.css",
     "src": "_UI-CfMjRmD0.css"
   },
-  "_UI-bpEm798P.js": {
-    "file": "assets/UI-bpEm798P.js",
+  "_UI-zg1L8uKS.js": {
+    "file": "assets/UI-zg1L8uKS.js",
     "name": "UI",
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_SubNavTabs-BDCgiYKh.js"
     ],
     "css": [
       "assets/UI-CfMjRmD0.css"
@@ -82,12 +82,12 @@
     "file": "assets/maps-jahvzkum.js",
     "name": "maps"
   },
-  "_navigation-ZIo2Gy9n.js": {
-    "file": "assets/navigation-ZIo2Gy9n.js",
+  "_navigation--PohwUnG.js": {
+    "file": "assets/navigation--PohwUnG.js",
     "name": "navigation"
   },
-  "_preventaStore-B57KOU7-.js": {
-    "file": "assets/preventaStore-B57KOU7-.js",
+  "_preventaStore-DHZmLKZk.js": {
+    "file": "assets/preventaStore-DHZmLKZk.js",
     "name": "preventaStore",
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
@@ -103,7 +103,7 @@
     "name": "runtime-core.esm-bundler"
   },
   "node_modules/canvg/lib/index.es.js": {
-    "file": "assets/index.es-KhEESSYw.js",
+    "file": "assets/index.es-DmBLJRqH.js",
     "name": "index.es",
     "src": "node_modules/canvg/lib/index.es.js",
     "isDynamicEntry": true,
@@ -140,7 +140,7 @@
     "src": "node_modules/leaflet/dist/images/marker-icon.png"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DDNLOApl.css",
+    "file": "assets/app-5v9eSo__.css",
     "name": "app",
     "names": [
       "app.css"
@@ -154,7 +154,7 @@
     ]
   },
   "resources/js/Pages/Auth/Login.vue": {
-    "file": "assets/Login-CYUEJ3C8.js",
+    "file": "assets/Login-ByZxntHv.js",
     "name": "Login",
     "src": "resources/js/Pages/Auth/Login.vue",
     "isDynamicEntry": true,
@@ -164,7 +164,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Admin/Components/AdminSubTabs.vue": {
-    "file": "assets/AdminSubTabs-CsGfXga4.js",
+    "file": "assets/AdminSubTabs-DSFxpZP0.js",
     "name": "AdminSubTabs",
     "src": "resources/js/Pages/Supervisor/Admin/Components/AdminSubTabs.vue",
     "isDynamicEntry": true,
@@ -174,7 +174,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Admin/Permisos.vue": {
-    "file": "assets/Permisos-ET1BwwAS.js",
+    "file": "assets/Permisos-BQdoqY5d.js",
     "name": "Permisos",
     "src": "resources/js/Pages/Supervisor/Admin/Permisos.vue",
     "isDynamicEntry": true,
@@ -182,11 +182,11 @@
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
       "resources/js/Pages/Supervisor/Admin/Components/AdminSubTabs.vue",
-      "_SupervisorLayout-DapLKpIl.js"
+      "_SupervisorLayout-WCkK4r6q.js"
     ]
   },
   "resources/js/Pages/Supervisor/Admin/Usuarios.vue": {
-    "file": "assets/Usuarios-WxeFfUk4.js",
+    "file": "assets/Usuarios-CuJX8lxA.js",
     "name": "Usuarios",
     "src": "resources/js/Pages/Supervisor/Admin/Usuarios.vue",
     "isDynamicEntry": true,
@@ -194,11 +194,11 @@
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
       "resources/js/Pages/Supervisor/Admin/Components/AdminSubTabs.vue",
-      "_SupervisorLayout-DapLKpIl.js"
+      "_SupervisorLayout-WCkK4r6q.js"
     ]
   },
   "resources/js/Pages/Supervisor/AltasEdiciones/Components/AltasEdicionesSubTabs.vue": {
-    "file": "assets/AltasEdicionesSubTabs-BFz5iGmD.js",
+    "file": "assets/AltasEdicionesSubTabs-BacTBHsi.js",
     "name": "AltasEdicionesSubTabs",
     "src": "resources/js/Pages/Supervisor/AltasEdiciones/Components/AltasEdicionesSubTabs.vue",
     "isDynamicEntry": true,
@@ -208,7 +208,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/AltasEdiciones/Index.vue": {
-    "file": "assets/Index-BIpmkm-k.js",
+    "file": "assets/Index-2SfT9MD_.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/AltasEdiciones/Index.vue",
     "isDynamicEntry": true,
@@ -216,7 +216,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/AltasEdiciones/Components/AltasEdicionesSubTabs.vue",
       "_maps-jahvzkum.js",
       "_exportExcel-CCB989Te.js",
@@ -228,53 +228,53 @@
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Altas.vue": {
-    "file": "assets/Altas-DhYfu02S.js",
+    "file": "assets/Altas-C6KDiLIw.js",
     "name": "Altas",
     "src": "resources/js/Pages/Supervisor/Auditoria/Altas.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/CambiosDia.vue": {
-    "file": "assets/CambiosDia-fsLbtQSf.js",
+    "file": "assets/CambiosDia-DBdqwLWP.js",
     "name": "CambiosDia",
     "src": "resources/js/Pages/Supervisor/Auditoria/CambiosDia.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/CambiosRuta.vue": {
-    "file": "assets/CambiosRuta-0fMyKl4V.js",
+    "file": "assets/CambiosRuta-DKfKbAb4.js",
     "name": "CambiosRuta",
     "src": "resources/js/Pages/Supervisor/Auditoria/CambiosRuta.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Clientes.vue": {
-    "file": "assets/Clientes-1Pbb2RKH.js",
+    "file": "assets/Clientes-BYd-iXKS.js",
     "name": "Clientes",
     "src": "resources/js/Pages/Supervisor/Auditoria/Clientes.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaCoordenadasMapa.vue",
@@ -282,7 +282,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaCoordenadasMapa.vue": {
-    "file": "assets/AuditoriaCoordenadasMapa-i3XeJwq6.js",
+    "file": "assets/AuditoriaCoordenadasMapa-DVhsuOd6.js",
     "name": "AuditoriaCoordenadasMapa",
     "src": "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaCoordenadasMapa.vue",
     "isDynamicEntry": true,
@@ -303,7 +303,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue": {
-    "file": "assets/AuditoriaFotosModal-Bdwt9GJz.js",
+    "file": "assets/AuditoriaFotosModal-BOQOkPgn.js",
     "name": "AuditoriaFotosModal",
     "src": "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue",
     "isDynamicEntry": true,
@@ -313,7 +313,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaMultiSelect.vue": {
-    "file": "assets/AuditoriaMultiSelect-UFxyUsKw.js",
+    "file": "assets/AuditoriaMultiSelect-1k132NDy.js",
     "name": "AuditoriaMultiSelect",
     "src": "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaMultiSelect.vue",
     "isDynamicEntry": true,
@@ -346,54 +346,54 @@
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Historico.vue": {
-    "file": "assets/Historico-CSJVNyQh.js",
+    "file": "assets/Historico-CCL9XI56.js",
     "name": "Historico",
     "src": "resources/js/Pages/Supervisor/Auditoria/Historico.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaPaginacion.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Inactivados.vue": {
-    "file": "assets/Inactivados-D99_93JG.js",
+    "file": "assets/Inactivados-DGlfqkvt.js",
     "name": "Inactivados",
     "src": "resources/js/Pages/Supervisor/Auditoria/Inactivados.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/ModificacionDatos.vue": {
-    "file": "assets/ModificacionDatos-C3xom2Ri.js",
+    "file": "assets/ModificacionDatos-mf2hQRrk.js",
     "name": "ModificacionDatos",
     "src": "resources/js/Pages/Supervisor/Auditoria/ModificacionDatos.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Pendientes.vue": {
-    "file": "assets/Pendientes-hgYmUQp9.js",
+    "file": "assets/Pendientes-COcj2MB-.js",
     "name": "Pendientes",
     "src": "resources/js/Pages/Supervisor/Auditoria/Pendientes.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue",
@@ -405,27 +405,27 @@
     ]
   },
   "resources/js/Pages/Supervisor/Auditoria/Preventas.vue": {
-    "file": "assets/Preventas-ORfu1ruW.js",
+    "file": "assets/Preventas-PV4Q7jVa.js",
     "name": "Preventas",
     "src": "resources/js/Pages/Supervisor/Auditoria/Preventas.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaSubTabs.vue",
       "resources/js/Pages/Supervisor/Auditoria/Components/AuditoriaFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Bpc.vue": {
-    "file": "assets/Bpc-3Xkd0RrE.js",
+    "file": "assets/Bpc-DdeSNA3F.js",
     "name": "Bpc",
     "src": "resources/js/Pages/Supervisor/Avance/Bpc.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
@@ -433,83 +433,83 @@
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Cluster.vue": {
-    "file": "assets/Cluster-avUEFW_x.js",
+    "file": "assets/Cluster-CppDvjre.js",
     "name": "Cluster",
     "src": "resources/js/Pages/Supervisor/Avance/Cluster.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js"
+      "_SupervisorLayout-WCkK4r6q.js"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Covers.vue": {
-    "file": "assets/Covers-Qc6d-Qdi.js",
+    "file": "assets/Covers-Cxg4PeKa.js",
     "name": "Covers",
     "src": "resources/js/Pages/Supervisor/Avance/Covers.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_AvanceFiltrosBar-zTeYbAvs.js"
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_AvanceFiltrosBar-DkVlmTzf.js"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Cumplimiento.vue": {
-    "file": "assets/Cumplimiento-PecmYdVj.js",
+    "file": "assets/Cumplimiento-BXsqq8jM.js",
     "name": "Cumplimiento",
     "src": "resources/js/Pages/Supervisor/Avance/Cumplimiento.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_AvanceFiltrosBar-zTeYbAvs.js",
-      "_ClienteFotosModal-BhXAPmSx.js"
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_AvanceFiltrosBar-DkVlmTzf.js",
+      "_ClienteFotosModal-BKBf2yqW.js"
     ],
     "dynamicImports": [
       "resources/js/Utils/exportPdfSinCompra.js"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Entregas.vue": {
-    "file": "assets/Entregas-DKhcoW9X.js",
+    "file": "assets/Entregas-mvyqe5B_.js",
     "name": "Entregas",
     "src": "resources/js/Pages/Supervisor/Avance/Entregas.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_AvanceFiltrosBar-zTeYbAvs.js"
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_AvanceFiltrosBar-DkVlmTzf.js"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Graficos.vue": {
-    "file": "assets/Graficos-CiBgUbOi.js",
+    "file": "assets/Graficos-1cd_W1Dk.js",
     "name": "Graficos",
     "src": "resources/js/Pages/Supervisor/Avance/Graficos.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_exportExcel-CCB989Te.js",
-      "_AvanceFiltrosBar-zTeYbAvs.js"
+      "_AvanceFiltrosBar-DkVlmTzf.js"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/HistoricoPreventas.vue": {
-    "file": "assets/HistoricoPreventas-CdYiGS7J.js",
+    "file": "assets/HistoricoPreventas-BVdh-wxv.js",
     "name": "HistoricoPreventas",
     "src": "resources/js/Pages/Supervisor/Avance/HistoricoPreventas.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_AvanceFiltrosBar-zTeYbAvs.js"
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_AvanceFiltrosBar-DkVlmTzf.js"
     ]
   },
   "resources/js/Pages/Supervisor/Avance/Paretos.vue": {
-    "file": "assets/Paretos-DcgwTBRc.js",
+    "file": "assets/Paretos-BviAiKVo.js",
     "name": "Paretos",
     "src": "resources/js/Pages/Supervisor/Avance/Paretos.vue",
     "isDynamicEntry": true,
@@ -517,11 +517,11 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
-      "_AvanceFiltrosBar-zTeYbAvs.js",
-      "_ClienteFotosModal-BhXAPmSx.js"
+      "_AvanceFiltrosBar-DkVlmTzf.js",
+      "_ClienteFotosModal-BKBf2yqW.js"
     ],
     "css": [
       "assets/Paretos-C5q1hRHF.css",
@@ -534,61 +534,61 @@
     ]
   },
   "resources/js/Pages/Supervisor/DiasRuteo/Index.vue": {
-    "file": "assets/Index-CxBlbjRQ.js",
+    "file": "assets/Index-DbGA61l0.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/DiasRuteo/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_SubNavTabs-BDCgiYKh.js"
     ],
     "css": [
       "assets/Index-qiO8Kg7-.css"
     ]
   },
   "resources/js/Pages/Supervisor/Horarios/Index.vue": {
-    "file": "assets/Index-Ck2dvHER.js",
+    "file": "assets/Index-4ZUdALo8.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Horarios/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Index.vue": {
-    "file": "assets/Index-uxOyZCEm.js",
+    "file": "assets/Index-BQ-c91vR.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js"
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/Cancelados.vue": {
-    "file": "assets/Cancelados-8G3iytSi.js",
+    "file": "assets/Cancelados-CENcQgKC.js",
     "name": "Cancelados",
     "src": "resources/js/Pages/Supervisor/Ingesta/Cancelados.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Ingesta/Components/IngestaSubTabs.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/Components/DropZone.vue": {
-    "file": "assets/DropZone-Cr0i1O_r.js",
+    "file": "assets/DropZone-CJRXi9cq.js",
     "name": "DropZone",
     "src": "resources/js/Pages/Supervisor/Ingesta/Components/DropZone.vue",
     "isDynamicEntry": true,
@@ -598,93 +598,93 @@
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/Components/IngestaSubTabs.vue": {
-    "file": "assets/IngestaSubTabs-BRYWjNNf.js",
+    "file": "assets/IngestaSubTabs-wFsCbVMl.js",
     "name": "IngestaSubTabs",
     "src": "resources/js/Pages/Supervisor/Ingesta/Components/IngestaSubTabs.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js"
+      "_navigation--PohwUnG.js"
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/Index.vue": {
-    "file": "assets/Index-x6-fzXDf.js",
+    "file": "assets/Index-DBWwMcp1.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Ingesta/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Ingesta/Components/IngestaSubTabs.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/ProductosPrecios.vue": {
-    "file": "assets/ProductosPrecios--KmtKs0n.js",
+    "file": "assets/ProductosPrecios-DLofkmoS.js",
     "name": "ProductosPrecios",
     "src": "resources/js/Pages/Supervisor/Ingesta/ProductosPrecios.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Ingesta/Components/DropZone.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/Snapshots.vue": {
-    "file": "assets/Snapshots-DYcxSn4h.js",
+    "file": "assets/Snapshots-Df06w2Ws.js",
     "name": "Snapshots",
     "src": "resources/js/Pages/Supervisor/Ingesta/Snapshots.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Ingesta/Components/IngestaSubTabs.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Ingesta/Upload.vue": {
-    "file": "assets/Upload-D8AqGb_0.js",
+    "file": "assets/Upload-BRbLgfM8.js",
     "name": "Upload",
     "src": "resources/js/Pages/Supervisor/Ingesta/Upload.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Ingesta/Components/IngestaSubTabs.vue",
       "resources/js/Pages/Supervisor/Ingesta/Components/DropZone.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Jornadas.vue": {
-    "file": "assets/Jornadas-jl-gKsj2.js",
+    "file": "assets/Jornadas-CYP6gL-g.js",
     "name": "Jornadas",
     "src": "resources/js/Pages/Supervisor/Jornadas.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Modulos/Index.vue": {
-    "file": "assets/Index-tMemusRn.js",
+    "file": "assets/Index-Bca6T_wN.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Modulos/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Nexo/CoberturasCore.vue": {
-    "file": "assets/CoberturasCore-fVZhymXB.js",
+    "file": "assets/CoberturasCore-Cx3eSph3.js",
     "name": "CoberturasCore",
     "src": "resources/js/Pages/Supervisor/Nexo/CoberturasCore.vue",
     "isDynamicEntry": true,
@@ -693,8 +693,19 @@
       "resources/js/Pages/Supervisor/Avance/Cumplimiento.vue"
     ]
   },
+  "resources/js/Pages/Supervisor/Nexo/Innovaciones.vue": {
+    "file": "assets/Innovaciones-BoEX8jNG.js",
+    "name": "Innovaciones",
+    "src": "resources/js/Pages/Supervisor/Nexo/Innovaciones.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_runtime-core.esm-bundler-CsLFOlZd.js",
+      "resources/js/app.js",
+      "_SupervisorLayout-WCkK4r6q.js"
+    ]
+  },
   "resources/js/Pages/Supervisor/Nexo/MapaInfaltables.vue": {
-    "file": "assets/MapaInfaltables-lHxT14ov.js",
+    "file": "assets/MapaInfaltables-K7LbemsP.js",
     "name": "MapaInfaltables",
     "src": "resources/js/Pages/Supervisor/Nexo/MapaInfaltables.vue",
     "isDynamicEntry": true,
@@ -702,10 +713,10 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
-      "_ClienteFotosModal-BhXAPmSx.js",
+      "_ClienteFotosModal-BKBf2yqW.js",
       "_colors-CpoM1Mll.js"
     ],
     "css": [
@@ -713,7 +724,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Nexo/MapaPadron.vue": {
-    "file": "assets/MapaPadron-BhUz1Lqu.js",
+    "file": "assets/MapaPadron-DcXk8KIs.js",
     "name": "MapaPadron",
     "src": "resources/js/Pages/Supervisor/Nexo/MapaPadron.vue",
     "isDynamicEntry": true,
@@ -721,10 +732,10 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
-      "_ClienteFotosModal-BhXAPmSx.js",
+      "_ClienteFotosModal-BKBf2yqW.js",
       "_colors-CpoM1Mll.js"
     ],
     "css": [
@@ -732,7 +743,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Nexo/PizarraPreventas.vue": {
-    "file": "assets/PizarraPreventas-DvvCBojn.js",
+    "file": "assets/PizarraPreventas-CbDAnE0Y.js",
     "name": "PizarraPreventas",
     "src": "resources/js/Pages/Supervisor/Nexo/PizarraPreventas.vue",
     "isDynamicEntry": true,
@@ -742,64 +753,64 @@
     ]
   },
   "resources/js/Pages/Supervisor/Nexo/Precios.vue": {
-    "file": "assets/Precios-CQEj3HwM.js",
+    "file": "assets/Precios-ZbfuRX7c.js",
     "name": "Precios",
     "src": "resources/js/Pages/Supervisor/Nexo/Precios.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_exportExcel-CCB989Te.js",
       "resources/js/Pages/Supervisor/Ingesta/Components/DropZone.vue"
     ]
   },
   "resources/js/Pages/Supervisor/PizarraFecha/Index.vue": {
-    "file": "assets/Index-BPBf7lr3.js",
+    "file": "assets/Index-6ZBAYgQD.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/PizarraFecha/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Auditoria.vue": {
-    "file": "assets/Auditoria-BUqNUWZF.js",
+    "file": "assets/Auditoria-pU30VE4J.js",
     "name": "Auditoria",
     "src": "resources/js/Pages/Supervisor/Preventas/Auditoria.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Comparativos.vue": {
-    "file": "assets/Comparativos-DeZTObs9.js",
+    "file": "assets/Comparativos-CjlDjD8d.js",
     "name": "Comparativos",
     "src": "resources/js/Pages/Supervisor/Preventas/Comparativos.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento.vue": {
-    "file": "assets/Cumplimiento-DEUwKyIL.js",
+    "file": "assets/Cumplimiento-BksrHgA7.js",
     "name": "Cumplimiento",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_preventaStore-B57KOU7-.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_preventaStore-DHZmLKZk.js",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/PreventaFiltrosBar.vue",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabGeneral.vue",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabHorarioIngreso.vue",
@@ -813,118 +824,118 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/PreventaFiltrosBar.vue": {
-    "file": "assets/PreventaFiltrosBar-Ut41AKHq.js",
+    "file": "assets/PreventaFiltrosBar-CJo22E7v.js",
     "name": "PreventaFiltrosBar",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/PreventaFiltrosBar.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SubNavTabs-CkARwPLY.js",
-      "_preventaStore-B57KOU7-.js"
+      "_navigation--PohwUnG.js",
+      "_SubNavTabs-BDCgiYKh.js",
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabAmpliacionPortafolio.vue": {
-    "file": "assets/TabAmpliacionPortafolio-C6_q0eY3.js",
+    "file": "assets/TabAmpliacionPortafolio-CJpPaKOn.js",
     "name": "TabAmpliacionPortafolio",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabAmpliacionPortafolio.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabClientesVisitados.vue": {
-    "file": "assets/TabClientesVisitados-DtCN-HTi.js",
+    "file": "assets/TabClientesVisitados-CxDE_l5e.js",
     "name": "TabClientesVisitados",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabClientesVisitados.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabCompraMinima.vue": {
-    "file": "assets/TabCompraMinima-b0HvfKt_.js",
+    "file": "assets/TabCompraMinima-TkvvgOiw.js",
     "name": "TabCompraMinima",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabCompraMinima.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabCovers.vue": {
-    "file": "assets/TabCovers-SwelMCXe.js",
+    "file": "assets/TabCovers-BTNg2JUp.js",
     "name": "TabCovers",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabCovers.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabCumplimientoObjetivo.vue": {
-    "file": "assets/TabCumplimientoObjetivo-8x7gXgZj.js",
+    "file": "assets/TabCumplimientoObjetivo-CdkRoHFS.js",
     "name": "TabCumplimientoObjetivo",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabCumplimientoObjetivo.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabEfectividadRuta.vue": {
-    "file": "assets/TabEfectividadRuta-B3ml_lu4.js",
+    "file": "assets/TabEfectividadRuta-BHb_NzVO.js",
     "name": "TabEfectividadRuta",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabEfectividadRuta.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabGeneral.vue": {
-    "file": "assets/TabGeneral-BQLfIa6s.js",
+    "file": "assets/TabGeneral-C_HQYfAG.js",
     "name": "TabGeneral",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabGeneral.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabHorarioIngreso.vue": {
-    "file": "assets/TabHorarioIngreso-D0gsqycs.js",
+    "file": "assets/TabHorarioIngreso-BCfyEUwf.js",
     "name": "TabHorarioIngreso",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabHorarioIngreso.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabPedidoReposicion.vue": {
-    "file": "assets/TabPedidoReposicion-IvrV2Uvx.js",
+    "file": "assets/TabPedidoReposicion-C4wofmH3.js",
     "name": "TabPedidoReposicion",
     "src": "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabPedidoReposicion.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_preventaStore-B57KOU7-.js"
+      "_preventaStore-DHZmLKZk.js"
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Diaria.vue": {
-    "file": "assets/Diaria-BhJldp0S.js",
+    "file": "assets/Diaria--exAV-aB.js",
     "name": "Diaria",
     "src": "resources/js/Pages/Supervisor/Preventas/Diaria.vue",
     "isDynamicEntry": true,
@@ -932,11 +943,11 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_leaflet-src-9lN3ZCjq.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_ClienteFotosModal-BhXAPmSx.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_ClienteFotosModal-BKBf2yqW.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ],
     "css": [
       "assets/Diaria-CkQEQSmq.css",
@@ -949,7 +960,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Efectividad/EfectividadVisualDashboard.vue": {
-    "file": "assets/EfectividadVisualDashboard-B5boqcJD.js",
+    "file": "assets/EfectividadVisualDashboard-DHiZlYhf.js",
     "name": "EfectividadVisualDashboard",
     "src": "resources/js/Pages/Supervisor/Preventas/Efectividad/EfectividadVisualDashboard.vue",
     "isDynamicEntry": true,
@@ -963,7 +974,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/EntregaPreventas.vue": {
-    "file": "assets/EntregaPreventas-B3gPmraG.js",
+    "file": "assets/EntregaPreventas-7XPzrKpP.js",
     "name": "EntregaPreventas",
     "src": "resources/js/Pages/Supervisor/Preventas/EntregaPreventas.vue",
     "isDynamicEntry": true,
@@ -971,11 +982,11 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_preventaStore-B57KOU7-.js",
+      "_preventaStore-DHZmLKZk.js",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/PreventaFiltrosBar.vue"
     ],
     "css": [
@@ -989,7 +1000,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Horario/HorarioVisualDashboard.vue": {
-    "file": "assets/HorarioVisualDashboard-CYVzGzf_.js",
+    "file": "assets/HorarioVisualDashboard-C8syi5Ww.js",
     "name": "HorarioVisualDashboard",
     "src": "resources/js/Pages/Supervisor/Preventas/Horario/HorarioVisualDashboard.vue",
     "isDynamicEntry": true,
@@ -1003,7 +1014,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Index.vue": {
-    "file": "assets/Index-BbskJ38N.js",
+    "file": "assets/Index-DAXSD31l.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Preventas/Index.vue",
     "isDynamicEntry": true,
@@ -1011,10 +1022,10 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
-      "_SubNavTabs-CkARwPLY.js",
+      "_SubNavTabs-BDCgiYKh.js",
       "_colors-CpoM1Mll.js"
     ],
     "css": [
@@ -1028,7 +1039,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Objetivo/ObjetivoVisualDashboard.vue": {
-    "file": "assets/ObjetivoVisualDashboard-DxpD99Uc.js",
+    "file": "assets/ObjetivoVisualDashboard-CHijay0R.js",
     "name": "ObjetivoVisualDashboard",
     "src": "resources/js/Pages/Supervisor/Preventas/Objetivo/ObjetivoVisualDashboard.vue",
     "isDynamicEntry": true,
@@ -1042,7 +1053,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/PizarraVisual.vue": {
-    "file": "assets/PizarraVisual-BLUQbK4k.js",
+    "file": "assets/PizarraVisual-sgUIORPd.js",
     "name": "PizarraVisual",
     "src": "resources/js/Pages/Supervisor/Preventas/PizarraVisual.vue",
     "isDynamicEntry": true,
@@ -1050,12 +1061,12 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
-      "_ClienteFotosModal-BhXAPmSx.js",
-      "_preventaStore-B57KOU7-.js",
+      "_ClienteFotosModal-BKBf2yqW.js",
+      "_preventaStore-DHZmLKZk.js",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/PreventaFiltrosBar.vue",
       "resources/js/Pages/Supervisor/Preventas/Efectividad/EfectividadVisualDashboard.vue",
       "resources/js/Pages/Supervisor/Preventas/Horario/HorarioVisualDashboard.vue",
@@ -1072,33 +1083,33 @@
     ]
   },
   "resources/js/Pages/Supervisor/Preventas/Productos.vue": {
-    "file": "assets/Productos-C3eprlV_.js",
+    "file": "assets/Productos-D_wlBj5S.js",
     "name": "Productos",
     "src": "resources/js/Pages/Supervisor/Preventas/Productos.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/RechazosVentana/Index.vue": {
-    "file": "assets/Index-CDEcTMsH.js",
+    "file": "assets/Index-DFxOeJfy.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/RechazosVentana/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Ruteo/Cercanos.vue": {
-    "file": "assets/Cercanos-DopFK4A9.js",
+    "file": "assets/Cercanos-CV_IiJnO.js",
     "name": "Cercanos",
     "src": "resources/js/Pages/Supervisor/Ruteo/Cercanos.vue",
     "isDynamicEntry": true,
@@ -1110,11 +1121,11 @@
       "_leaflet-src-9lN3ZCjq.js",
       "_colors-CpoM1Mll.js",
       "resources/js/Pages/Supervisor/Ruteo/Layout.vue",
-      "_UI-bpEm798P.js"
+      "_UI-zg1L8uKS.js"
     ]
   },
   "resources/js/Pages/Supervisor/Ruteo/Index.vue": {
-    "file": "assets/Index-Vmsr4RMd.js",
+    "file": "assets/Index-D3dQHV85.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Ruteo/Index.vue",
     "isDynamicEntry": true,
@@ -1126,36 +1137,36 @@
       "_leaflet-src-9lN3ZCjq.js",
       "_colors-CpoM1Mll.js",
       "resources/js/Pages/Supervisor/Ruteo/Layout.vue",
-      "_UI-bpEm798P.js"
+      "_UI-zg1L8uKS.js"
     ]
   },
   "resources/js/Pages/Supervisor/Ruteo/Layout.vue": {
-    "file": "assets/Layout-BZs2Nw_f.js",
+    "file": "assets/Layout-SlT-7qpL.js",
     "name": "Layout",
     "src": "resources/js/Pages/Supervisor/Ruteo/Layout.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_AuditoriaSaneamientoSubTabs-CQEa9JZ3.js"
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Bd.vue": {
-    "file": "assets/Bd-CyHpCftf.js",
+    "file": "assets/Bd-3EZpsgJz.js",
     "name": "Bd",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Bd.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Saneamiento/Components/SaneamientoSubTabs.vue",
       "resources/js/Pages/Supervisor/Saneamiento/Components/ClienteFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Cercanos.vue": {
-    "file": "assets/Cercanos-CCQwTrj9.js",
+    "file": "assets/Cercanos-Br4fpRl7.js",
     "name": "Cercanos",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Cercanos.vue",
     "isDynamicEntry": true,
@@ -1163,18 +1174,18 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
       "_colors-CpoM1Mll.js",
-      "_UI-bpEm798P.js"
+      "_UI-zg1L8uKS.js"
     ],
     "css": [
       "assets/Cercanos-CRZn2msj.css"
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Components/ClienteFotosModal.vue": {
-    "file": "assets/ClienteFotosModal-DwB7-04z.js",
+    "file": "assets/ClienteFotosModal-CagljPrr.js",
     "name": "ClienteFotosModal",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Components/ClienteFotosModal.vue",
     "isDynamicEntry": true,
@@ -1194,7 +1205,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Dias.vue": {
-    "file": "assets/Dias-DBUuq5Uf.js",
+    "file": "assets/Dias-Dn_lYXcG.js",
     "name": "Dias",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Dias.vue",
     "isDynamicEntry": true,
@@ -1202,7 +1213,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
       "resources/js/Pages/Supervisor/Saneamiento/Components/SaneamientoSubTabs.vue",
@@ -1218,7 +1229,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Duplicados.vue": {
-    "file": "assets/Duplicados-DMeTxyak.js",
+    "file": "assets/Duplicados-kTVm01DS.js",
     "name": "Duplicados",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Duplicados.vue",
     "isDynamicEntry": true,
@@ -1226,7 +1237,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_leaflet-src-9lN3ZCjq.js",
       "__plugin-vue_export-helper-BDNMzG2s.js",
@@ -1244,7 +1255,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Intrusos.vue": {
-    "file": "assets/Intrusos-IwSeLDs-.js",
+    "file": "assets/Intrusos-Dkjh60ge.js",
     "name": "Intrusos",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Intrusos.vue",
     "isDynamicEntry": true,
@@ -1252,7 +1263,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_leaflet-src-9lN3ZCjq.js",
       "resources/js/Pages/Supervisor/Saneamiento/Components/SaneamientoSubTabs.vue",
       "resources/js/Pages/Supervisor/Saneamiento/Components/ClienteFotosModal.vue"
@@ -1267,20 +1278,20 @@
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Propuestas.vue": {
-    "file": "assets/Propuestas-CQa6zcNL.js",
+    "file": "assets/Propuestas-l4msMpgf.js",
     "name": "Propuestas",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Propuestas.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "resources/js/Pages/Supervisor/Saneamiento/Components/SaneamientoSubTabs.vue",
       "resources/js/Pages/Supervisor/Saneamiento/Components/ClienteFotosModal.vue"
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/RuteoCronologico.vue": {
-    "file": "assets/RuteoCronologico-C2DS4bkE.js",
+    "file": "assets/RuteoCronologico-D_9jj-Vc.js",
     "name": "RuteoCronologico",
     "src": "resources/js/Pages/Supervisor/Saneamiento/RuteoCronologico.vue",
     "isDynamicEntry": true,
@@ -1288,7 +1299,7 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_exportExcel-CCB989Te.js",
       "_leaflet-src-9lN3ZCjq.js",
@@ -1300,7 +1311,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Saneamiento/Visor.vue": {
-    "file": "assets/Visor-DWp8jw4V.js",
+    "file": "assets/Visor-B_2vsJ5a.js",
     "name": "Visor",
     "src": "resources/js/Pages/Supervisor/Saneamiento/Visor.vue",
     "isDynamicEntry": true,
@@ -1308,29 +1319,29 @@
       "_rolldown-runtime-hePW80VL.js",
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_SupervisorLayout-DapLKpIl.js",
+      "_SupervisorLayout-WCkK4r6q.js",
       "_maps-jahvzkum.js",
       "_exportExcel-CCB989Te.js",
       "_leaflet-src-9lN3ZCjq.js",
       "_colors-CpoM1Mll.js",
-      "_UI-bpEm798P.js"
+      "_UI-zg1L8uKS.js"
     ]
   },
   "resources/js/Pages/Supervisor/StockVentana/Index.vue": {
-    "file": "assets/Index-D6aA2BA8.js",
+    "file": "assets/Index-DXE1Py_5.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/StockVentana/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
       "resources/js/app.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Tracking/Historico.vue": {
-    "file": "assets/Historico-0cQYQOMV.js",
+    "file": "assets/Historico-EjTnsZQ2.js",
     "name": "Historico",
     "src": "resources/js/Pages/Supervisor/Tracking/Historico.vue",
     "isDynamicEntry": true,
@@ -1348,7 +1359,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Tracking/Index.vue": {
-    "file": "assets/Index-BWAEONYu.js",
+    "file": "assets/Index-ChZLxXxi.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Tracking/Index.vue",
     "isDynamicEntry": true,
@@ -1366,19 +1377,19 @@
     ]
   },
   "resources/js/Pages/Supervisor/Tracking/Layout.vue": {
-    "file": "assets/Layout-Qy_8NPMz.js",
+    "file": "assets/Layout-sDNZ_IGy.js",
     "name": "Layout",
     "src": "resources/js/Pages/Supervisor/Tracking/Layout.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Pages/Supervisor/Visitas/Avance.vue": {
-    "file": "assets/Avance-DJdulfiA.js",
+    "file": "assets/Avance-LDaDaaAt.js",
     "name": "Avance",
     "src": "resources/js/Pages/Supervisor/Visitas/Avance.vue",
     "isDynamicEntry": true,
@@ -1396,7 +1407,7 @@
     ]
   },
   "resources/js/Pages/Supervisor/Visitas/Index.vue": {
-    "file": "assets/Index-BCoIxnq9.js",
+    "file": "assets/Index-Cjvis1s5.js",
     "name": "Index",
     "src": "resources/js/Pages/Supervisor/Visitas/Index.vue",
     "isDynamicEntry": true,
@@ -1414,19 +1425,19 @@
     ]
   },
   "resources/js/Pages/Supervisor/Visitas/Layout.vue": {
-    "file": "assets/Layout-DBqNNPF4.js",
+    "file": "assets/Layout-DBHVGjjd.js",
     "name": "Layout",
     "src": "resources/js/Pages/Supervisor/Visitas/Layout.vue",
     "isDynamicEntry": true,
     "imports": [
       "_runtime-core.esm-bundler-CsLFOlZd.js",
-      "_navigation-ZIo2Gy9n.js",
-      "_SupervisorLayout-DapLKpIl.js",
-      "_SubNavTabs-CkARwPLY.js"
+      "_navigation--PohwUnG.js",
+      "_SupervisorLayout-WCkK4r6q.js",
+      "_SubNavTabs-BDCgiYKh.js"
     ]
   },
   "resources/js/Utils/exportPdfSinCompra.js": {
-    "file": "assets/exportPdfSinCompra-BT8UWZZt.js",
+    "file": "assets/exportPdfSinCompra-Cc_XQhw8.js",
     "name": "exportPdfSinCompra",
     "src": "resources/js/Utils/exportPdfSinCompra.js",
     "isDynamicEntry": true,
@@ -1441,7 +1452,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app--diYBJ5c.js",
+    "file": "assets/app-C6VNa6Mj.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -1470,7 +1481,7 @@
       "resources/js/Pages/Supervisor/Auditoria/ModificacionDatos.vue",
       "resources/js/Pages/Supervisor/Auditoria/Pendientes.vue",
       "resources/js/Pages/Supervisor/Auditoria/Preventas.vue",
-      "_AvanceFiltrosBar-zTeYbAvs.js",
+      "_AvanceFiltrosBar-DkVlmTzf.js",
       "resources/js/Pages/Supervisor/Avance/Bpc.vue",
       "resources/js/Pages/Supervisor/Avance/Cluster.vue",
       "resources/js/Pages/Supervisor/Avance/Covers.vue",
@@ -1492,13 +1503,14 @@
       "resources/js/Pages/Supervisor/Jornadas.vue",
       "resources/js/Pages/Supervisor/Modulos/Index.vue",
       "resources/js/Pages/Supervisor/Nexo/CoberturasCore.vue",
+      "resources/js/Pages/Supervisor/Nexo/Innovaciones.vue",
       "resources/js/Pages/Supervisor/Nexo/MapaInfaltables.vue",
       "resources/js/Pages/Supervisor/Nexo/MapaPadron.vue",
       "resources/js/Pages/Supervisor/Nexo/PizarraPreventas.vue",
       "resources/js/Pages/Supervisor/Nexo/Precios.vue",
       "resources/js/Pages/Supervisor/PizarraFecha/Index.vue",
       "resources/js/Pages/Supervisor/Preventas/Auditoria.vue",
-      "_ClienteFotosModal-BhXAPmSx.js",
+      "_ClienteFotosModal-BKBf2yqW.js",
       "resources/js/Pages/Supervisor/Preventas/Comparativos.vue",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/PreventaFiltrosBar.vue",
       "resources/js/Pages/Supervisor/Preventas/Cumplimiento/TabAmpliacionPortafolio.vue",

@@ -211,6 +211,13 @@ export const navigationConfig = {
           route: 'supervisor.nexo.precios',
           component: 'Supervisor/Nexo/Precios',
           icon: 'TagIcon'
+        },
+        {
+          id: 'innovaciones',
+          name: 'Innovaciones 3D',
+          route: 'supervisor.nexo.innovaciones',
+          component: 'Supervisor/Nexo/Innovaciones',
+          icon: 'CubeIcon'
         }
       ]
     },
