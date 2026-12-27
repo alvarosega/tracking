@@ -25,9 +25,9 @@ class GetClientesEdicionAction
     ) {}
 
     /**
-     * Retorna el listado ligero de todos los clientes de la ruta para el módulo de Ediciones,
-     * evaluando las alertas de datos incorrectos 100% en servidor (sobre la última edición
-     * vigente si existe, o sobre pan_ruteo).
+     * Retorna el listado ligero de clientes para el módulo de Ediciones.
+     * Por defecto incluye únicamente clientes con alertas (datos incorrectos) o con alguna
+     * edición registrada (PENDIENTE/APROBADO/RECHAZADO), excluyendo clientes sanos sin edición.
      *
      * @return array<int, array{
      *   cliente_id: int,
@@ -40,7 +40,7 @@ class GetClientesEdicionAction
      *   alertas: array<int, string>
      * }>
      */
-    public function execute(User $user, ?string $diaParam = null, bool $soloConAlertas = false): array
+    public function execute(User $user, ?string $diaParam = null, bool $incluirTodos = false): array
     {
         $rutaUsuario = trim((string) ($user->ruta ?: $user->username));
         if ($rutaUsuario === '') {
@@ -161,7 +161,9 @@ class GetClientesEdicionAction
             if ($diaFiltroNorm !== null && !isset($info['dias_set'][$diaFiltroNorm])) {
                 continue;
             }
-            if ($soloConAlertas && empty($info['alertas'])) {
+            $tieneAlertas = !empty($info['alertas']);
+            $fueEditado = ($info['estado_edicion'] !== 'SIN_EDICION');
+            if (!$incluirTodos && !$tieneAlertas && !$fueEditado) {
                 continue;
             }
 
@@ -180,6 +182,40 @@ class GetClientesEdicionAction
         }
 
         return $resultado;
+    }
+
+    /**
+     * Nivel 1 (pantalla principal): devuelve únicamente contadores para el badge/alerta.
+     *
+     * @return array{total_con_alertas: int, total_pendientes: int, total_aprobados: int, total_rechazados: int}
+     */
+    public function resumen(User $user): array
+    {
+        $clientes = $this->execute($user, null, false);
+
+        $conAlertas = 0;
+        $pendientes = 0;
+        $aprobados = 0;
+        $rechazados = 0;
+
+        foreach ($clientes as $c) {
+            if (!empty($c['alertas'])) {
+                $conAlertas++;
+            }
+            match ($c['estado_edicion']) {
+                'PENDIENTE' => $pendientes++,
+                'APROBADO', 'APROBADA' => $aprobados++,
+                'RECHAZADO', 'RECHAZADA' => $rechazados++,
+                default => null,
+            };
+        }
+
+        return [
+            'total_con_alertas' => $conAlertas,
+            'total_pendientes' => $pendientes,
+            'total_aprobados' => $aprobados,
+            'total_rechazados' => $rechazados,
+        ];
     }
 
     /**

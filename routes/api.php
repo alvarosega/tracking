@@ -81,11 +81,12 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::match(['get', 'post'], '/pizarra', [PizarraController::class, 'resumen']);
     Route::match(['get', 'post'], '/pizarra/resumen', [PizarraController::class, 'resumen']);
 
-    // Módulo independiente: Ediciones de Clientes (Android App)
+    // Módulo independiente: Ediciones de Clientes (Android App - Carga por niveles)
     foreach (['ediciones', 'edicion'] as $prefix) {
         Route::prefix($prefix)->group(function (): void {
-            Route::get('/', [EdicionController::class, 'historial'])->middleware('api.etag');
+            Route::get('/resumen', [EdicionController::class, 'resumen'])->middleware('api.etag');
             Route::get('/clientes', [EdicionController::class, 'clientes'])->middleware('api.etag');
+            Route::get('/', [EdicionController::class, 'historial'])->middleware('api.etag');
             Route::match(['get', 'post'], '/historial', [EdicionController::class, 'historial'])->middleware('api.etag');
             Route::match(['get', 'post'], '/cliente/{clienteId}', [EdicionController::class, 'showCliente'])->middleware('api.etag');
             Route::post('/', [EdicionController::class, 'store']);

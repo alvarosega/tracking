@@ -17,18 +17,27 @@ use Illuminate\Support\Facades\Log;
 class EdicionController extends Controller
 {
     /**
-     * Listado ligero de clientes de la ruta para Ediciones con alertas evaluadas en servidor.
+     * Nivel 1 (pantalla principal): contadores livianos para el badge de alertas de edición.
+     * GET /api/ediciones/resumen
+     */
+    public function resumen(Request $request, GetClientesEdicionAction $action): JsonResponse
+    {
+        return response()->json($action->resumen($request->user()), 200);
+    }
+
+    /**
+     * Nivel 2 (mapa/lista): clientes con datos incorrectos o ya editados (excluye sanos por defecto).
      * GET /api/ediciones/clientes
      */
     public function clientes(Request $request, GetClientesEdicionAction $action): JsonResponse
     {
         $diaParam = $request->query('dia');
-        $soloConAlertas = $request->boolean('solo_con_alertas') || $request->boolean('solo_incorrectos');
+        $incluirTodos = $request->boolean('todos') || $request->boolean('all');
 
         $clientes = $action->execute(
             user: $request->user(),
             diaParam: is_string($diaParam) ? $diaParam : null,
-            soloConAlertas: $soloConAlertas
+            incluirTodos: $incluirTodos
         );
 
         return response()->json($clientes, 200);
