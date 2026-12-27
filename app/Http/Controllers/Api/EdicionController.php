@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Api\Ediciones\GetClientesEdicionAction;
 use App\Actions\Api\Ediciones\GetDetalleClienteEdicionAction;
 use App\Actions\Api\Ediciones\GetHistorialEdicionesAction;
 use App\Actions\Api\Ediciones\StoreEdicionAction;
@@ -15,6 +16,24 @@ use Illuminate\Support\Facades\Log;
 
 class EdicionController extends Controller
 {
+    /**
+     * Listado ligero de clientes de la ruta para Ediciones con alertas evaluadas en servidor.
+     * GET /api/ediciones/clientes
+     */
+    public function clientes(Request $request, GetClientesEdicionAction $action): JsonResponse
+    {
+        $diaParam = $request->query('dia');
+        $soloConAlertas = $request->boolean('solo_con_alertas') || $request->boolean('solo_incorrectos');
+
+        $clientes = $action->execute(
+            user: $request->user(),
+            diaParam: is_string($diaParam) ? $diaParam : null,
+            soloConAlertas: $soloConAlertas
+        );
+
+        return response()->json($clientes, 200);
+    }
+
     /**
      * Retorna el detalle desglosado de un cliente para la pantalla de Edición en Android.
      * GET /api/ediciones/cliente/{clienteId}
