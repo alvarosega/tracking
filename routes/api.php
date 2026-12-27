@@ -106,19 +106,16 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
         });
     }
 
-    // Módulo Pedidos Rechazados (Android App - Soporte plural, singular, guiones y guiones bajos para Retrofit)
-    foreach (['pedidos-rechazados', 'pedidos_rechazados', 'pedido-rechazado', 'pedido_rechazado', 'rechazos', 'rechazo'] as $prefix) {
-        Route::prefix($prefix)->group(function (): void {
-            Route::match(['get', 'post'], '/motivos', [PedidoRechazadoController::class, 'motivos']);
-            Route::match(['get', 'post'], '/distribuidores', [PedidoRechazadoController::class, 'distribuidores']);
-            Route::match(['get', 'post'], '/repartidores', [PedidoRechazadoController::class, 'distribuidores']);
-            Route::match(['get', 'post'], '/preventas-pendientes', [PedidoRechazadoController::class, 'preventasPendientes']);
-            Route::match(['get', 'post'], '/preventas_pendientes', [PedidoRechazadoController::class, 'preventasPendientes']);
-            Route::post('/', [PedidoRechazadoController::class, 'store']);
-            Route::post('/store', [PedidoRechazadoController::class, 'store']);
-            Route::match(['get', 'post'], '/historial', [PedidoRechazadoController::class, 'historial']);
-        });
-    }
+    // Módulo independiente: Pedidos Rechazados (Android App)
+    Route::prefix('pedidos-rechazados')->group(function (): void {
+        Route::get('/resumen', [PedidoRechazadoController::class, 'resumen'])->middleware('api.etag');
+        Route::match(['get', 'post'], '/motivos', [PedidoRechazadoController::class, 'motivos'])->middleware('api.etag');
+        Route::match(['get', 'post'], '/distribuidores', [PedidoRechazadoController::class, 'distribuidores'])->middleware('api.etag');
+        Route::match(['get', 'post'], '/preventas-pendientes', [PedidoRechazadoController::class, 'preventasPendientes'])->middleware('api.etag');
+        Route::post('/', [PedidoRechazadoController::class, 'store']);
+        Route::post('/store', [PedidoRechazadoController::class, 'store']);
+        Route::match(['get', 'post'], '/historial', [PedidoRechazadoController::class, 'historial'])->middleware('api.etag');
+    });
 
     // Módulo Inventario de Clientes en PDV (Android App - Soporte plural y singular para Retrofit)
     foreach (['inventarios-cliente', 'inventario-cliente'] as $prefix) {

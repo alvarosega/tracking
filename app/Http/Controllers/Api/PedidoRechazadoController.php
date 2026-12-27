@@ -30,8 +30,34 @@ class PedidoRechazadoController extends Controller
     ];
 
     /**
+     * Nivel 1 (pantalla principal): contador liviano de preventas pendientes por justificar.
+     * GET /api/pedidos-rechazados/resumen
+     */
+    public function resumen(
+        Request $request,
+        GetPreventasPendientesAction $action
+    ): JsonResponse {
+        try {
+            $preventas = $action->execute(user: $request->user());
+
+            return response()->json([
+                'total_pendientes' => count($preventas),
+            ], 200);
+        } catch (\Throwable $e) {
+            Log::error('Error consultando resumen de pedidos rechazados: ' . $e->getMessage(), [
+                'exception' => $e,
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'total_pendientes' => 0,
+            ], 500);
+        }
+    }
+
+    /**
      * Catálogo de motivos estandarizados para poblar el selector en Android.
-     * GET /api/pedidos-rechazados/motivos o GET /api/pedido-rechazado/motivos
+     * GET /api/pedidos-rechazados/motivos
      */
     public function motivos(): JsonResponse
     {
@@ -43,7 +69,7 @@ class PedidoRechazadoController extends Controller
 
     /**
      * Catálogo de distribuidores oficiales para poblar el selector desplegable en Android.
-     * GET /api/pedidos-rechazados/distribuidores o GET /api/pedido-rechazado/distribuidores
+     * GET /api/pedidos-rechazados/distribuidores
      */
     public function distribuidores(): JsonResponse
     {
@@ -52,15 +78,13 @@ class PedidoRechazadoController extends Controller
         return response()->json([
             'success' => true,
             'total' => count($distribuidores),
-            'distribuidores' => $distribuidores,
-            'repartidores' => $distribuidores,
             'data' => $distribuidores,
         ]);
     }
 
     /**
      * Registra un pedido rechazado con sus ítems y evidencia fotográfica opcional.
-     * POST /api/pedidos-rechazados o POST /api/pedido-rechazado
+     * POST /api/pedidos-rechazados
      */
     public function store(
         StorePedidoRechazadoRequest $request,
@@ -114,18 +138,6 @@ class PedidoRechazadoController extends Controller
         Request $request,
         GetPreventasPendientesAction $action
     ): JsonResponse {
-        $user = $request->user();
-        Log::info('[RECHAZOS-HTTP-IN] Consulta preventas-pendientes recibida desde cliente', [
-            'user_id' => $user?->id,
-            'username' => $user?->username,
-            'user_ruta' => $user?->ruta,
-            'role' => $user?->role?->name,
-            'ip' => $request->ip(),
-            'query_params' => $request->all(),
-            'query_string' => $request->getQueryString(),
-            'user_agent' => $request->userAgent(),
-        ]);
-
         try {
             $fecha = $request->input('fecha_preventa', $request->input('fecha'));
             $fechaVenta = $request->input('fecha_venta', $request->input('fecha_entrega'));
@@ -152,12 +164,6 @@ class PedidoRechazadoController extends Controller
                 incluirJustificados: $incluirJustificados
             );
 
-            Log::info('[RECHAZOS-HTTP-OUT] Consulta preventas-pendientes respondida con éxito', [
-                'user_id' => $user?->id,
-                'total_pedidos_devueltos' => count($preventas),
-                'nros_preventa' => array_column($preventas, 'nro_preventa'),
-            ]);
-
             return response()->json([
                 'success' => true,
                 'total' => count($preventas),
@@ -170,9 +176,6 @@ class PedidoRechazadoController extends Controller
                     'ruta' => $ruta ?: null,
                 ],
                 'data' => $preventas,
-                'preventas' => $preventas,
-                'pedidos' => $preventas,
-                'items' => $preventas,
             ], 200);
         } catch (\Throwable $e) {
             Log::error('Error consultando preventas pendientes: ' . $e->getMessage(), [
@@ -189,7 +192,7 @@ class PedidoRechazadoController extends Controller
     }
 
     /**
-     * Consulta el historial de pedidos rechazados del usuario autenticado.
+     * Consulta el historial de pedidos rechazados del usuario autenticado (30 días por defecto).
      * GET /api/pedidos-rechazados/historial
      */
     public function historial(
@@ -200,19 +203,22 @@ class PedidoRechazadoController extends Controller
             $fechaInput = $request->input('fecha', $request->input('fecha_rechazo'));
             $fecha = (is_string($fechaInput) && $fechaInput !== 'null' && $fechaInput !== '') ? $fechaInput : null;
             $clienteId = $request->input('cliente_id', $request->input('client_id'));
+            $diasInput = $request->input('dias', $request->input('days'));
+            $dias = is_numeric($diasInput) ? (int) $diasInput : null;
 
             $rechazos = $action->execute(
                 user: $request->user(),
                 fecha: $fecha,
-                clienteId: is_string($clienteId) || is_numeric($clienteId) ? $clienteId : null
+                clienteId: is_string($clienteId) || is_numeric($clienteId) ? $clienteId : null,
+                dias: $dias
             );
 
             return response()->json([
                 'success' => true,
                 'fecha' => $fecha,
+                'dias' => $fecha ? null : ($dias && $dias > 0 ? min(365, $dias) : 30),
                 'total' => $rechazos->count(),
                 'data' => $rechazos,
-                'rechazos' => $rechazos,
             ], 200);
         } catch (\Throwable $e) {
             Log::error('Error consultando historial de pedidos rechazados: ' . $e->getMessage(), [
