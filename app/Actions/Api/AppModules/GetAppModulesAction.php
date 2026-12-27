@@ -17,9 +17,13 @@ class GetAppModulesAction
      */
     public function execute(?User $user): array
     {
+        AppModule::ensureNewModulesRegistered();
+
         $ruta = $user ? trim((string) ($user->ruta ?: $user->username)) : null;
 
-        $modules = AppModule::orderBy('order')->get();
+        $modules = AppModule::whereNotIn('code', AppModule::RETIRED_CODES)
+            ->orderBy('order')
+            ->get();
 
         $routeOverrides = collect();
         if (!empty($ruta)) {

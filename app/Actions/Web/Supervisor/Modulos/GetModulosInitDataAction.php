@@ -24,7 +24,11 @@ class GetModulosInitDataAction
      */
     public function execute(): array
     {
-        $modules = AppModule::orderBy('order')->get();
+        AppModule::ensureNewModulesRegistered();
+
+        $modules = AppModule::whereNotIn('code', AppModule::RETIRED_CODES)
+            ->orderBy('order')
+            ->get();
 
         // 1. Obtener catálogo maestro de rutas comerciales (dim_rutas)
         $dimRows = DB::connection('supervisor')

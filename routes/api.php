@@ -43,29 +43,29 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::get('/visitas/cliente/{clienteId}', [VisitaController::class, 'clienteDetalle'])->whereNumber('clienteId')->middleware('api.etag');
 
     // Módulo independiente: Pedido Sugerido por cliente (con precios unificados)
-    Route::match(['get', 'post'], '/sugerido/clientes/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
-    Route::match(['get', 'post'], '/sugerido/cliente/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
-    Route::match(['get', 'post'], '/sugerido/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId');
+    Route::match(['get', 'post'], '/sugerido/clientes/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId')->middleware('api.etag');
+    Route::match(['get', 'post'], '/sugerido/cliente/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId')->middleware('api.etag');
+    Route::match(['get', 'post'], '/sugerido/{clienteId}', [SugeridoController::class, 'cliente'])->whereNumber('clienteId')->middleware('api.etag');
     // Alias de compatibilidad
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/sugerido', [SugeridoController::class, 'cliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/sugerido', [SugeridoController::class, 'cliente']);
-    Route::match(['get', 'post'], '/visitas/{clienteId}/sugerido', [SugeridoController::class, 'cliente']);
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/detalle', [SugeridoController::class, 'cliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/detalle', [SugeridoController::class, 'cliente']);
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/sugerido', [SugeridoController::class, 'cliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/sugerido', [SugeridoController::class, 'cliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/{clienteId}/sugerido', [SugeridoController::class, 'cliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/detalle', [SugeridoController::class, 'cliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/detalle', [SugeridoController::class, 'cliente'])->middleware('api.etag');
 
     // Módulo independiente: Avance Mensual (ruta y por cliente)
-    Route::match(['get', 'post'], '/avance/mensual', [AvanceRutaController::class, 'index']);
-    Route::match(['get', 'post'], '/avance/mensual/clientes/{clienteId}', [AvanceRutaController::class, 'cliente'])->whereNumber('clienteId');
+    Route::match(['get', 'post'], '/avance/mensual', [AvanceRutaController::class, 'index'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/avance/mensual/clientes/{clienteId}', [AvanceRutaController::class, 'cliente'])->whereNumber('clienteId')->middleware('api.etag');
     // Alias de compatibilidad
-    Route::match(['get', 'post'], '/ruta/avance', [AvanceRutaController::class, 'index']);
-    Route::match(['get', 'post'], '/visitas/ruta/avance', [AvanceRutaController::class, 'index']);
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [AvanceRutaController::class, 'cliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/avance', [AvanceRutaController::class, 'cliente']);
+    Route::match(['get', 'post'], '/ruta/avance', [AvanceRutaController::class, 'index'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/ruta/avance', [AvanceRutaController::class, 'index'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/avance', [AvanceRutaController::class, 'cliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/avance', [AvanceRutaController::class, 'cliente'])->middleware('api.etag');
 
     // Submódulo de Visitas: estado de las últimas visitas de un cliente (combinado App + ERP, por defecto últimas 4)
-    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente']);
-    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente']);
-    Route::match(['get', 'post'], '/visitas/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente']);
+    Route::match(['get', 'post'], '/visitas/clientes/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/cliente/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/visitas/{clienteId}/ultimas', [VisitaController::class, 'ultimasVisitasCliente'])->middleware('api.etag');
 
     // Polígono de Frontera de la Ruta Comercial para Android (Mapas y Geocercas)
     Route::get('/fronteras/ruta', [FronteraController::class, 'ruta'])->middleware('api.etag');
@@ -78,9 +78,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     Route::post('/visitas/store', [VisitaController::class, 'store']);
 
     // Módulo independiente: Avance Diario (Preventas / Pizarra Modelo Unilever - solo avance del vendedor)
-    Route::match(['get', 'post'], '/avance/diario', [PizarraController::class, 'resumen']);
-    Route::match(['get', 'post'], '/pizarra', [PizarraController::class, 'resumen']);
-    Route::match(['get', 'post'], '/pizarra/resumen', [PizarraController::class, 'resumen']);
+    Route::match(['get', 'post'], '/avance/diario', [PizarraController::class, 'resumen'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/pizarra', [PizarraController::class, 'resumen'])->middleware('api.etag');
+    Route::match(['get', 'post'], '/pizarra/resumen', [PizarraController::class, 'resumen'])->middleware('api.etag');
 
     // Módulo independiente: Ediciones de Clientes (Android App - Carga por niveles)
     foreach (['ediciones', 'edicion'] as $prefix) {

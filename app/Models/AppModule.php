@@ -11,6 +11,12 @@ class AppModule extends Model
 {
     use HasFactory;
 
+    public const RETIRED_CODES = [
+        'tracking',
+        'oportunidades',
+        'saneamiento',
+    ];
+
     protected $table = 'app_modules';
 
     protected $fillable = [
@@ -27,6 +33,56 @@ class AppModule extends Model
         'order' => 'integer',
         'config' => 'array',
     ];
+
+    /**
+     * Garantiza que los nuevos módulos oficiales existan en app_modules sin alterar los existentes.
+     */
+    public static function ensureNewModulesRegistered(): void
+    {
+        $nuevos = [
+            [
+                'code' => 'sugerido',
+                'name' => 'Pedido Sugerido',
+                'description' => 'Sugerido de compra por cliente con precios unificados',
+                'is_active' => true,
+                'order' => 11,
+            ],
+            [
+                'code' => 'avance_mensual',
+                'name' => 'Avance Mensual',
+                'description' => 'Avance mensual de ventas y objetivos por ruta y cliente',
+                'is_active' => true,
+                'order' => 12,
+            ],
+            [
+                'code' => 'precios',
+                'name' => 'Precios de Productos',
+                'description' => 'Catálogo de precio lista, marcaje y código de barras',
+                'is_active' => true,
+                'order' => 13,
+            ],
+            [
+                'code' => 'innovaciones',
+                'name' => 'Innovaciones 3D',
+                'description' => 'Lanzamientos del mes con fotografía y modelos 3D (.glb)',
+                'is_active' => true,
+                'order' => 14,
+            ],
+        ];
+
+        foreach ($nuevos as $mod) {
+            self::firstOrCreate(
+                ['code' => $mod['code']],
+                [
+                    'name' => $mod['name'],
+                    'description' => $mod['description'],
+                    'is_active' => $mod['is_active'],
+                    'order' => $mod['order'],
+                    'config' => [],
+                ]
+            );
+        }
+    }
 
     /**
      * Obtiene el valor de una clave dentro de config con fallback opcional.

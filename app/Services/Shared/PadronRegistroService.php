@@ -50,14 +50,22 @@ class PadronRegistroService
         $routeClean = trim((string) $validated['route']);
         $celularClean = !empty($validated['celular']) ? trim((string) $validated['celular']) : null;
 
-        // Protección anti-duplicados por reintentos con mala señal (ventana de 5 minutos)
-        $ventanaDesde = $nowBoliviaCarbon->copy()->subMinutes(5)->format('Y-m-d H:i:s');
+        // Protección anti-duplicados offline (idempotencia):
+        // 1) Si viene created_at explícito del dispositivo (cola offline), coincide exactamente sin importar cuántas horas después se sincronice.
+        // 2) Si no viene created_at, usa ventana de 5 minutos contra doble envío accidental.
+        $tieneCreatedAtCliente = !empty($validated['created_at']);
         $duplicadoQuery = DB::connection('supervisor')
             ->table('saneamiento_base')
             ->where('user_id', $user->id)
             ->where('tipo_registro', $tipoRegistro)
-            ->where('route', $routeClean)
-            ->where('created_at', '>=', $ventanaDesde);
+            ->where('route', $routeClean);
+
+        if ($tieneCreatedAtCliente) {
+            $duplicadoQuery->where('created_at', (string) $validated['created_at']);
+        } else {
+            $ventanaDesde = $nowBoliviaCarbon->copy()->subMinutes(5)->format('Y-m-d H:i:s');
+            $duplicadoQuery->where('created_at', '>=', $ventanaDesde);
+        }
 
         if ($esAlta) {
             $duplicadoQuery->where('cliente', $clienteFinal);
