@@ -27,7 +27,10 @@ class GetAppModulesAction
 
         $routeOverrides = collect();
         if (!empty($ruta)) {
-            $routeOverrides = AppModuleRoute::where('ruta', $ruta)->get()->keyBy('module_code');
+            $cleanRuta = strtoupper(trim((string) preg_replace('/\s+/', ' ', $ruta)));
+            $routeOverrides = AppModuleRoute::whereRaw('TRIM(UPPER(ruta)) = ?', [$cleanRuta])
+                ->get()
+                ->keyBy('module_code');
         }
 
         $result = $modules->map(function ($mod) use ($routeOverrides): array {

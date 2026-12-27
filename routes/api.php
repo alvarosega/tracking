@@ -35,7 +35,8 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function (): void {
     // Descarga del plan de ruteo maestro unificado (Submódulo Ruteo / Saneamiento)
     Route::get('/plan-ruteo', [PlanRuteoController::class, 'index'])->middleware('api.etag');
 
-    // Submódulo de Visitas: listado ligero de clientes y detalle puntual por cliente
+    // Submódulo de Visitas: estados de hoy para el mapa, listado ligero y detalle puntual por cliente
+    Route::get('/visitas/hoy', [VisitaController::class, 'hoy'])->middleware('api.etag');
     Route::get('/visitas/clientes', [VisitaController::class, 'clientes'])->middleware('api.etag');
     Route::get('/visitas/plan', [VisitaController::class, 'clientes'])->middleware('api.etag');
     Route::get('/visitas', [VisitaController::class, 'clientes'])->middleware('api.etag');

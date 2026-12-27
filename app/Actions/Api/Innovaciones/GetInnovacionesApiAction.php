@@ -10,7 +10,9 @@ use Carbon\Carbon;
 class GetInnovacionesApiAction
 {
     /**
-     * Devuelve las innovaciones activas y vigentes para todos los vendedores en Android.
+     * Devuelve las innovaciones activas y vigentes para todos los vendedores en Android,
+     * enriquecidas en vivo desde dim_productos y dim_productos_precios por producto_norm,
+     * junto con su galería de múltiples fotografías (1:N).
      *
      * @return array{
      *   status: string,
@@ -21,13 +23,13 @@ class GetInnovacionesApiAction
      */
     public function execute(?string $mesCampana = null): array
     {
-        Innovacion::ensureTableExists();
+        Innovacion::ensureTablesExist();
 
         $nowBolivia = Carbon::now('America/La_Paz');
         $hoy = $nowBolivia->toDateString();
         $mesActual = $nowBolivia->format('Y-m');
 
-        $query = Innovacion::query()
+        $query = Innovacion::with('fotos')
             ->where('is_active', true)
             ->where(function ($q) use ($hoy): void {
                 $q->whereNull('fecha_inicio')->orWhere('fecha_inicio', '<=', $hoy);
@@ -40,12 +42,19 @@ class GetInnovacionesApiAction
             $query->where('mes_campana', trim($mesCampana));
         }
 
-        $items = $query
+        $records = $query
             ->orderByDesc('destacado')
             ->orderBy('orden', 'asc')
             ->orderByDesc('id')
-            ->get()
-            ->map(static fn (Innovacion $item): array => $item->toApiArray())
+            ->get();
+
+        $norms = $records->pluck('producto_norm')->filter()->values()->all();
+        $catalogoMap = Innovacion::fetchCatalogoEnriquecido($norms);
+
+        $items = $records
+            ->map(static fn (Innovacion $item): array => $item->toApiArray(
+                $item->producto_norm ? ($catalogoMap[$item->producto_norm] ?? null) : null
+            ))
             ->values()
             ->all();
 

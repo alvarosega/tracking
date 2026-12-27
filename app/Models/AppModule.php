@@ -63,8 +63,8 @@ class AppModule extends Model
             ],
             [
                 'code' => 'innovaciones',
-                'name' => 'Innovaciones 3D',
-                'description' => 'Lanzamientos del mes con fotografía y modelos 3D (.glb)',
+                'name' => 'Innovaciones',
+                'description' => 'Lanzamientos del mes con galería de fotografías y precios en vivo',
                 'is_active' => true,
                 'order' => 14,
             ],

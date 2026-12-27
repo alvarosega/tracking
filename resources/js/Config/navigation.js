@@ -214,10 +214,10 @@ export const navigationConfig = {
         },
         {
           id: 'innovaciones',
-          name: 'Innovaciones 3D',
+          name: 'Innovaciones',
           route: 'supervisor.nexo.innovaciones',
           component: 'Supervisor/Nexo/Innovaciones',
-          icon: 'CubeIcon'
+          icon: 'PhotoIcon'
         }
       ]
     },

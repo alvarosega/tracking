@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Api\Visitas\GetUltimasVisitasClienteAction;
 use App\Actions\Api\Visitas\GetVisitaClienteDetalleAction;
 use App\Actions\Api\Visitas\GetVisitasClientesAction;
+use App\Actions\Api\Visitas\GetVisitasHoyAction;
 use App\Actions\Api\Visitas\StoreVisitaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Visitas\StoreVisitaRequest;
@@ -16,6 +17,22 @@ use Illuminate\Support\Facades\Log;
 
 class VisitaController extends Controller
 {
+    /**
+     * Estados de clientes visitados o con preventa hoy (combinado App + ERP) para colorear pines en el mapa.
+     * GET /api/visitas/hoy
+     */
+    public function hoy(Request $request, GetVisitasHoyAction $action): JsonResponse
+    {
+        $fechaParam = $request->query('fecha');
+
+        $estados = $action->execute(
+            user: $request->user(),
+            fechaParam: is_string($fechaParam) ? $fechaParam : null
+        );
+
+        return response()->json($estados, 200);
+    }
+
     /**
      * Listado ligero de clientes de la ruta con su estado de visita del día.
      * GET /api/visitas/clientes
